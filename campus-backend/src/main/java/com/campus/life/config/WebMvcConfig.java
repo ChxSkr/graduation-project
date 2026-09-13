@@ -21,7 +21,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
         registry.addInterceptor(jwtInterceptor)
                 .addPathPatterns("/**")
                 .excludePathPatterns(
-                        "/auth/**",            // 登录/注册接口
+                        "/auth/**",            // 登录接口
                         "/public/**",          // 公开接口
                         "/news/**",            // 资讯公开浏览
                         "/lostFound/list",     // 失物招领列表公开浏览

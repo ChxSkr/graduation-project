@@ -20,6 +20,16 @@ public interface CampusCardService extends IService<CampusCard> {
     CampusCard getCurrentCard();
 
     /**
+     * 为新用户开通校园卡（初始状态：未激活 inactive）
+     */
+    CampusCard createCardForUser(Long userId, String userName);
+
+    /**
+     * 激活校园卡（inactive -> normal）
+     */
+    CampusCard activate();
+
+    /**
      * 充值
      */
     CampusCard recharge(RechargeRequest request);

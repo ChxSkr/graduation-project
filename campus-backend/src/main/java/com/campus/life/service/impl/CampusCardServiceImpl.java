@@ -42,15 +42,54 @@ public class CampusCardServiceImpl extends ServiceImpl<CampusCardMapper, CampusC
         Long userId = UserContext.getUserId();
         CampusCard card = getOne(new LambdaQueryWrapper<CampusCard>().eq(CampusCard::getUserId, userId));
         if (card == null) {
-            throw new BusinessException(ResultCode.CARD_NOT_EXIST);
+            // 兜底：老用户无卡时自动开户（初始状态为未激活），避免报"卡不存在"
+            card = createCardForUser(userId, UserContext.getName());
         }
         return card;
+    }
+
+    @Override
+    public CampusCard createCardForUser(Long userId, String userName) {
+        CampusCard card = new CampusCard();
+        card.setUserId(userId);
+        card.setCardNo(generateCardNo(userId));
+        card.setBalance(BigDecimal.ZERO);
+        card.setUserName(StringUtils.hasText(userName) ? userName : "学生");
+        card.setStatus("inactive");
+        save(card);
+        log.info("校园卡开户成功 | userId={} | cardNo={} | status=inactive", userId, card.getCardNo());
+        return card;
+    }
+
+    @Override
+    public CampusCard activate() {
+        CampusCard card = getCurrentCard();
+        if ("normal".equals(card.getStatus())) {
+            return card; // 已激活，幂等返回
+        }
+        if ("inactive".equals(card.getStatus())) {
+            card.setStatus("normal");
+            updateById(card);
+            log.info("校园卡激活成功 | userId={} | cardNo={}", card.getUserId(), card.getCardNo());
+            return card;
+        }
+        throw new BusinessException("当前卡片状态不允许激活");
+    }
+
+    /**
+     * 生成校园卡卡号（20 位，基于用户 ID，保证唯一）
+     */
+    private String generateCardNo(Long userId) {
+        return String.format("6228%016d", userId);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CampusCard recharge(RechargeRequest request) {
         CampusCard card = getCurrentCard();
+        if ("inactive".equals(card.getStatus())) {
+            throw new BusinessException(ResultCode.CARD_NOT_ACTIVATED);
+        }
         if ("lost".equals(card.getStatus())) {
             throw new BusinessException(ResultCode.CARD_LOST, "卡片已挂失，无法充值");
         }
@@ -78,6 +117,9 @@ public class CampusCardServiceImpl extends ServiceImpl<CampusCardMapper, CampusC
     @Transactional(rollbackFor = Exception.class)
     public CampusCard consume(ConsumeRequest request) {
         CampusCard card = getCurrentCard();
+        if ("inactive".equals(card.getStatus())) {
+            throw new BusinessException(ResultCode.CARD_NOT_ACTIVATED);
+        }
         if ("lost".equals(card.getStatus())) {
             throw new BusinessException(ResultCode.CARD_LOST, "卡片已挂失，无法消费");
         }
@@ -108,6 +150,9 @@ public class CampusCardServiceImpl extends ServiceImpl<CampusCardMapper, CampusC
     @Transactional(rollbackFor = Exception.class)
     public CampusCard toggleLostStatus() {
         CampusCard card = getCurrentCard();
+        if ("inactive".equals(card.getStatus())) {
+            throw new BusinessException(ResultCode.CARD_NOT_ACTIVATED);
+        }
         if ("normal".equals(card.getStatus())) {
             card.setStatus("lost");
         } else if ("lost".equals(card.getStatus())) {

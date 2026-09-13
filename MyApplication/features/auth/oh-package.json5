@@ -1,0 +1,11 @@
+{
+  "name": "@campus/feature-auth",
+  "version": "1.0.0",
+  "description": "认证登录模块：欢迎页 / 登录 / 首次登录强制改密",
+  "main": "src/main/ets/index.ets",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    "@campus/common": "file:../../common"
+  }
+}

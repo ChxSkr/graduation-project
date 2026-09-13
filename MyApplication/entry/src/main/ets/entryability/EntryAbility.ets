@@ -1,0 +1,46 @@
+import { UIAbility, Want, AbilityConstant } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
+import { PreferencesUtil } from '@campus/common';
+import { MockDataInitializer } from '@campus/common';
+import { Logger } from '@campus/common';
+import { PrefKeys } from '@campus/common';
+
+export default class EntryAbility extends UIAbility {
+  onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    Logger.info('EntryAbility onCreate');
+    // 初始化 Preferences
+    PreferencesUtil.init(this.context);
+    // 初始化 Mock 数据（首次启动）
+    MockDataInitializer.initIfNeeded();
+  }
+
+  onDestroy(): void {
+    Logger.info('EntryAbility onDestroy');
+  }
+
+  onWindowStageCreate(windowStage: window.WindowStage): void {
+    Logger.info('onWindowStageCreate');
+    // 首次启动（未展示过欢迎页）加载 WelcomePage，否则直接进入 Index
+    const welcomeShown = PreferencesUtil.getBoolean(PrefKeys.WELCOME_SHOWN, false);
+    const entryPage = welcomeShown ? 'pages/Index' : 'pages/welcome/WelcomePage';
+    windowStage.loadContent(entryPage, (err, data) => {
+      if (err.code) {
+        Logger.error('Failed to load content, err: ' + JSON.stringify(err));
+        return;
+      }
+      Logger.info('Succeeded in loading content: ' + entryPage);
+    });
+  }
+
+  onWindowStageDestroy(): void {
+    Logger.info('onWindowStageDestroy');
+  }
+
+  onForeground(): void {
+    Logger.info('onForeground');
+  }
+
+  onBackground(): void {
+    Logger.info('onBackground');
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@campus/feature-settings",
+  "version": "1.0.0",
+  "description": "设置模块：通用设置 / 账号绑定",
+  "main": "src/main/ets/index.ets",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    "@campus/common": "file:../../common"
+  }
+}

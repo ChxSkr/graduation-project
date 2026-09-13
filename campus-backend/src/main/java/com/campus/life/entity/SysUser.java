@@ -43,4 +43,10 @@ public class SysUser extends BaseEntity {
 
     /** 账号状态：0-禁用 1-正常 */
     private Integer status;
+
+    /** 角色：STUDENT-学生 TEACHER-教师 ADMIN-管理员 */
+    private String role;
+
+    /** 首次登录需修改密码：0-否 1-是（管理员导入/重置密码后置1，改密成功后清0） */
+    private Integer mustChangePwd;
 }

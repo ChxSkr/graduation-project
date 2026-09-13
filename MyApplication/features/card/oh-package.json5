@@ -1,0 +1,11 @@
+{
+  "name": "@campus/feature-card",
+  "version": "1.0.0",
+  "description": "校园卡模块：卡面与余额 / 充值 / 消费记录",
+  "main": "src/main/ets/index.ets",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    "@campus/common": "file:../../common"
+  }
+}

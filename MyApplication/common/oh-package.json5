@@ -1,0 +1,9 @@
+{
+  "name": "@campus/common",
+  "version": "1.0.0",
+  "description": "公共基础模块：常量 / 数据模型 / 网络请求 / 路由 / 工具 / 本地存储 / 公共服务",
+  "main": "src/main/ets/index.ets",
+  "author": "",
+  "license": "",
+  "dependencies": {}
+}

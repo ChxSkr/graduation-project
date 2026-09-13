@@ -1,0 +1,8 @@
+{
+  "module": {
+    "name": "feature_lostfound",
+    "type": "har",
+    "description": "$string:module_feature_lostfound_desc",
+    "deviceTypes": ["phone", "tablet"]
+  }
+}

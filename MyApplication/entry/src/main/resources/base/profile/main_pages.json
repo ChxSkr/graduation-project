@@ -1,0 +1,30 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/welcome/WelcomePage",
+    "pages/login/ChangeFirstPasswordPage",
+    "pages/home/MoreServicesPage",
+    "pages/schedule/SchedulePage",
+    "pages/schedule/CourseDetailPage",
+    "pages/schedule/AddCoursePage",
+    "pages/lostfound/LostFoundPage",
+    "pages/lostfound/LostFoundDetailPage",
+    "pages/lostfound/PublishPage",
+    "pages/lostfound/MyPublishPage",
+    "pages/news/NewsDetailPage",
+    "pages/card/CardPage",
+    "pages/card/RechargePage",
+    "pages/card/RecordPage",
+    "pages/profile/EditProfilePage",
+    "pages/profile/SettingsPage",
+    "pages/profile/AccountBindPage",
+    "pages/grade/GradePage",
+    "pages/exam/ExamPage",
+    "pages/library/LibraryPage",
+    "pages/study/StudyPage",
+    "pages/club/ClubPage",
+    "pages/square/SquarePage",
+    "pages/message/MessagePage",
+    "pages/calendar/CalendarPage"
+  ]
+}

@@ -19,6 +19,15 @@ public class UserInfoVO {
     private String phone;
     private String email;
 
+    /** 角色：student-学生 admin-管理员 */
+    private String role;
+
+    /** 首次登录需修改密码：0-否 1-是 */
+    private Integer mustChangePwd;
+
+    /** 创建时间 */
+    private java.time.LocalDateTime createTime;
+
     public static UserInfoVO of(SysUser user) {
         if (user == null) {
             return null;
@@ -33,6 +42,9 @@ public class UserInfoVO {
         vo.avatar = user.getAvatar();
         vo.phone = user.getPhone();
         vo.email = user.getEmail();
+        vo.role = user.getRole();
+        vo.mustChangePwd = user.getMustChangePwd();
+        vo.createTime = user.getCreateTime();
         return vo;
     }
 }

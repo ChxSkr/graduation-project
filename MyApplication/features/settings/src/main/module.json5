@@ -1,0 +1,8 @@
+{
+  "module": {
+    "name": "feature_settings",
+    "type": "har",
+    "description": "$string:module_feature_settings_desc",
+    "deviceTypes": ["phone", "tablet"]
+  }
+}

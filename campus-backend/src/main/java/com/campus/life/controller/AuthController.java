@@ -3,8 +3,6 @@ package com.campus.life.controller;
 import com.campus.life.common.Result;
 import com.campus.life.dto.LoginRequest;
 import com.campus.life.dto.LoginResponse;
-import com.campus.life.dto.RegisterRequest;
-import com.campus.life.dto.UserInfoVO;
 import com.campus.life.service.SysUserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -14,8 +12,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 认证 Controller（登录 / 注册）
+ * 认证 Controller（登录）
  * 路径前缀：/auth —— 已在拦截器中放行
+ * 说明：账号由管理员统一导入开通，不再提供自助注册
  */
 @RestController
 @RequestMapping("/auth")
@@ -27,18 +26,10 @@ public class AuthController {
     /**
      * 登录
      * POST /api/auth/login
+     * 若返回 mustChangePassword=true，客户端须引导用户先修改初始密码
      */
     @PostMapping("/login")
     public Result<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return Result.success(userService.login(request));
-    }
-
-    /**
-     * 注册
-     * POST /api/auth/register
-     */
-    @PostMapping("/register")
-    public Result<UserInfoVO> register(@Valid @RequestBody RegisterRequest request) {
-        return Result.success(userService.register(request), "注册成功");
     }
 }
