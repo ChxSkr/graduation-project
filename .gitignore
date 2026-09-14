@@ -1,18 +1,104 @@
-# Build and Release Folders
-bin-debug/
-bin-release/
-[Oo]bj/
-[Bb]in/
+# ================================
+# IDE / Editor
+# ================================
+.idea/
+*.iml
+*.iws
+.vscode/
+*.swp
+*.swo
+*~
 
-# Other files and folders
-.settings/
+# ================================
+# OS
+# ================================
+.DS_Store
+Thumbs.db
+desktop.ini
 
-# Executables
-*.swf
-*.air
-*.ipa
-*.apk
+# ================================
+# Java / Maven
+# ================================
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+logs/
+*.log.*
 
-# Project files, i.e. `.project`, `.actionScriptProperties` and `.flexProperties`
-# should NOT be excluded as they contain compiler settings and other important
-# information for Eclipse / Flash Builder.
+# ================================
+# HarmonyOS / DevEco Studio
+# ================================
+.hvigor/
+oh_modules/
+build/
+*.hap
+*.app
+.har/
+local.properties
+.idea/
+.sign/
+.preview/
+*.cache/
+*/build/
+**/build/
+
+# ================================
+# Node.js / 前端
+# ================================
+node_modules/
+dist/
+.npm
+.cache/
+.yarn/
+.pnpm-store/
+
+# ================================
+# Python
+# ================================
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+
+# ================================
+# Docker
+# ================================
+docker-data/
+
+# ================================
+# TRAE 工作目录
+# ================================
+.trae/
+.trae-html-share-packages/
+.uploads/
+.appanalyzer/
+
+# ================================
+# 临时文件
+# ================================
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+
+# ================================
+# 工具/大文件（不纳入版本控制）
+# ================================
+tools/jdk*/
+tools/gradle*/
+tools/maven*/
+*.zip
+*.tar.gz
+*.7z
+*.rar
+*.exe
+*.msi
+*.dmg
+*.iso

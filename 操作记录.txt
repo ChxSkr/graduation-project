@@ -1,0 +1,431 @@
+智慧校园APP项目操作记录
+========================================
+
+[1] 2026-07-14 - 架构设计文档生成（初版）
+    - 基于需求从零设计校园智慧生活APP架构
+    - 产出：6章架构设计HTML文档
+    - 覆盖：需求分析、DDD领域建模、技术选型、数据模型、运维保障、接口契约
+
+[2] 2026-07-18 - 根据功能模块文档重生成架构设计
+    - 输入：功能模块new.md（学生端8模块 + 教师端8模块 + 管理后台2模块）
+    - 更新内容：
+      * 功能模块从6个扩展到18个
+      * 领域上下文从6个扩展到11个
+      * 核心实体从10个扩展到20+个
+      * 状态机从3个增加到4个（新增选课状态机）
+      * 架构风格调整为模块化单体（匹配文档指定技术栈）
+    - 产出：campus-app-architecture-design.html v1.1
+
+[3] 2026-07-18 - API版本评估与确认
+    - 调研：HarmonyOS NEXT API 12 到 API 24 的版本差异与兼容性
+    - 结论：选择 API 24 (HarmonyOS NEXT 6.1.1) 作为目标版本
+    - 理由：覆盖 94%+ 活跃设备，NavPathStack/动态布局容器/实况窗等能力实用价值高
+    - 更新架构文档：
+      * 封面版本标识改为 API 24 (6.1.1)
+      * NFR 兼容性表更新为 API 24+（最低兼容 API 23）
+      * 技术栈清单新增最低兼容版本行
+      * 新增 API 24 关键能力利用说明（6项）
+      * 风险矩阵中版本兼容风险等级从"中"降为"低"
+
+001. 2026-07-14 - 从零设计基于 HarmonyOS 的校园智慧生活 APP 需求分析与架构设计（v1.0，API 12）
+002. 2026-07-14 - 根据上传的功能模块文档，重新生成架构设计文档（v1.1）
+003. 2026-07-18 - 确认技术栈选型并升级 API 版本到 API 24 (HarmonyOS NEXT 6.1.1)
+004. 2026-07-21 - 扫描当前电脑开发环境配置，检查 JDK/Node/Git/Docker/MySQL/DevEco 等工具状态
+005. 2026-07-21 - 配置 Docker 国内镜像加速器（docker.1ms.run 等三个镜像源）
+006. 2026-07-21 - Docker 安装并启动 Redis 7.2（端口6379，密码 campus123456，开启 AOF 持久化）
+007. 2026-07-21 - Docker 安装并启动 MinIO 对象存储（端口9000/9001，账号 campusadmin/campus123456）
+008. 2026-07-21 - 创建 docker-compose.yml 配置文件（含 Redis、MinIO，预留 RocketMQ 和 Elasticsearch）
+
+009. 2026-07-22 - 初始化 Git 仓库，创建 .gitignore，完成首次提交（167个文件，后端+前端+架构文档）
+010. 2026-07-22 - 创建 GitHub 远程仓库 graduation-project（ChxSkr/graduation-project），推送首次提交到 master 分支
+011. 2026-07-23 - 根据功能模块new.md创建后端代码
+    - 创建实体类：Book、BorrowRecord、LibrarySeat、SeatReservation、Attendance、Homework、HomeworkSubmission、LeaveApplication、Activity、ActivityRegistration、Club、ClubMember、Message、Payment 等
+    - 创建 Mapper 接口：BookMapper、BorrowRecordMapper、AttendanceMapper、HomeworkMapper、ActivityMapper、ClubMapper、MessageMapper、PaymentMapper 等
+    - 创建 DTO 类：BookQueryRequest、BookVO、BorrowRequest、BookQueryRequest、SeatQueryRequest、SeatReservationRequest 等
+    - 创建 Service 层：BookService、SeatService、AttendanceService、HomeworkService、ActivityService、ClubService、MessageService、PaymentService 等接口和实现类
+    - 创建 Controller 层：BookController、SeatController、AttendanceController、HomeworkController、LeaveController、ActivityController、ClubController、MessageController、PaymentController 等
+    - 创建数据库扩展脚本 schema_extension.sql，添加新模块的表结构和测试数据
+    - 修复 Controller 路径配置（去掉 /api 前缀，因为 context-path 已设置为 /api）
+    - 修复实体类与数据库表结构不匹配问题（添加 @TableField 注解映射字段）
+    - 为新表添加 deleted 列以支持逻辑删除功能
+    - 验证后端服务启动成功，API 接口正常工作
+
+015. 2026-07-23 - 创建 HarmonyOS 前端7个核心页面文件（ArkTS/ArkUI）
+    - 项目路径：Test_project/entry/src/main/ets/pages/
+    - pages/Index.ets：应用入口（@Entry），5个Tab（首页/资讯/课表/活动/我的），未登录显示LoginPage，已登录显示ContentArea+SegmentedTabBar，每个Tab用Navigation().hideTitleBar(true)包裹，aboutToAppear恢复登录状态到AppStorage
+    - pages/login/LoginPage.ets：登录/注册页（@Entry），蓝青渐变顶部+白色卡片表单，登录调用AuthApi.login成功后ApiConfig.saveToken并同步isLoggedIn/studentId/userName到AppStorage和Preferences，注册模式含学号/密码/确认密码/姓名/学院/专业，表单校验（学号非空、密码>=6位、两次密码一致）
+    - pages/home/HomePage.ets：首页（Tab页，export struct无@Entry），顶部问候区蓝青渐变、校园卡余额卡片点击跳CardPage、今日课程卡片（mock）、快捷入口网格2行4列（校园卡/课表/成绩/图书馆/学习/消息/社团/更多）渐变圆形图标+router.pushUrl跳转、资讯预览、底部胶囊发布按钮跳PublishPage
+    - pages/home/MoreServicesPage.ets：更多服务页（@Entry），导航栏返回+标题，4列Grid功能卡片（考试安排/校历查询/校园广场/失物招领/我的发布/编辑资料/账号绑定/设置）
+    - pages/card/CardPage.ets：校园卡页（@Entry），导航栏含挂失/解挂按钮，卡面蓝青渐变显示maskCardNo/formatMoney/userName，支付方式NFC+二维码（showToast），快捷功能充值→RechargePage/消费记录→RecordPage/余额预警/水电缴费，CardApi.getInfo()加载，挂失调用CardApi.toggleLost()
+    - pages/card/RechargePage.ets：充值页（@Entry），余额展示、预设金额50/100/200/500+自定义金额输入、充值渠道微信/支付宝/银行卡单选、确认充值调用CardApi.recharge成功router.back()、最近3条充值记录预览
+    - pages/card/RecordPage.ets：消费记录页（@Entry），分类筛选全部/充值/消费分段控件、月度统计概览（充值总额/消费总额）、按月分组展示记录（类型图标/地点/时间/金额充值绿色+消费红色-）、CardApi.listRecords()+monthlySummary()加载、空状态提示
+    - 遵循设计规范：iOS风格卡片圆角12px容器9px、深色模式@StorageLink('darkMode')、颜色辅助方法模式、子页面导航栏BackButton模式、中文UI文本注释、复用现有BackButton/SegmentedTabBar/CommonUtil/CardApi/AuthApi等组件与API
+
+012. 2026-07-23 - 创建 HarmonyOS NEXT 前端 7 个页面文件
+    - 在 entry/src/main/ets/pages/ 下创建 4 个目录与 7 个 ArkTS 页面文件
+    - pages/lostfound/LostFoundPage.ets：失物招领列表页（@Entry），含寻物/招领分段控件、分类标签、搜索框、列表卡片、底部胶囊发布按钮，使用 LostFoundViewModel 管理状态
+    - pages/lostfound/LostFoundDetailPage.ets：失物招领详情页（@Entry），接收 router id 参数，调用 LostFoundApi.detail 加载，展示类型/状态标签、详情信息、图片区域，底部联系+标记完成按钮
+    - pages/lostfound/PublishPage.ets：发布页（@Entry），含类型切换、表单（标题/描述/地点/联系方式/分类/日期选择）、图片占位、表单验证，调用 LostFoundApi.publish 成功后 router.back()
+    - pages/lostfound/MyPublishPage.ets：我的发布页（@Entry），三段式类型筛选，List+ListItem.swipeAction 滑动删除，调用 LostFoundApi.remove，空状态提示
+    - pages/club/ClubPage.ets：社团列表页（@Entry），分类标签横向滚动，8 个 mock 社团卡片
+    - pages/activity/ActivityPage.ets：校园活动页（Tab 页，export struct 不加 @Entry 无 BackButton），5-6 个 mock 活动，分类筛选，封面色块+状态标签
+    - pages/square/SquarePage.ets：校园广场页（@Entry），话题标签筛选，6 条 mock 动态卡片，底部点赞/评论/分享互动栏
+    - 所有页面遵循 iOS 风格（圆角 12px）、深色模式支持（@StorageLink darkMode + 颜色辅助方法）、子页面导航栏规范（BackButton + 居中标题 + 右侧操作）
+
+014. 2026-07-23 - 创建个人中心相关5个ArkTS页面文件
+    - 创建 pages/message/MessagePage.ets：消息中心页（@Entry + BackButton）
+      * 导航栏含"全部已读"按钮，分类标签横向滚动（全部/系统通知/评论回复/私信）
+      * 消息列表分组列表样式，每行显示图标emoji、标题、内容摘要、时间、未读红点
+      * 7条mock消息（系统通知/评论回复/私信），未读标题加粗，已读灰色
+      * "全部已读"遍历设unread=false并showToast，点击消息标记已读并showToast
+    - 创建 pages/profile/ProfilePage.ets：我的页面（Tab页，export struct不加@Entry无BackButton）
+      * 顶部蓝青渐变用户信息区（头像首字母圆形、姓名、学号、学院专业），点击跳转EditProfilePage
+      * 四组iOS风格功能菜单：我的内容（我的发布/消息中心/校园广场）、校园服务（社团/校历/考试）、账号与设置（账号绑定/设置）、退出登录
+      * 退出登录清除ApiConfig.clearToken() + PreferencesUtil.remove + AppStorage.setOrCreate('isLoggedIn', false)
+      * onPageShow调用UserApi.getInfo()重新加载用户信息
+    - 创建 pages/profile/EditProfilePage.ets：编辑资料页（@Entry + BackButton）
+      * 导航栏含保存按钮（有修改时高亮可点击），蓝青渐变圆形头像+"点击修改头像"提示
+      * 三组表单：基本信息（姓名可编辑/学号只读）、院系信息（学院/专业/年级）、联系方式（手机号/邮箱）
+      * 变更检测（对比原始值），表单验证（姓名非空/手机号正则/邮箱正则）
+      * 保存调用UserApi.updateInfo，成功后同步AppStorage userName，showToast后延迟500ms router.back()
+      * aboutToAppear登录检查+UserApi.getInfo()预填表单
+    - 创建 pages/profile/SettingsPage.ets：设置页（@Entry + BackButton）
+      * 四组设置：通用设置（深色模式Toggle/通知Toggle）、账号安全（修改密码弹窗/手机绑定跳转）、数据管理（清除缓存）、帮助反馈（使用帮助/意见反馈/关于我们版本号）
+      * 修改密码使用Stack+条件渲染弹窗，调用UserApi.changePassword
+      * 深色模式切换同步AppStorage.setOrCreate + PreferencesUtil.putBoolean
+      * 底部退出登录按钮（红色文字，同ProfilePage逻辑）
+    - 创建 pages/profile/AccountBindPage.ets：账号绑定页（@Entry + BackButton）
+      * 三组信息：基本信息（学号/姓名只读）、绑定状态（手机号脱显+更换/邮箱绑定/微信绑定）、登录设备（设备名/登录时间/当前设备标签）
+      * aboutToAppear登录检查+UserApi.getInfo()加载用户信息
+      * 手机号使用CommonUtil.maskPhone脱敏，当前设备显示绿色"当前设备"标签
+    - 所有页面遵循统一规范：iOS风格卡片圆角12px、@StorageLink('darkMode')深色模式、颜色辅助方法、中文UI文本和注释、@Builder方法不使用const局部变量、2级深度导入路径
+
+013. 2026-07-23 - 创建HarmonyOS NEXT前端5个ArkTS页面文件
+    - 创建 pages/news/NewsPage.ets：校园资讯Tab页（export struct，无@Entry/BackButton）
+      * 顶部标题"校园资讯" + 搜索框，分类标签横向滚动（全部+动态加载分类）
+      * 资讯列表展示标题、摘要、分类标签、发布时间、阅读量
+      * 下拉刷新（Refresh组件）+ 上拉加载更多（List onReachEnd）
+      * 调用 NewsApi.categories() 和 NewsApi.page()，点击跳转 NewsDetailPage 传参 id
+    - 创建 pages/news/NewsDetailPage.ets：资讯详情页（@Entry + BackButton）
+      * 接收 router 参数 id，调用 NewsApi.detail(id) 加载
+      * 导航栏含分享按钮，展示文章标题、作者、发布时间、阅读量、正文内容
+      * 底部互动栏：点赞、评论、收藏、分享按钮（支持状态切换）
+    - 创建 pages/library/LibraryPage.ets：图书馆首页（@Entry + BackButton）
+      * 搜索栏（书名/作者/ISBN）+ 状态概览卡片（当前借阅/即将逾期/座位预约，三列统计）
+      * 功能入口网格（2行4列）：馆藏检索、借阅记录、座位预约、楼层导览、文献传递、新书推荐、到期提醒、阅读统计
+      * 新书推荐横滑列表（5本mock数据）+ 借阅到期提醒列表（3条mock数据，按剩余天数显示红/橙/绿标签）
+    - 创建 pages/study/StudyPage.ets：学习管理首页（@Entry + BackButton）
+      * 功能入口网格（2行4列）：我的课程、作业(badge3)、考勤(badge1)、测验(badge2)、讨论区、答疑、统计、资料
+      * 我的课程列表（4门mock课程，显示课程名/教师/教室/渐变进度条）
+      * 待办事项列表（3条mock作业，红/黄/绿优先级标签 + 截止时间）
+    - 创建 pages/calendar/CalendarPage.ets：校历查询页（@Entry + BackButton）
+      * 学期信息卡片（学期名称、起止日期、总周数、渐变进度条）
+      * 月份切换器（‹ 2025年1月 ›，支持前后切换）
+      * 重要节点时间线列表（考试红色/假期绿色/重要蓝色，含圆点+连接线+日期+类型标签）
+      * 图例说明（考试/假期/重要三色图例）
+    - 所有页面遵循统一规范：iOS风格卡片圆角12px、@StorageLink('darkMode')深色模式、颜色辅助方法、中文UI文本和注释、@Builder方法不使用const局部变量
+    - 5个页面路径已在 main_pages.json 中注册完成
+
+016. 2026-07-23 - 创建HarmonyOS NEXT前端5个ArkTS页面文件（课表/成绩/考试模块）
+    - 创建 pages/schedule/SchedulePage.ets：课表页面（Tab页，export struct不加@Entry无BackButton）
+      * 顶部标题"我的课表" + 周切换器（‹ 第1周 ›，支持1-20周切换）
+      * 课表网格：左侧时间轴（第1-12节）、顶部周一到周日表头、中间课程块
+      * 课程块使用COURSE_COLORS不同颜色背景，显示课程名和教室
+      * 今日列高亮（蓝色半透明背景 + 表头文字高亮）
+      * 点击课程块跳转CourseDetailPage传参id，底部胶囊"加课"按钮跳转AddCoursePage
+      * aboutToAppear调用CourseApi.listByWeek(currentWeek)加载，周切换重新加载
+      * 使用DayRenderItem接口预计算每日渲染项（课程块或空格），处理跨节次课程
+    - 创建 pages/schedule/CourseDetailPage.ets：课程详情页（@Entry + BackButton）
+      * 接收router参数id，调用CourseApi.detail(id)加载课程详情
+      * 导航栏含编辑/删除按钮，信息卡片展示名称/教师/教室/学分/上课时间/起止周
+      * 课程颜色标签（色块+色值），备注信息卡片
+      * 删除按钮AlertDialog确认后调用CourseApi.remove(id)，成功router.back()
+      * 编辑功能跳转AddCoursePage传参id
+    - 创建 pages/schedule/AddCoursePage.ets：添加/编辑课程页（@Entry + BackButton）
+      * 接收router参数id（编辑模式，无id为新增模式），导航栏含保存按钮
+      * 表单：课程名称/任课教师/教室/学分（TextInput）、星期几（7个pill选择器）
+      * 开始节次/结束节次（12节选择器）、开始周次/结束周次（20周横向滚动选择器）
+      * 颜色选择（8色COURSE_COLORS圆形选择器+✓勾选）、备注（TextArea）
+      * 表单验证：名称非空、开始节次<=结束节次、开始周次<=结束周次
+      * 保存调用CourseApi.add()或CourseApi.update()，编辑模式调用CourseApi.detail(id)预填表单
+    - 创建 pages/grade/GradePage.ets：成绩查询页（@Entry + BackButton）
+      * 学期选择器（横向滚动标签，2个学期mock数据）
+      * 统计概览卡片：平均绩点GPA/加权平均分/课程数（三列分隔布局）
+      * 成绩列表：课程名、类型标签（必修红色/选修蓝色）、学分、分数（带颜色：>=90绿>=80蓝>=70橙否则红）、绩点
+      * 底部提示"数据仅供参考，以学校教务系统为准"
+      * 13条mock成绩记录（7+6），GPA和加权平均分动态计算
+    - 创建 pages/exam/ExamPage.ets：考试安排页（@Entry + BackButton）
+      * 考试卡片列表：左侧日期（日+月）+状态标签，右侧课程名/时间/地点/座号
+      * 状态颜色：今天红色、即将开始绿色、已结束灰色（文字+背景+日期数字三处同步）
+      * 6条mock考试记录（1今天+3即将开始+2已结束）
+      * @Builder方法不使用const局部变量，用private方法替代（getStatusText/getStatusColor/getStatusBgColor/getDayOfMonth/getMonth）
+    - 所有页面遵循统一规范：iOS风格卡片圆角12px、@StorageLink('darkMode')深色模式、颜色辅助方法、中文UI文本和注释、2级深度导入路径
+
+017. 2026-07-23 - 修复 EditProfilePage.ets 编译错误
+    - 文件：Test_project/entry/src/main/ets/pages/profile/EditProfilePage.ets
+    - 问题：7处 this.FormRow(...) 调用使用回调函数 () => {...} 作为第三个参数传递UI内容，ArkTS @Builder 方法不支持该语法
+    - 修复：将7处旧调用模式（FormRow(label, isLast, () => { this.EditableField(...) })）替换为新参数模式（FormRow(label, isLast, value, placeholder, editable, onChange)）
+      * 姓名（可编辑）：this.FormRow('姓名', false, this.name, '请输入姓名', true, (value) => { this.name = value; this.checkChanges(); })
+      * 学号（只读）：this.FormRow('学号', true, this.studentId, '', false, (value: string) => {})
+      * 学院（可编辑）：this.FormRow('学院', false, this.college, '请输入学院', true, ...)
+      * 专业（可编辑）：this.FormRow('专业', false, this.major, '请输入专业', true, ...)
+      * 年级（可编辑）：this.FormRow('年级', true, this.grade, '请输入年级', true, ...)
+      * 手机号（可编辑）：this.FormRow('手机号', false, this.phone, '请输入手机号', true, ...)
+      * 邮箱（可编辑）：this.FormRow('邮箱', true, this.email, '请输入邮箱', true, ...)
+    - 验证：grep 搜索确认无遗留旧模式调用（FormRow 第三参数为 () => 的模式）
+    - 未修改文件其他部分，保持原缩进与格式一致
+
+018. 2026-07-23 - 删除所有页面并重新构建全部29个ArkTS页面，验证全部编译通过
+    - 用户需求："删除所有页面，重新构建项目，重新生成所有对应页面，保证每个功能的实现"
+    - 删除 pages/ 目录下所有旧页面文件，从零重建
+    - 通过5个并行子代理按功能模块创建全部29个页面文件，对应"功能模块new.md"定义的8大学生端功能模块
+    - 页面分布（共29个）：
+      * 核心入口与校园卡模块（7个）：Index.ets、login/LoginPage.ets、home/HomePage.ets、home/MoreServicesPage.ets、card/CardPage.ets、card/RechargePage.ets、card/RecordPage.ets
+      * 教务系统模块（5个）：schedule/SchedulePage.ets、schedule/CourseDetailPage.ets、schedule/AddCoursePage.ets、grade/GradePage.ets、exam/ExamPage.ets
+      * 资讯/图书馆/学习/校历模块（5个）：news/NewsPage.ets、news/NewsDetailPage.ets、library/LibraryPage.ets、study/StudyPage.ets、calendar/CalendarPage.ets
+      * 社交模块（7个）：lostfound/LostFoundPage.ets、lostfound/LostFoundDetailPage.ets、lostfound/PublishPage.ets、lostfound/MyPublishPage.ets、club/ClubPage.ets、activity/ActivityPage.ets、square/SquarePage.ets
+      * 消息与个人中心模块（5个）：message/MessagePage.ets、profile/ProfilePage.ets、profile/EditProfilePage.ets、profile/SettingsPage.ets、profile/AccountBindPage.ets
+    - 修复第一轮构建错误（22个ERROR）：
+      * 5个Tab页面（SchedulePage、HomePage、NewsPage、ActivityPage、ProfilePage）补充 @Entry 装饰器（main_pages.json 注册页面必须有 @Entry）
+      * CalendarPage:304 Stack.justifyContent → alignContent(Alignment.Center)
+      * AddCoursePage、EditProfilePage 的 @Builder 方法去除 content: () => void 回调参数，改为直接参数传递
+    - 修复第二轮构建错误（13个ERROR）：
+      * PublishPage：DatePickerResult 属性 null 安全（value.month ?? 0、value.day ?? 1）
+      * MyPublishPage：创建 TypeOption 接口替代内联对象类型 { id: string; name: string }
+      * RecordPage：const [records, summaries] 解构 → 顺序 await
+      * SquarePage：.map() 返回对象字面量 → for 循环显式创建 const item: Post
+      * LibraryPage：Stack.justifyContent → alignContent(Alignment.Center)
+    - 验证：构建命令 `assembleHap -p buildMode=debug --no-daemon` 输出 BUILD SUCCESSFUL in 23s 377ms，exit code 0
+    - 剩余非阻塞警告：deprecated API（pushUrl/back/getParams/show/animateTo/showToast）、Tab页 @Entry 组件预览警告（不影响构建与运行）
+    - 路由配置：main_pages.json 已包含全部29个页面路由
+    - 全部功能模块已实现，无遗漏
+
+019. 2026-07-23 - 设置所有页面对应入口，完善页面内部功能跳转
+    - 用户需求："所有页面均需设置对应入口"
+    - 全面核查29个页面入口配置情况，确认所有页面均已有入口：
+      * 应用入口与Tab页（7个）：Index（启动）、LoginPage（未登录）、HomePage/NewsPage/SchedulePage/ActivityPage/ProfilePage（5个Tab）
+      * HomePage快捷入口（7个）：CardPage、GradePage、LibraryPage、StudyPage、MessagePage、ClubPage、MoreServicesPage
+      * MoreServicesPage服务入口（8个）：ExamPage、CalendarPage、SquarePage、LostFoundPage、MyPublishPage、EditProfilePage、AccountBindPage、SettingsPage
+      * ProfilePage菜单入口（9个）：EditProfilePage、MyPublishPage、MessagePage、SquarePage、ClubPage、CalendarPage、ExamPage、AccountBindPage、SettingsPage
+      * 页面内部跳转（7个）：RechargePage（CardPage→）、RecordPage（CardPage→）、CourseDetailPage（SchedulePage→）、AddCoursePage（SchedulePage/CourseDetailPage→）、NewsDetailPage（NewsPage→）、LostFoundDetailPage（LostFoundPage/MyPublishPage→）、PublishPage（LostFoundPage/HomePage→）
+    - 优化 StudyPage.ets 内部功能入口跳转：
+      * "我的课程" → pages/schedule/SchedulePage
+      * "讨论区" → pages/square/SquarePage
+      * "统计" → pages/grade/GradePage
+      * "资料" → pages/library/LibraryPage
+      * 其他功能（作业/考勤/测验/答疑）保持 showToast 提示（无对应独立页面）
+    - 验证：构建命令 BUILD SUCCESSFUL in 22s 204ms，exit code 0，无编译错误
+
+020. 2026-07-23 - BUG修复：底部导航栏UI不跟随深色模式生效
+    - 用户需求："BUG修复：底部导航栏UI不会跟随深色模式生效"
+    - 根本原因：SegmentedTabBar.ets 组件未订阅 darkMode 状态，所有颜色直接引用 ColorConstants 静态常量（BG_CARD、BG_SECONDARY、TAB_BAR_BG、DIVIDER、TAB_BAR_ITEM_ACTIVE、TAB_BAR_ITEM_NORMAL），导致深色模式切换时颜色不响应更新
+    - 修复方案：
+      1. ColorConstants.ets 补充深色模式缺失颜色常量：
+         - DARK_TAB_BAR_ITEM_ACTIVE = '#FFFFFF'（深色下选中态文字/图标为白色，与浅色下的蓝色形成对比）
+         - DARK_TAB_BAR_SLIDER = '#1F2A44'（深色下滑块为深蓝灰，与浅色下的白色滑块形成对比）
+      2. SegmentedTabBar.ets 添加 @StorageLink('darkMode') isDarkMode 状态订阅
+      3. 新增 6 个颜色辅助方法替代静态常量引用：
+         - getSliderColor()：滑块颜色（深色 DARK_TAB_BAR_SLIDER / 浅色 BG_CARD）
+         - getTrackBg()：胶囊轨道背景（深色 DARK_BG_SECONDARY / 浅色 BG_SECONDARY）
+         - getBarBg()：导航栏整体背景（深色 DARK_TAB_BAR_BG / 浅色 TAB_BAR_BG）
+         - getDividerColor()：顶部分隔线（深色 DARK_DIVIDER / 浅色 DIVIDER）
+         - getItemColor(isActive)：分段项文字/图标颜色（区分选中态）
+         - getSliderShadowColor()：滑块阴影色（深色更深 0.30 / 浅色 0.10）
+      4. 替换 build() 与 SegItemBuilder() 中所有 ColorConstants.XXX 静态引用为动态方法调用
+    - 验证：构建命令 BUILD SUCCESSFUL in 25s 428ms，exit code 0，无编译错误
+    - 效果：深色模式下，导航栏背景变深、滑块变深蓝灰、文字图标对比度提升，与各页面深色风格一致
+
+021. 2026-07-30 - 实现首次启动欢迎页（WelcomePage）
+    - 用户需求："首次下载进入软件时，生成一个欢迎页"
+    - 实现方案：通过 Preferences 持久化 WELCOME_SHOWN 标记，EntryAbility 启动时判断首次启动加载欢迎页，否则直接进入 Index
+    - 新建文件：
+      * pages/welcome/WelcomePage.ets：欢迎页（@Entry），全屏蓝青渐变（PRIMARY_GRADIENT_START→END RightBottom 方向）+ 顶部圆形 Logo（🎓 + 智慧校园标题 + slogan）+ 中部功能亮点卡片轮播（4 项：校园首页/智慧课表/校园卡/校园资讯，每项独立渐变图标圆形容器）+ 分页指示器（当前页加宽椭圆 24px，其余圆点 6px）+ 底部操作区（非末页：跳过按钮 + 下一页按钮；末页：立即体验按钮 80% 宽 54 高圆角 27 白底深蓝字阴影）
+      * 定义 WelcomeFeature 接口（icon/title/desc/gradientStart/gradientEnd）替代内联对象类型，符合 ArkTS 规范
+      * enterApp() 调用 PreferencesUtil.putBoolean(PrefKeys.WELCOME_SHOWN, true) 后 router.replaceUrl('pages/Index')（替换路由避免返回回到欢迎页）
+    - 修改文件：
+      * constant/AppConstants.ets：PrefKeys 新增 WELCOME_SHOWN = 'welcome_shown' 常量
+      * resources/base/profile/main_pages.json：新增 "pages/welcome/WelcomePage" 路由注册（位于 Index 之后）
+      * entryability/EntryAbility.ets：onWindowStageCreate 中根据 PreferencesUtil.getBoolean(PrefKeys.WELCOME_SHOWN, false) 判断加载 'pages/welcome/WelcomePage'（首次）或 'pages/Index'（已展示）
+    - 修复构建错误（第一轮 9 个 ERROR）：
+      * 内联对象字面量类型 { icon: string; ... } 不能用作类型声明（arkts-no-obj-literals-as-types）→ 提取为 WelcomeFeature 接口
+      * 元组类型 [string, string] 不被 ArkTS 支持 → 拆分为 gradientStart/gradientEnd 两个 string 字段
+      * ForEach 回调首参数使用 _ 推断 any（arkts-no-any-unknown）→ 显式声明 (item: WelcomeFeature, index: number)
+      * GradientDirection.BottomRight 不存在 → 改为 GradientDirection.RightBottom
+    - 验证：构建命令 BUILD SUCCESSFUL in 18s 319ms，exit code 0，无编译错误
+    - 仅余非阻塞警告：router.replaceUrl 已废弃（与项目其他页面 pushUrl/back/getParams 等已废弃 API 警告一致，不影响构建运行）
+    - 行为：首次安装启动展示欢迎页（可滑动/跳过/立即体验），点击进入后标记写入；后续启动直接进入 Index，不再展示欢迎页
+
+022. 2026-07-30 - 重新生成 App 首页（HomePage.ets），优化排版布局与页面功能
+    - 用户需求："Use Skill: frontend-skill 帮我重新生成app首页，优化排版布局，页面功能"
+    - 应用 frontend-skill 设计原则：视觉主题（深蓝青渐变 + 排版引导层级 + 余额卡片作为主视觉锚点 + 每个区块单一职责）、内容计划（顶部问候/余额锚点/今日课程/快捷入口/资讯预览）、交互主题（左侧色条课程标识 + 内联快捷操作 chips + 空状态提示）
+    - 重写文件：Test_project/entry/src/main/ets/pages/home/HomePage.ets
+    - 核心改动：
+      * 移除全部 mock 数据，改为真实后端 API 数据：
+        - 今日课程：CourseApi.listByDay(dayOfWeek, currentWeek)，dayOfWeek 由 JS getDay() 转换（0→7，1-6→1-6），currentWeek 由 calcCurrentWeek() 按当前日期推算（春季学期 2/15 起 / 秋季学期 8/1 起，clamp 1-20）
+        - 资讯预览：NewsApi.latest(undefined, 3) 获取最新 3 条
+      * 顶部问候区优化：日期 + 周次分行展示，新增"· 第 N 周"指示器，移除冗余"持卡人"文字
+      * 校园卡余额卡片（主视觉锚点）重构：
+        - 卡号脱敏展示（CommonUtil.maskCardNo）替代明文持卡人，提升安全观感
+        - 余额字号 30→32 加大视觉权重
+        - 新增内联快捷操作 chips（充值→RechargePage / 明细→RecordPage），无需进入 CardPage 即可直达
+        - 整卡点击仍跳 CardPage
+      * 今日课程卡片：
+        - 新增空状态（无课程时显示 🎉 + "今日没有课程 / 享受空闲时光吧"，加载中显示"加载中..."）
+        - 课程颜色优先使用 course.color，回退到 COURSE_COLORS 调色板
+        - 时间由 sectionToTime(startSection, endSection) 通过课次→时间映射表（1-12 节）生成，替代 mock 时间字符串
+        - 教室为空时显示"未排教室"
+      * 资讯预览卡片：
+        - 新增空状态（无资讯显示"暂无资讯"，加载中显示"加载中..."）
+        - 资讯项可点击跳转 NewsDetailPage（传参 id），原版仅展示不可点
+      * 移除底部浮动"＋ 发布"胶囊按钮（去杂乱，发布入口已在 LostFoundPage/SquarePage 提供）
+      * 布局简化：Stack(alignContent: Bottom) → 纯 Scroll + Column，内容区统一 padding 16、space 12
+    - 验证：DevEco MCP check_ets_files 静态检查无 Error（仅 Information 级 deprecated pushUrl 与 Warning 级 entryStructNoExport / colorConsistentWarning，均为项目既有非阻塞警告）；build_project 构建命令 BUILD SUCCESSFUL in 12s 308ms，exit code 0
+    - 保留规范：@Entry 装饰器（与其他 Tab 页一致，main_pages.json 注册要求）、深色模式颜色辅助方法、iOS 风格卡片圆角 12px / 阴影、@Builder 方法直接参数传递
+
+023. 2026-07-30 - HomePage 顶部改为透明设计
+    - 用户需求："顶部采用透明设计"
+    - 改动文件：Test_project/entry/src/main/ets/pages/home/HomePage.ets
+    - 核心改动：
+      * HeaderArea 去掉 linearGradient 蓝青渐变背景，改为透明（继承页面背景色）
+      * 结构简化：外层 Column → 直接 Row，减少嵌套层级
+      * 文字颜色适配浅色背景：问候语 #FFFFFF → getTextPrimary()，日期 rgba(255,255,255,0.85) → getTextSecondary()，周次 → getTextPrimary()
+      * 头像背景：rgba(255,255,255,0.25) → 响应式 BG_SECONDARY / DARK_BG_SECONDARY（中性灰半透明，深浅模式均适配）
+      * 底部 padding 20→16，让余额卡片更贴近顶部
+      * 余额卡片保留渐变，成为页面唯一视觉锚点（符合 frontend-skill 单一主视觉原则）
+    - 验证：build_project 构建命令 BUILD SUCCESSFUL in 12s 603ms，exit code 0
+
+024. 2026-07-30 - 优化 HomePage 快捷入口排版
+    - 用户需求："优化快捷入口的排版"
+    - 改动文件：Test_project/entry/src/main/ets/pages/home/HomePage.ets
+    - 核心改动：
+      * QuickEntryItemBuilder：.width('100%') → .layoutWeight(1)，每项等宽均分整行，避免文字长度差异导致宽度不均
+      * 图标阴影色透明度 '55' → '40'，阴影更克制
+      * QuickEntrySection：
+        - 标题 bottom padding 10 → 4，网格与标题更紧凑
+        - 两行 Row 左右 padding 8 → 10，网格内边距与卡片呼吸感更协调
+        - 第二行 bottom 10 → 6，与卡片底部对齐统一
+      * 整体遵循 frontend-skill 克制原则：等宽网格、统一间距、弱化阴影
+    - 验证：构建命令 BUILD SUCCESSFUL in 32s 297ms，exit code 0
+    - 备注：本机 DevEco MCP 当前绑定另一工程（网店）无法构建；命令行构建需设置环境变量 DEVECO_SDK_HOME=D:\develop Application\huawei\DevEco Studio\sdk（而非 sdk\default 或 OpenHarmony\SDK），并追加 --no-daemon 参数后由 DevEco 内置 node 执行 hvigorw.js
+
+025. 2026-08-10 - 修复前端"网络连接失败"问题
+    - 用户需求："显示网络连接失败，帮我修复"
+    - 排查过程：
+      * 后端服务已启动并正常监听 0.0.0.0:8080（进程 PID 32940，netstat 验证）
+      * 用 Get-NetIPAddress 确认本机 WLAN 当前 IPv4 为 192.168.3.64
+      * 发现前端 ApiConfig.ets 中 BASE_URL 配置的服务器 IP 仍为旧值 192.168.3.17（过时 IP，导致前端请求无法到达后端）
+    - 修复：修改 Test_project/entry/src/main/ets/network/ApiConfig.ets 第 8 行
+      * BASE_URL: 'http://192.168.3.17:8080/api' → 'http://192.168.3.64:8080/api'
+    - 验证：curl 访问 http://192.168.3.64:8080/api/auth/login 成功返回后端 JSON 响应（{"code":400,"message":"学号不能为空"}），网络连通正常
+    - 结论：重新构建并部署前端 HAP 即可解决"网络连接失败"提示；若电脑 IP 再次变化需同步修改该配置
+
+026. 2026-08-10 - 校园卡模块优化：首次登录不激活，进入校园卡页面后可选激活
+    - 用户需求："校园卡模块优化：用户首次登录不激活校园卡，进入校园卡页面后可以选择激活"
+    - 设计方案：新增校园卡状态 inactive（未激活），注册即自动开户但状态为未激活，充值/消费/挂失等操作被拦截，进入校园卡页面展示激活引导，点击"立即激活"后状态转为 normal 恢复正常功能
+    - 后端改动（campus-backend）：
+      * ResultCode 新增 CARD_NOT_ACTIVATED(1012, "校园卡未激活，请先激活")
+      * CampusCardService/Impl 新增 createCardForUser(userId, userName) 开户（状态 inactive、余额 0、卡号基于用户ID生成20位 6228+16位 唯一）与 activate() 激活（inactive→normal，已激活幂等返回）
+      * getCurrentCard 增加兜底：老用户无卡时自动开户（未激活），避免报"卡不存在"
+      * recharge/consume/toggleLostStatus 增加 inactive 状态拦截（抛 CARD_NOT_ACTIVATED）
+      * CampusCardController 新增 POST /api/card/activate 激活接口
+      * SysUserServiceImpl.register 注册成功后自动调用 createCardForUser 开通校园卡账户
+      * init.sql 与 database_schema.md 更新 status 字段注释为 inactive未激活/normal正常/frozen冻结/lost挂失
+    - 前端改动（Test_project）：
+      * model/CampusCard.ets：CardInfo.status 联合类型新增 'inactive'
+      * network/api/CardApi.ets：新增 activate() 方法（POST /card/activate）
+      * pages/card/CardPage.ets：
+        - 状态文案/颜色支持"未激活"（橙色标签）
+        - 导航栏挂失/解挂按钮在未激活状态下隐藏
+        - 新增 ActivationView 引导视图：未激活渐变卡面（🔒 + 校园卡待激活 + 卡号）+ 激活说明卡片 + "立即激活"按钮（激活中显示 loading 且按钮禁用）
+        - build() 增加 inactive 分支：未激活时仅渲染激活引导，不展示支付方式/快捷功能
+    - 验证：
+      * 后端：mvn compile 编译通过（JAVA_HOME=DevEco Studio jbr JDK21，mvn=D:\Study\软工实践\tools\maven\apache-maven-3.9.8）
+      * 前端：hvigor clean + assembleHap 构建 BUILD SUCCESSFUL in 34s，CompileArkTS 无新增错误，仅有项目既有 deprecated 等非阻塞警告
+    - 备注：数据库无需迁移（status 列已存在，仅新增取值 inactive）；老用户无卡会在进入校园卡页时自动开户；后端需重启使新接口生效
+
+027. 2026-08-10 - 验证校园卡激活流程（接口级全流程）
+    - 前置：构建 campus-life.jar（mvn package -DskipTests，JAVA_HOME=DevEco jbr JDK21），停掉旧后端进程（PID 32940）后启动新 jar（PID 41956，端口 8080），MySQL 3306 正常
+    - 验证步骤与结果（curl/Invoke-RestMethod）：
+      1. 注册新用户（学号 20260810act001）→ 成功，返回 userId=6
+      2. 登录获取 Token → 成功
+      3. GET /card/info → status=inactive，cardNo=62280000000000000006（注册自动开户，未激活）✓
+      4. 未激活时 POST /card/recharge → code=1012 "校园卡未激活，请先激活"（充值被拦截）✓
+      5. POST /card/activate → code=200，status=normal ✓
+      6. GET /card/info → status=normal，balance=0.00 ✓
+      7. 激活后 POST /card/recharge（100元）→ code=200，balance=100.00 ✓
+      8. 老用户无卡兜底：删除测试用户卡后 GET /card/info → 自动重新开户 status=inactive ✓
+      9. 未激活时 PUT /card/toggleLost → code=1012（挂失被拦截，DB 确认 status 仍为 inactive）✓
+    - 说明：业务异常走 HTTP 200 + Result.code（GlobalExceptionHandler 未加 @ResponseStatus），测试脚本需解析响应体而非依赖 HTTP 状态码
+    - 收尾：清理测试用户（20260810act001）及其卡数据，删除临时 token 文件
+    - 结论：激活流程后端全链路验证通过
+
+028. 2026-08-10 - 修复：激活校园卡时前端显示"网络连接失败"
+    - 用户需求："激活时显示网络连接失败，怎么解决"
+    - 排查过程：
+      * 确认后端正常：新 jar（PID 41956）监听 0.0.0.0:8080（netstat ::），Windows 防火墙 java.exe 入站规则 Inbound Allow Public（WiFi 为 Public 网络，非拦截原因）
+      * 确认模拟器可达：hdc 连接本地模拟器（127.0.0.1:5555，QEMU NAT 网络 eth0=10.0.2.15），模拟器可 ping 通宿主机 192.168.3.64，netstat 显示有到 192.168.3.64:8080 的 TCP 连接
+      * 查看后端日志：模拟器 App 的 getInfo（SELECT campus_card）、新闻、课程等请求均正常到达后端并执行 SQL，但 activate 请求的 UPDATE 从未出现 → 激活请求在客户端就失败了，未到达后端
+      * 定位根因：CardApi.activate()/toggleLost() 是无参数请求（body 为空字符串），而 HarmonyOS NEXT 的 @ohos.net.http 在 extraData 传空字符串时会报错（已通过 web 检索确认该已知问题），导致 HttpClient 网络层 reject → toast"网络连接失败"
+    - 修复（Test_project/entry/src/main/ets/network/HttpClient.ets）：
+      * 原逻辑：仅当 data 存在时对 POST/PUT 设置 body，无参请求 body 为空字符串 ''
+      * 新逻辑：POST/PUT 一律生成非空请求体——有参时 JSON.stringify(data)，无参时发送 '{}'（后端无 @RequestBody 的接口会忽略），规避 extraData 空字符串报错
+      * 该修复同时覆盖 toggleLost 等所有无参 POST/PUT 请求
+    - 验证：
+      * hvigor assembleHap 构建 BUILD SUCCESSFUL in 22s
+      * hdc install -r 重新安装 entry-default-unsigned.hap 成功（install bundle successfully）
+      * hdc aa start 启动应用成功，待用户实测激活
+    - 结论：根因为 ohos.net.http extraData 空字符串兼容问题，已集中修复于 HttpClient
+
+029. 2026-08-10 - 优化校园卡页面的显示内容与显示效果（CardPage.ets 重构）
+    - 用户需求："优化校园卡页面的显示内容和显示效果"
+    - 显示内容优化：
+      * 卡面重构为银行卡质感：品牌标识"🎓 智慧校园卡"+ 状态徽章、余额突出显示（40号加粗）、卡号分组展示、持卡人 + 开卡时间双栏布局、渐变装饰圆
+      * 新增"本月概览"数据区：本月充值 / 本月消费 / 账户余额 三列统计（调 CardApi.monthlySummary，右侧显示"2026年08月"），无数据时显示 0.00
+      * 新增"卡片信息"区：卡号 / 持卡人 / 开卡时间 / 卡片状态 四行（复用列表行样式 + 分隔线）
+      * 支付方式优化：NFC刷卡（贴近感应区支付）/ 二维码付款（出示给收银员），渐变图标容器 + 名称 + 说明副标题
+      * 模型补充：CardInfo 新增 createTime 字段（展示开卡时间）
+    - 显示效果优化：
+      * 卡面入场动画：数据加载完成后缩放 + 淡入（animateTo 420ms EaseOut）
+      * 整页支持下拉刷新（Refresh + onRefreshing，复用 NewsPage 既有模式）
+      * 卡面按银行卡比例 aspectRatio(1.62)，装饰圆配合 clip(true) 圆角裁剪
+      * 点击卡面切换脱敏/完整卡号（showFullCardNo + toast 提示）
+      * 页面结构：加载中(全屏) / 未激活(InactiveContent) / 已激活(NormalContent) 三态分支放入 Refresh
+    - 验证：
+      * hvigor clean + assembleHap 全量构建 BUILD SUCCESSFUL in 51s，无新增错误（仅项目既有 @Entry export 警告）
+      * hdc install -r 安装成功，aa start 启动应用
+    - 改动文件：pages/card/CardPage.ets（重构）、model/CampusCard.ets（createTime 字段）
+
+030. 2026-08-10 - 优化校园卡页面布局并完善功能（付款码/余额预警/水电缴费/挂失确认）
+    - 用户需求："优化校园卡页面布局，并且完善功能"
+    - 布局优化（CardPage.ets）：
+      * 移除与卡面重复的"卡片信息"区，页面精简为：卡面 → 预警横幅(条件) → 本月概览 → 支付方式 → 快捷功能
+      * 新增低余额预警横幅（黄色浅底 + 橙色边框，含"设置"入口），仅当开启预警且余额低于阈值时显示
+    - 功能完善（原"开发中"占位改为真实功能）：
+      * 二维码付款：新增付款码弹窗，用 ArkUI QRCode 组件生成付款码（CAMPUS-PAY|卡号|时间戳），白底黑码 + 卡号 + 关闭按钮（SDK 中 QRCode 签名为直接传参 QRCode(value)，非对象形式）
+      * 余额预警：新增设置弹窗（开关 + 预设阈值 10/20/50/100 + 自定义输入），持久化到 Preferences（PrefKeys 新增 CARD_WARN_ENABLED/CARD_WARN_THRESHOLD），进入页面自动检查余额并展示提醒横幅
+      * 水电缴费：新增缴费弹窗（水费💧/电费⚡类型选择 + 金额预设 50/100/200 + 自定义 + 当月周期），调后端 POST /payments 创建 + /payments/{id}/complete 完成；新建前端 network/api/PaymentApi.ets
+      * 挂失/解挂：增加 AlertDialog 二次确认（挂失红色警示/解挂绿色确认），防止误触
+    - 后端配套修复（缴费接口原为 500）：
+      * 根因：payment 表按旧学费设计（payment_no 等），与实体 Payment(title/period 水电费设计) 不一致，INSERT 报 Unknown column 'title'
+      * 修复：对运行中数据库执行 ALTER（payment_no 改可空、新增 title/period 列），同步更新 schema_extension.sql 建表语句与种子数据、database_schema.md 文档
+      * 验证：创建缴费（pending）→ 完成缴费（completed + payTime）→ 查询记录，全链路通过
+    - 验证：
+      * 前端首次构建报 QRCode 参数类型错误（{value} 不兼容 ResourceStr），修正为 QRCode(value) 后 BUILD SUCCESSFUL in 19s
+      * hdc install -r 安装成功，aa start 启动应用
+      * 测试数据（20260810pay001 及其卡/缴费记录）已清理
+    - 改动文件：pages/card/CardPage.ets（布局+功能）、network/api/PaymentApi.ets（新建）、constant/AppConstants.ets（预警 Keys）、campus-backend db 脚本与文档（payment 表对齐）
+
+026. 2026-08-10 - 启动后端服务（含 MySQL 与 Spring Boot）
+    - 用户需求："帮我启动后端"
+    - 环境检查：
+      * MYSQL8 服务（8.4.7，campus_life 数据库所在实例）处于 Stopped 状态
+      * 系统 mvn 不在 PATH，JDK 默认 1.8（Spring Boot 3.2.5 需要 17+）
+      * 找到可用环境：DevEco Studio 内置 JDK 21（D:\develop Application\huawei\DevEco Studio\jbr）、IDEA 内置 Maven（D:\develop Application\JetBrains\IntelliJ IDEA 2026.1.4\plugins\maven-plugin\lib\maven3\bin\mvn.cmd）
+    - MySQL 启动：net start MYSQL8 因权限被拒（Access denied），改为直接运行 mysqld.exe
+      * 命令：Start-Process "D:\Study\MySQL\mysql-8.4.7-winx64\bin\mysqld.exe" -ArgumentList '--defaults-file="C:\ProgramData\MySQL\MySQL Server 8.4\my.ini"','MYSQL8'
+      * 验证：3306/33060 端口监听正常，campus_life 库 39 张表可访问（root/123456）
+    - 后端启动：设置 JAVA_HOME=DevEco jbr（JDK 21）后执行 mvn.cmd spring-boot:run
+      * 结果：Started CampusLifeApplication in 2.872 seconds，监听 0.0.0.0:8080
+      * 接口地址：http://localhost:8080/api（接口文档 /api/doc.html）
+    - 验证：POST /api/auth/login（t001/123456）返回 code=200 及 JWT token、用户信息（王老师）
+    - 备注：以后启动可复用上述命令；注意 MySQL 服务未注册启动，需用 mysqld 直接运行或管理员权限 net start

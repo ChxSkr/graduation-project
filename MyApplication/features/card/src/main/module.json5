@@ -1,0 +1,8 @@
+{
+  "module": {
+    "name": "feature_card",
+    "type": "har",
+    "description": "$string:module_feature_card_desc",
+    "deviceTypes": ["phone", "tablet"]
+  }
+}

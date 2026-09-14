@@ -1,0 +1,11 @@
+{
+  "name": "@campus/feature-home",
+  "version": "1.0.0",
+  "description": "首页模块：校园卡概览 / 今日课程 / 快捷入口 / 资讯预览",
+  "main": "src/main/ets/index.ets",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    "@campus/common": "file:../../common"
+  }
+}

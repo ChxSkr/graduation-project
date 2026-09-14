@@ -1,0 +1,8 @@
+{
+  "module": {
+    "name": "feature_academics",
+    "type": "har",
+    "description": "$string:module_feature_academics_desc",
+    "deviceTypes": ["phone", "tablet"]
+  }
+}

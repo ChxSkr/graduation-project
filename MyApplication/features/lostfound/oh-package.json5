@@ -1,0 +1,11 @@
+{
+  "name": "@campus/feature-lostfound",
+  "version": "1.0.0",
+  "description": "失物招领模块：列表 / 详情 / 发布 / 我的发布",
+  "main": "src/main/ets/index.ets",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    "@campus/common": "file:../../common"
+  }
+}

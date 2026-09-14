@@ -1,0 +1,8 @@
+{
+  "module": {
+    "name": "feature_campus",
+    "type": "har",
+    "description": "$string:module_feature_campus_desc",
+    "deviceTypes": ["phone", "tablet"]
+  }
+}
