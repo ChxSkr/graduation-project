@@ -1,18 +1,17 @@
 package com.campus.life.entity;
 
-import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.time.LocalDate;
 
 /**
- * 社团成员实体
+ * 社团成员实体基类
+ * student / teacher 两套社团成员表字段一致，由子类指定具体表名
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("club_member")
-public class ClubMember extends BaseEntity {
+public abstract class ClubMember extends BaseEntity {
 
     /** 社团ID */
     private Long clubId;

@@ -1,6 +1,5 @@
 package com.campus.life.entity;
 
-import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -8,12 +7,12 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 缴费记录实体
+ * 缴费记录实体基类
+ * student / teacher 两套缴费表字段一致，由子类指定具体表名
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("payment")
-public class Payment extends BaseEntity {
+public abstract class Payment extends BaseEntity {
 
     /** 用户ID */
     private Long userId;

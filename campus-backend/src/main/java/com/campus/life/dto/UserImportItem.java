@@ -10,8 +10,12 @@ import lombok.Data;
 @Data
 public class UserImportItem {
 
-    @NotBlank(message = "学号不能为空")
-    private String studentId;
+    /** 账号：学生为学号、教师为工号 */
+    @NotBlank(message = "账号不能为空")
+    private String account;
+
+    /** 角色：STUDENT / TEACHER，为空时使用请求级默认角色（默认学生） */
+    private String userType;
 
     @NotBlank(message = "密码不能为空")
     @Size(min = 6, max = 32, message = "密码长度需在6-32位之间")
@@ -23,6 +27,7 @@ public class UserImportItem {
     private String college;
     private String major;
     private String grade;
+    private String title;
     private String phone;
     private String email;
 }

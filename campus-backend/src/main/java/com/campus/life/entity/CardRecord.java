@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableLogic;
-import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 
@@ -14,11 +13,11 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 校园卡消费记录实体
+ * 校园卡消费记录实体基类
+ * student / teacher 两套消费记录表字段一致，由子类指定具体表名
  */
 @Data
-@TableName("card_record")
-public class CardRecord implements Serializable {
+public abstract class CardRecord implements Serializable {
 
     @TableId(type = IdType.AUTO)
     private Long id;

@@ -7,9 +7,9 @@ import com.campus.life.common.ResultCode;
 import com.campus.life.dto.AttendanceRequest;
 import com.campus.life.dto.AttendanceVO;
 import com.campus.life.entity.Attendance;
-import com.campus.life.entity.Course;
+import com.campus.life.entity.StudentCourse;
 import com.campus.life.mapper.AttendanceMapper;
-import com.campus.life.mapper.CourseMapper;
+import com.campus.life.mapper.StudentCourseMapper;
 import com.campus.life.service.AttendanceService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AttendanceServiceImpl extends ServiceImpl<AttendanceMapper, Attendance> implements AttendanceService {
 
-    private final CourseMapper courseMapper;
+    private final StudentCourseMapper studentCourseMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -40,7 +40,7 @@ public class AttendanceServiceImpl extends ServiceImpl<AttendanceMapper, Attenda
 
         validateLocation(request);
 
-        Course course = courseMapper.selectById(request.getCourseId());
+        StudentCourse course = studentCourseMapper.selectById(request.getCourseId());
         if (course == null) {
             throw new BusinessException(ResultCode.COURSE_NOT_EXIST);
         }
@@ -71,7 +71,7 @@ public class AttendanceServiceImpl extends ServiceImpl<AttendanceMapper, Attenda
         List<Attendance> list = list(wrapper);
         return list.stream()
                 .map(a -> {
-                    Course course = courseMapper.selectById(a.getCourseId());
+                    StudentCourse course = studentCourseMapper.selectById(a.getCourseId());
                     String teacherName = course != null ? course.getTeacher() : null;
                     return toVO(a, teacherName);
                 })

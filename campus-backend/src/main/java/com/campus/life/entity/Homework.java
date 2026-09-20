@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("homework")
+@TableName("teacher_homework")
 public class Homework extends BaseEntity {
 
     /** 课程ID */

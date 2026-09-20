@@ -42,11 +42,12 @@ public class JwtUtils {
     /**
      * 生成 Token
      */
-    public String generateToken(Long userId, String studentId, String name) {
+    public String generateToken(Long userId, String account, String name, String userType) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", userId);
-        claims.put("studentId", studentId);
+        claims.put("account", account);
         claims.put("name", name);
+        claims.put("userType", userType);
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expiration);
         return Jwts.builder()

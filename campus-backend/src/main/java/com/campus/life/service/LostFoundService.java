@@ -1,14 +1,13 @@
 package com.campus.life.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.campus.life.dto.LostFoundRequest;
 import com.campus.life.entity.LostFound;
 
 /**
  * 失物招领服务接口
  */
-public interface LostFoundService extends IService<LostFound> {
+public interface LostFoundService {
 
     /**
      * 分页查询失物招领列表

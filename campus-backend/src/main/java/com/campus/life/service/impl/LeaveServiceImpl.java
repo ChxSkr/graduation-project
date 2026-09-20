@@ -4,12 +4,12 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.campus.life.common.BusinessException;
 import com.campus.life.common.ResultCode;
+import com.campus.life.common.IdentityUser;
 import com.campus.life.dto.LeaveApplyRequest;
 import com.campus.life.dto.LeaveVO;
 import com.campus.life.entity.LeaveApplication;
-import com.campus.life.entity.SysUser;
 import com.campus.life.mapper.LeaveApplicationMapper;
-import com.campus.life.mapper.SysUserMapper;
+import com.campus.life.service.IdentityService;
 import com.campus.life.service.LeaveService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class LeaveServiceImpl extends ServiceImpl<LeaveApplicationMapper, LeaveApplication> implements LeaveService {
 
-    private final SysUserMapper sysUserMapper;
+    private final IdentityService identityService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -61,7 +61,7 @@ public class LeaveServiceImpl extends ServiceImpl<LeaveApplicationMapper, LeaveA
                 .orderByDesc(LeaveApplication::getCreateTime));
         return list.stream()
                 .map(l -> {
-                    SysUser user = sysUserMapper.selectById(l.getUserId());
+                    IdentityUser user = identityService.findById(l.getUserId(), null);
                     String userName = user != null ? user.getName() : null;
                     return toVO(l, userName);
                 })

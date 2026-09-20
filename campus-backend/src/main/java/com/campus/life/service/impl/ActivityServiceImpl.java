@@ -3,40 +3,49 @@ package com.campus.life.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.campus.life.common.BusinessException;
+import com.campus.life.common.IdentityUser;
 import com.campus.life.common.ResultCode;
+import com.campus.life.common.UserType;
 import com.campus.life.dto.ActivityCreateRequest;
 import com.campus.life.dto.ActivityRegisterRequest;
 import com.campus.life.dto.ActivityVO;
 import com.campus.life.entity.Activity;
 import com.campus.life.entity.ActivityRegistration;
-import com.campus.life.entity.SysUser;
+import com.campus.life.entity.StudentActivityRegistration;
+import com.campus.life.entity.TeacherActivityRegistration;
 import com.campus.life.mapper.ActivityMapper;
-import com.campus.life.mapper.ActivityRegistrationMapper;
-import com.campus.life.mapper.SysUserMapper;
+import com.campus.life.mapper.StudentActivityRegistrationMapper;
+import com.campus.life.mapper.TeacherActivityRegistrationMapper;
 import com.campus.life.service.ActivityService;
+import com.campus.life.service.IdentityService;
+import com.campus.life.utils.UserContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+/**
+ * 活动服务实现
+ * Activity 为全局表；活动报名按当前登录用户类型在 student_* / teacher_* 两套表之间派发
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> implements ActivityService {
 
-    private final ActivityRegistrationMapper activityRegistrationMapper;
-    private final SysUserMapper sysUserMapper;
+    private final StudentActivityRegistrationMapper studentRegistrationMapper;
+    private final TeacherActivityRegistrationMapper teacherRegistrationMapper;
+    private final IdentityService identityService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ActivityVO createActivity(Long userId, ActivityCreateRequest request) {
-        SysUser user = sysUserMapper.selectById(userId);
+        IdentityUser user = identityService.findById(userId, null);
         if (user == null) {
             throw new BusinessException(ResultCode.USER_NOT_EXIST);
         }
@@ -85,27 +94,23 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
             throw new BusinessException(ResultCode.ACTIVITY_FULL);
         }
 
-        Long count = activityRegistrationMapper.selectCount(new LambdaQueryWrapper<ActivityRegistration>()
-                .eq(ActivityRegistration::getActivityId, request.getActivityId())
-                .eq(ActivityRegistration::getUserId, userId)
-                .ne(ActivityRegistration::getStatus, "cancelled"));
-        if (count > 0) {
+        if (countActiveRegistration(request.getActivityId(), userId) > 0) {
             throw new BusinessException(ResultCode.ACTIVITY_ALREADY_REGISTERED);
         }
 
-        SysUser user = sysUserMapper.selectById(userId);
+        IdentityUser user = identityService.findById(userId, null);
         if (user == null) {
             throw new BusinessException(ResultCode.USER_NOT_EXIST);
         }
 
-        ActivityRegistration registration = new ActivityRegistration();
+        ActivityRegistration registration = newRegistration();
         registration.setActivityId(request.getActivityId());
         registration.setUserId(userId);
         registration.setUserName(user.getName());
         registration.setStudentId(user.getStudentId());
         registration.setStatus("registered");
         registration.setTicketCode(UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase());
-        activityRegistrationMapper.insert(registration);
+        insertRegistration(registration);
 
         activity.setCurrentParticipants(activity.getCurrentParticipants() + 1);
         updateById(activity);
@@ -117,16 +122,13 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void cancelRegistration(Long userId, Long activityId) {
-        ActivityRegistration registration = activityRegistrationMapper.selectOne(new LambdaQueryWrapper<ActivityRegistration>()
-                .eq(ActivityRegistration::getActivityId, activityId)
-                .eq(ActivityRegistration::getUserId, userId)
-                .ne(ActivityRegistration::getStatus, "cancelled"));
+        ActivityRegistration registration = selectActiveRegistration(activityId, userId);
         if (registration == null) {
             throw new BusinessException(ResultCode.ACTIVITY_NOT_REGISTERED);
         }
 
         registration.setStatus("cancelled");
-        activityRegistrationMapper.updateById(registration);
+        updateRegistration(registration);
 
         Activity activity = getById(activityId);
         if (activity != null) {
@@ -135,6 +137,59 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
         }
 
         log.info("取消活动报名 | userId={} | activityId={}", userId, activityId);
+    }
+
+    private UserType currentType() {
+        UserType type = UserContext.getUserTypeEnum();
+        return type == null ? UserType.STUDENT : type;
+    }
+
+    private ActivityRegistration newRegistration() {
+        return currentType() == UserType.TEACHER
+                ? new TeacherActivityRegistration()
+                : new StudentActivityRegistration();
+    }
+
+    private void insertRegistration(ActivityRegistration registration) {
+        if (registration instanceof TeacherActivityRegistration) {
+            teacherRegistrationMapper.insert((TeacherActivityRegistration) registration);
+        } else {
+            studentRegistrationMapper.insert((StudentActivityRegistration) registration);
+        }
+    }
+
+    private void updateRegistration(ActivityRegistration registration) {
+        if (registration instanceof TeacherActivityRegistration) {
+            teacherRegistrationMapper.updateById((TeacherActivityRegistration) registration);
+        } else {
+            studentRegistrationMapper.updateById((StudentActivityRegistration) registration);
+        }
+    }
+
+    private long countActiveRegistration(Long activityId, Long userId) {
+        if (currentType() == UserType.TEACHER) {
+            return teacherRegistrationMapper.selectCount(new LambdaQueryWrapper<TeacherActivityRegistration>()
+                    .eq(TeacherActivityRegistration::getActivityId, activityId)
+                    .eq(TeacherActivityRegistration::getUserId, userId)
+                    .ne(TeacherActivityRegistration::getStatus, "cancelled"));
+        }
+        return studentRegistrationMapper.selectCount(new LambdaQueryWrapper<StudentActivityRegistration>()
+                .eq(StudentActivityRegistration::getActivityId, activityId)
+                .eq(StudentActivityRegistration::getUserId, userId)
+                .ne(StudentActivityRegistration::getStatus, "cancelled"));
+    }
+
+    private ActivityRegistration selectActiveRegistration(Long activityId, Long userId) {
+        if (currentType() == UserType.TEACHER) {
+            return teacherRegistrationMapper.selectOne(new LambdaQueryWrapper<TeacherActivityRegistration>()
+                    .eq(TeacherActivityRegistration::getActivityId, activityId)
+                    .eq(TeacherActivityRegistration::getUserId, userId)
+                    .ne(TeacherActivityRegistration::getStatus, "cancelled"));
+        }
+        return studentRegistrationMapper.selectOne(new LambdaQueryWrapper<StudentActivityRegistration>()
+                .eq(StudentActivityRegistration::getActivityId, activityId)
+                .eq(StudentActivityRegistration::getUserId, userId)
+                .ne(StudentActivityRegistration::getStatus, "cancelled"));
     }
 
     private ActivityVO convertToVO(Activity activity) {

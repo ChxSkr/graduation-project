@@ -1,6 +1,5 @@
 package com.campus.life.service;
 
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.campus.life.dto.CourseRequest;
 import com.campus.life.entity.Course;
 
@@ -8,8 +7,9 @@ import java.util.List;
 
 /**
  * 课程服务接口
+ * 学生课表与教师授课课表已拆为 student_course / teacher_course，内部按当前用户类型派发
  */
-public interface CourseService extends IService<Course> {
+public interface CourseService {
 
     /**
      * 获取当前用户的所有课程

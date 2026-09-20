@@ -1,7 +1,6 @@
 package com.campus.life.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -9,12 +8,12 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 座位预约记录实体
+ * 座位预约记录实体基类
+ * student / teacher 两套预约表字段一致，由子类指定具体表名
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("seat_reservation")
-public class SeatReservation extends BaseEntity {
+public abstract class SeatReservation extends BaseEntity {
 
     /** 用户ID */
     private Long userId;

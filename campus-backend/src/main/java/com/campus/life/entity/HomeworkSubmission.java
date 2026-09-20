@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("homework_submission")
+@TableName("student_homework_submission")
 public class HomeworkSubmission extends BaseEntity {
 
     /** 作业ID */

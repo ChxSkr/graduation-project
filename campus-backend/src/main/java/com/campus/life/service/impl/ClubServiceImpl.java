@@ -3,16 +3,21 @@ package com.campus.life.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.campus.life.common.BusinessException;
+import com.campus.life.common.IdentityUser;
 import com.campus.life.common.ResultCode;
+import com.campus.life.common.UserType;
 import com.campus.life.dto.ClubCreateRequest;
 import com.campus.life.dto.ClubVO;
 import com.campus.life.entity.Club;
 import com.campus.life.entity.ClubMember;
-import com.campus.life.entity.SysUser;
+import com.campus.life.entity.StudentClubMember;
+import com.campus.life.entity.TeacherClubMember;
 import com.campus.life.mapper.ClubMapper;
-import com.campus.life.mapper.ClubMemberMapper;
-import com.campus.life.mapper.SysUserMapper;
+import com.campus.life.mapper.StudentClubMemberMapper;
+import com.campus.life.mapper.TeacherClubMemberMapper;
 import com.campus.life.service.ClubService;
+import com.campus.life.service.IdentityService;
+import com.campus.life.utils.UserContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,20 +27,25 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * 社团服务实现
+ * Club 为全局表；社团成员按当前登录用户类型在 student_* / teacher_* 两套表之间派发
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ClubServiceImpl extends ServiceImpl<ClubMapper, Club> implements ClubService {
 
-    private final ClubMemberMapper clubMemberMapper;
-    private final SysUserMapper sysUserMapper;
+    private final StudentClubMemberMapper studentMemberMapper;
+    private final TeacherClubMemberMapper teacherMemberMapper;
+    private final IdentityService identityService;
 
     private static final int MAX_CLUB_MEMBERS = 500;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ClubVO createClub(Long userId, ClubCreateRequest request) {
-        SysUser user = sysUserMapper.selectById(userId);
+        IdentityUser user = identityService.findById(userId, null);
         if (user == null) {
             throw new BusinessException(ResultCode.USER_NOT_EXIST);
         }
@@ -50,14 +60,14 @@ public class ClubServiceImpl extends ServiceImpl<ClubMapper, Club> implements Cl
         club.setStatus("active");
         save(club);
 
-        ClubMember member = new ClubMember();
+        ClubMember member = newMember();
         member.setClubId(club.getId());
         member.setUserId(userId);
         member.setUserName(user.getName());
         member.setRole("president");
         member.setJoinDate(LocalDate.now());
         member.setStatus("active");
-        clubMemberMapper.insert(member);
+        insertMember(member);
 
         log.info("创建社团成功 | userId={} | clubId={}", userId, club.getId());
         return convertToVO(club);
@@ -80,11 +90,7 @@ public class ClubServiceImpl extends ServiceImpl<ClubMapper, Club> implements Cl
             throw new BusinessException(ResultCode.CLUB_NOT_EXIST);
         }
 
-        Long count = clubMemberMapper.selectCount(new LambdaQueryWrapper<ClubMember>()
-                .eq(ClubMember::getClubId, clubId)
-                .eq(ClubMember::getUserId, userId)
-                .eq(ClubMember::getStatus, "active"));
-        if (count > 0) {
+        if (countActiveMember(clubId, userId) > 0) {
             throw new BusinessException(ResultCode.CLUB_ALREADY_JOINED);
         }
 
@@ -92,19 +98,19 @@ public class ClubServiceImpl extends ServiceImpl<ClubMapper, Club> implements Cl
             throw new BusinessException(ResultCode.CLUB_MEMBER_LIMIT);
         }
 
-        SysUser user = sysUserMapper.selectById(userId);
+        IdentityUser user = identityService.findById(userId, null);
         if (user == null) {
             throw new BusinessException(ResultCode.USER_NOT_EXIST);
         }
 
-        ClubMember member = new ClubMember();
+        ClubMember member = newMember();
         member.setClubId(clubId);
         member.setUserId(userId);
         member.setUserName(user.getName());
         member.setRole("member");
         member.setJoinDate(LocalDate.now());
         member.setStatus("active");
-        clubMemberMapper.insert(member);
+        insertMember(member);
 
         club.setMembers(club.getMembers() + 1);
         updateById(club);
@@ -116,16 +122,13 @@ public class ClubServiceImpl extends ServiceImpl<ClubMapper, Club> implements Cl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void leaveClub(Long userId, Long clubId) {
-        ClubMember member = clubMemberMapper.selectOne(new LambdaQueryWrapper<ClubMember>()
-                .eq(ClubMember::getClubId, clubId)
-                .eq(ClubMember::getUserId, userId)
-                .eq(ClubMember::getStatus, "active"));
+        ClubMember member = selectActiveMember(clubId, userId);
         if (member == null) {
             throw new BusinessException(ResultCode.CLUB_NOT_MEMBER);
         }
 
         member.setStatus("inactive");
-        clubMemberMapper.updateById(member);
+        updateMember(member);
 
         Club club = getById(clubId);
         if (club != null) {
@@ -134,6 +137,57 @@ public class ClubServiceImpl extends ServiceImpl<ClubMapper, Club> implements Cl
         }
 
         log.info("退出社团 | userId={} | clubId={}", userId, clubId);
+    }
+
+    private UserType currentType() {
+        UserType type = UserContext.getUserTypeEnum();
+        return type == null ? UserType.STUDENT : type;
+    }
+
+    private ClubMember newMember() {
+        return currentType() == UserType.TEACHER ? new TeacherClubMember() : new StudentClubMember();
+    }
+
+    private void insertMember(ClubMember member) {
+        if (member instanceof TeacherClubMember) {
+            teacherMemberMapper.insert((TeacherClubMember) member);
+        } else {
+            studentMemberMapper.insert((StudentClubMember) member);
+        }
+    }
+
+    private void updateMember(ClubMember member) {
+        if (member instanceof TeacherClubMember) {
+            teacherMemberMapper.updateById((TeacherClubMember) member);
+        } else {
+            studentMemberMapper.updateById((StudentClubMember) member);
+        }
+    }
+
+    private long countActiveMember(Long clubId, Long userId) {
+        if (currentType() == UserType.TEACHER) {
+            return teacherMemberMapper.selectCount(new LambdaQueryWrapper<TeacherClubMember>()
+                    .eq(TeacherClubMember::getClubId, clubId)
+                    .eq(TeacherClubMember::getUserId, userId)
+                    .eq(TeacherClubMember::getStatus, "active"));
+        }
+        return studentMemberMapper.selectCount(new LambdaQueryWrapper<StudentClubMember>()
+                .eq(StudentClubMember::getClubId, clubId)
+                .eq(StudentClubMember::getUserId, userId)
+                .eq(StudentClubMember::getStatus, "active"));
+    }
+
+    private ClubMember selectActiveMember(Long clubId, Long userId) {
+        if (currentType() == UserType.TEACHER) {
+            return teacherMemberMapper.selectOne(new LambdaQueryWrapper<TeacherClubMember>()
+                    .eq(TeacherClubMember::getClubId, clubId)
+                    .eq(TeacherClubMember::getUserId, userId)
+                    .eq(TeacherClubMember::getStatus, "active"));
+        }
+        return studentMemberMapper.selectOne(new LambdaQueryWrapper<StudentClubMember>()
+                .eq(StudentClubMember::getClubId, clubId)
+                .eq(StudentClubMember::getUserId, userId)
+                .eq(StudentClubMember::getStatus, "active"));
     }
 
     private ClubVO convertToVO(Club club) {

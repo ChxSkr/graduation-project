@@ -11,7 +11,7 @@ import java.time.LocalDate;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("attendance")
+@TableName("student_attendance")
 public class Attendance extends BaseEntity {
 
     /** 用户ID */

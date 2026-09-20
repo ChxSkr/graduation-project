@@ -1,19 +1,18 @@
 package com.campus.life.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.time.LocalDateTime;
 
 /**
- * 借阅记录实体
+ * 借阅记录实体基类
+ * student / teacher 两套借阅表字段一致，由子类指定具体表名
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("borrow_record")
-public class BorrowRecord extends BaseEntity {
+public abstract class BorrowRecord extends BaseEntity {
 
     /** 用户ID */
     private Long userId;

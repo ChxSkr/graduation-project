@@ -1,16 +1,15 @@
 package com.campus.life.entity;
 
-import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 活动报名实体
+ * 活动报名实体基类
+ * student / teacher 两套活动报名表字段一致，由子类指定具体表名
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("activity_registration")
-public class ActivityRegistration extends BaseEntity {
+public abstract class ActivityRegistration extends BaseEntity {
 
     /** 活动ID */
     private Long activityId;

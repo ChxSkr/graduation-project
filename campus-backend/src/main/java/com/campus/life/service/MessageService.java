@@ -1,12 +1,10 @@
 package com.campus.life.service;
 
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.campus.life.dto.MessageVO;
-import com.campus.life.entity.Message;
 
 import java.util.List;
 
-public interface MessageService extends IService<Message> {
+public interface MessageService {
 
     List<MessageVO> getMyMessages(Long userId, String type);
 

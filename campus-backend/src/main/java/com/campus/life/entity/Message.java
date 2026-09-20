@@ -1,19 +1,21 @@
 package com.campus.life.entity;
 
-import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 消息实体
+ * 消息实体基类
+ * student / teacher 两套消息表字段一致，由子类指定具体表名
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("message")
-public class Message extends BaseEntity {
+public abstract class Message extends BaseEntity {
 
     /** 发送者ID */
     private Long senderId;
+
+    /** 发送者类型：SYSTEM/STUDENT/TEACHER */
+    private String senderType;
 
     /** 接收者ID */
     private Long receiverId;
