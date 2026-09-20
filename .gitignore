@@ -94,6 +94,7 @@ docker-data/
 tools/jdk*/
 tools/gradle*/
 tools/maven*/
+tools/apache-maven-*/
 *.zip
 *.tar.gz
 *.7z
