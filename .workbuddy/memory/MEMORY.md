@@ -139,11 +139,18 @@
 - **未处理风险**：`campus-backend/src/main/resources/application.yml`（数据库口令）、
   `reset_pwd.sql`、`db-backup/backup_before_split.sql`（含 BCrypt 密码哈希）均已在版本库中并推送至远端；
   仓库若为公开，须转私有或改用环境变量注入并清理历史。
-- **`gitee/master` 已与 develop 分叉，且与本地 `master` 不是一回事**：
-  - 本地 `master`(03acc94) 是 develop 的**祖先**（rev-list `0 / 11`），合并只会 fast-forward，**无冲突**；
-  - `gitee/master`(b6f17ab) 与 develop 的共同祖先是 `ff9a443`，两侧独有提交 `2 / 8`；
-  - 两者合并的**唯一冲突**是 `操作记录.txt`（modify/delete：gitee 网页删了它，本地 6b2b30e 改了它），
-    与源码无关。该文件是早期过程草稿（与 `开发日志.md` 重复）且未被 .gitignore 覆盖。
+- **两个 `master` 不是一回事，勿混淆**：
+  - 本地 `master`(03acc94) 是 develop 的**祖先**（rev-list `0 / 11`），合并只会 fast-forward；
+  - `gitee/master` 曾是**分叉**（共同祖先 `ff9a443`，独有提交 `2 / 8`），
+    于 **会话 #021 已合并解决**：`e76e7a4` 将 gitee/master 并入 develop 并推送到远端，
+    现 `gitee/master` 是 develop 的**祖先**，可无冲突 fast-forward。
+  - 本地 `master` 追踪 `origin/master`（GitHub），与 `gitee/master` 是不同分支，操作须显式指定远端。
+- 曾经的唯一冲突文件是 `操作记录.txt`（modify/delete：gitee 网页删除 vs 本地修改）。
+  用户**决定保留并继续维护**该文件，故取 develop 版本，**不要**把它加入 .gitignore。
+  它（537 行）与 `开发日志.md` 职责重叠，属历史遗留。
+- **禁止在 gitee 网页端直接编辑/删除文件** —— 曾因此产生分叉冲突，一律走本地提交后推送。
+- **`操作记录.txt` 与 `开发日志.md` 均属跟踪文件**，修改后应随代码一并提交，
+  且执行 `git merge` 前必须让工作区干净（先提交未落盘的日志/记忆）。
 - **分析远端分支前 MUST 先 `git fetch --prune`** —— 本地 remote-tracking ref 会过期
   （曾缓存 gitee/master=2510a85，实际已是 b6f17ab），否则拓扑判断全错。
 - 诊断合并冲突用 `git merge-tree --write-tree --name-only <A> <B>`：无副作用，不动工作区即可列出冲突清单。
