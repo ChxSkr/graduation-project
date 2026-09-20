@@ -23,6 +23,7 @@
         <jjwt.version>0.12.5</jjwt.version>
         <druid.version>1.2.22</druid.version>
         <hutool.version>5.8.27</hutool.version>
+        <aspectjweaver.version>1.9.22.1</aspectjweaver.version>
     </properties>
 
     <dependencies>
@@ -96,6 +97,13 @@
             <groupId>cn.hutool</groupId>
             <artifactId>hutool-all</artifactId>
             <version>${hutool.version}</version>
+        </dependency>
+
+        <!-- AOP：管理操作日志切面使用 @Aspect 所需（spring-aop 已随 spring-context 传递引入） -->
+        <dependency>
+            <groupId>org.aspectj</groupId>
+            <artifactId>aspectjweaver</artifactId>
+            <version>${aspectjweaver.version}</version>
         </dependency>
 
         <!-- Spring Boot Test -->
