@@ -123,3 +123,19 @@
 0.0.0.0:8080 行可能给出不同 PID，且极易误杀同机的前端 dev（node）。正确做法：
 先 `netstat -ano | grep LISTENING | grep :8080` 看全部行，再用
 `cmd.exe /c "tasklist /FI \"PID eq <PID>\" /FO CSV /NH"` **确认进程名是 java.exe** 后再 taskkill。
+
+## 版本控制约定（会话 #019 起，2026-09-20 19:19）
+
+- 开发主干 = 本地 `develop`，推送目标 = 远端 **`gitee`**
+  （`https://gitee.com/C-HaoXuan/graduation_-project_-workspace`，账号凭据已由 Windows 凭据管理器缓存，
+  推送免交互）。`origin` 指向 GitHub（`ChxSkr/graduation-project`），当前不是推送目标。
+- `codex/user-table-split-refactor` 已废弃（与 develop 同点、远端无此分支），可 `git branch -d` 删除。
+- 推送前必查远端分支：`git ls-remote --heads gitee`（只应有 `develop` / `master`）。
+- `.gitignore` 必须覆盖 `tools/jdk*/`、`tools/apache-maven-*/`（工具链发行版不入库；
+  **注意实际目录名是 `apache-maven-3.9.6`，`tools/maven*/` 匹配不到**）。
+- 提交粒度=按模块；后端「拆分重构」与「管理端功能」在同一批改动中**互相引用**
+  （`SysUserServiceImpl`→`AdminGuard`、`AdminController`→`IdentityService`），
+  按语义拆分会导致中间 commit 不可独立编译，仅 HEAD 可构建。
+- **未处理风险**：`campus-backend/src/main/resources/application.yml`（数据库口令）、
+  `reset_pwd.sql`、`db-backup/backup_before_split.sql`（含 BCrypt 密码哈希）均已在版本库中并推送至远端；
+  仓库若为公开，须转私有或改用环境变量注入并清理历史。
