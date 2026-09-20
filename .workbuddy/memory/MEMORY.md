@@ -142,9 +142,10 @@
 - **两个 `master` 不是一回事，勿混淆**：
   - 本地 `master`(03acc94) 是 develop 的**祖先**（rev-list `0 / 11`），合并只会 fast-forward；
   - `gitee/master` 曾是**分叉**（共同祖先 `ff9a443`，独有提交 `2 / 8`），
-    于 **会话 #021 已合并解决**：`e76e7a4` 将 gitee/master 并入 develop 并推送到远端，
-    现 `gitee/master` 是 develop 的**祖先**，可无冲突 fast-forward。
-  - 本地 `master` 追踪 `origin/master`（GitHub），与 `gitee/master` 是不同分支，操作须显式指定远端。
+    于 **会话 #021 合并解决**（`e76e7a4` 并入 develop），并于 **会话 #022 快进同步**
+    （`git push gitee develop:master`）→ 现 **gitee 的 develop 与 master 同为 `0afea8a`，完全同点、无分叉**。
+  - 本地 `master` 追踪 `origin/master`（GitHub），与 `gitee/master` 是不同分支；现状约定
+    **以 `develop` 作为唯一开发与推送分支**，本地 master 不参与 gitee 同步。
 - 曾经的唯一冲突文件是 `操作记录.txt`（modify/delete：gitee 网页删除 vs 本地修改）。
   用户**决定保留并继续维护**该文件，故取 develop 版本，**不要**把它加入 .gitignore。
   它（537 行）与 `开发日志.md` 职责重叠，属历史遗留。
