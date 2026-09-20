@@ -6,6 +6,8 @@ export class MockUser {
       id: 'u001',
       name: '张三',
       studentId: '2021001001',
+      account: '2021001001',
+      userType: 'STUDENT',
       college: '计算机科学与技术学院',
       major: '软件工程',
       grade: '2021级',

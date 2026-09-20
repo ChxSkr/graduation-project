@@ -18,14 +18,14 @@ import { UserInfo } from '@campus/common';
 @Component
 export struct LoginPage {
   @State loading: boolean = false;
-  @State studentId: string = '';
+  @State account: string = '';
   @State password: string = '';
   @State secureText: boolean = true;
 
   // MARK: - 表单校验
   private validateLogin(): boolean {
-    if (this.studentId.trim().length === 0) {
-      CommonUtil.showToast('请输入学号');
+    if (this.account.trim().length === 0) {
+      CommonUtil.showToast('请输入学号/工号/账号');
       return false;
     }
     if (this.password.length < 6) {
@@ -42,11 +42,11 @@ export struct LoginPage {
     }
     this.loading = true;
     try {
-      const resp: LoginResponse = await AuthApi.login(this.studentId.trim(), this.password);
+      const resp: LoginResponse = await AuthApi.login(this.account.trim(), this.password);
       ApiConfig.saveToken(resp.token);
       const userInfo: UserInfo = resp.userInfo;
       const userName = userInfo?.name ?? '';
-      const sid = userInfo?.studentId ?? this.studentId.trim();
+      const sid = userInfo?.account ?? userInfo?.studentId ?? this.account.trim();
       PreferencesUtil.putString(PrefKeys.STUDENT_ID, sid);
       PreferencesUtil.putString(PrefKeys.USER_NAME, userName);
       AppStorage.setOrCreate('studentId', sid);
@@ -306,9 +306,9 @@ export struct LoginPage {
             .width('100%')
             .margin({ bottom: 4 })
 
-          // 学号输入框
-          this.InputField(IconConstants.PERSON, '请输入学号', InputType.Normal, this.studentId, (val: string) => {
-            this.studentId = val;
+          // 账号输入框（学号/工号/账号）
+          this.InputField(IconConstants.PERSON, '请输入学号/工号/账号', InputType.Normal, this.account, (val: string) => {
+            this.account = val;
           })
 
           // 密码输入框

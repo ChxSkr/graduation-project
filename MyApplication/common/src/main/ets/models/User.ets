@@ -2,6 +2,8 @@ export interface UserInfo {
   id: string;
   name: string;
   studentId: string;
+  account?: string;
+  userType?: string;
   college: string;
   major: string;
   grade: string;

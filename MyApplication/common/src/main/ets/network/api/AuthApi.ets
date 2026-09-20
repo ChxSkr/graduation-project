@@ -7,9 +7,9 @@ import { UserInfo } from '../../models/User';
  */
 export class AuthApi {
   /** 登录请求参数 */
-  static login(studentId: string, password: string): Promise<LoginResponse> {
+  static login(account: string, password: string): Promise<LoginResponse> {
     const loginParams: Record<string, Object> = {
-      'studentId': studentId as Object,
+      'account': account as Object,
       'password': password as Object
     };
     const options: RequestOptions = {
