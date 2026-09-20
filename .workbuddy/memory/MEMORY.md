@@ -139,3 +139,11 @@
 - **未处理风险**：`campus-backend/src/main/resources/application.yml`（数据库口令）、
   `reset_pwd.sql`、`db-backup/backup_before_split.sql`（含 BCrypt 密码哈希）均已在版本库中并推送至远端；
   仓库若为公开，须转私有或改用环境变量注入并清理历史。
+- **`gitee/master` 已与 develop 分叉，且与本地 `master` 不是一回事**：
+  - 本地 `master`(03acc94) 是 develop 的**祖先**（rev-list `0 / 11`），合并只会 fast-forward，**无冲突**；
+  - `gitee/master`(b6f17ab) 与 develop 的共同祖先是 `ff9a443`，两侧独有提交 `2 / 8`；
+  - 两者合并的**唯一冲突**是 `操作记录.txt`（modify/delete：gitee 网页删了它，本地 6b2b30e 改了它），
+    与源码无关。该文件是早期过程草稿（与 `开发日志.md` 重复）且未被 .gitignore 覆盖。
+- **分析远端分支前 MUST 先 `git fetch --prune`** —— 本地 remote-tracking ref 会过期
+  （曾缓存 gitee/master=2510a85，实际已是 b6f17ab），否则拓扑判断全错。
+- 诊断合并冲突用 `git merge-tree --write-tree --name-only <A> <B>`：无副作用，不动工作区即可列出冲突清单。
