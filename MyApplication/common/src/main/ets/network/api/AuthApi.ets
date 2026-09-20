@@ -6,12 +6,15 @@ import { UserInfo } from '../../models/User';
  * 说明：账号由管理员统一导入开通，不提供自助注册
  */
 export class AuthApi {
-  /** 登录请求参数 */
-  static login(account: string, password: string): Promise<LoginResponse> {
+  /** 登录请求参数（userType 可选：STUDENT / TEACHER，缺省时后端按 学生→教师→管理员 顺序查找） */
+  static login(account: string, password: string, userType?: string): Promise<LoginResponse> {
     const loginParams: Record<string, Object> = {
       'account': account as Object,
       'password': password as Object
     };
+    if (userType !== undefined && userType !== '') {
+      loginParams['userType'] = userType as Object;
+    }
     const options: RequestOptions = {
       skipAuth: true
     };
