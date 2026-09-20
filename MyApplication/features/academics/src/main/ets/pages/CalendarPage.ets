@@ -2,6 +2,7 @@ import router from '@ohos.router';
 import { ColorConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { BackButton } from '@campus/common';
+import { IconConstants } from '@campus/common';
 
 /**
  * 时间线节点类型
@@ -14,7 +15,7 @@ type NodeType = 'exam' | 'holiday' | 'start';
 interface TimelineNode {
   date: string;
   title: string;
-  icon: string;
+  icon: ResourceStr;
   type: NodeType;
 }
 
@@ -37,13 +38,13 @@ export struct CalendarPage {
 
   // 重要节点时间线 mock 数据
   private readonly timelineNodes: TimelineNode[] = [
-    { date: '02-24', title: '春季学期开学', icon: '🎓', type: 'start' },
-    { date: '04-04', title: '清明节假期', icon: '🍃', type: 'holiday' },
-    { date: '04-15', title: '期中考试', icon: '📝', type: 'exam' },
-    { date: '05-01', title: '劳动节假期', icon: '🌴', type: 'holiday' },
-    { date: '06-10', title: '端午节假期', icon: '🐉', type: 'holiday' },
-    { date: '06-20', title: '期末考试周', icon: '📚', type: 'exam' },
-    { date: '07-06', title: '暑假开始', icon: '☀️', type: 'holiday' }
+    { date: '02-24', title: '春季学期开学', icon: IconConstants.GRADUATION, type: 'start' },
+    { date: '04-04', title: '清明节假期', icon: IconConstants.TREE, type: 'holiday' },
+    { date: '04-15', title: '期中考试', icon: IconConstants.EXAM, type: 'exam' },
+    { date: '05-01', title: '劳动节假期', icon: IconConstants.TREE, type: 'holiday' },
+    { date: '06-10', title: '端午节假期', icon: IconConstants.FLAG, type: 'holiday' },
+    { date: '06-20', title: '期末考试周', icon: IconConstants.LIBRARY, type: 'exam' },
+    { date: '07-06', title: '暑假开始', icon: IconConstants.SUN, type: 'holiday' }
   ];
 
   // MARK: - 颜色辅助方法
@@ -149,8 +150,10 @@ export struct CalendarPage {
     Column({ space: 14 }) {
       // 学期名称
       Row() {
-        Text('📅')
-          .fontSize(18)
+        Image(IconConstants.CALENDAR)
+          .width(18)
+          .height(18)
+          .objectFit(ImageFit.Contain)
           .margin({ right: 8 });
         Text(this.semesterName)
           .fontSize(16)
@@ -251,14 +254,17 @@ export struct CalendarPage {
   MonthSwitcher() {
     Row() {
       // 上一月
-      Text('‹')
-        .fontSize(28)
-        .fontColor(ColorConstants.PRIMARY)
-        .fontWeight(FontWeight.Lighter)
-        .width(40)
-        .height(40)
-        .textAlign(TextAlign.Center)
-        .onClick(() => this.onPrevMonth());
+      Row() {
+        Image(IconConstants.CHEVRON_LEFT)
+          .width(20)
+          .height(20)
+          .objectFit(ImageFit.Contain)
+          .fillColor(ColorConstants.PRIMARY);
+      }
+      .width(40)
+      .height(40)
+      .justifyContent(FlexAlign.Center)
+      .onClick(() => this.onPrevMonth());
 
       // 月份显示
       Text(this.getMonthText())
@@ -269,14 +275,17 @@ export struct CalendarPage {
         .textAlign(TextAlign.Center);
 
       // 下一月
-      Text('›')
-        .fontSize(28)
-        .fontColor(ColorConstants.PRIMARY)
-        .fontWeight(FontWeight.Lighter)
-        .width(40)
-        .height(40)
-        .textAlign(TextAlign.Center)
-        .onClick(() => this.onNextMonth());
+      Row() {
+        Image(IconConstants.CHEVRON_RIGHT)
+          .width(20)
+          .height(20)
+          .objectFit(ImageFit.Contain)
+          .fillColor(ColorConstants.PRIMARY);
+      }
+      .width(40)
+      .height(40)
+      .justifyContent(FlexAlign.Center)
+      .onClick(() => this.onNextMonth());
     }
     .width('100%')
     .height(48)
@@ -292,8 +301,10 @@ export struct CalendarPage {
       Column() {
         // 圆点
         Stack() {
-          Text(node.icon)
-            .fontSize(14);
+          Image(node.icon)
+            .width(14)
+            .height(14)
+            .objectFit(ImageFit.Contain);
         }
         .width(32)
         .height(32)

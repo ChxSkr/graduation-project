@@ -1,4 +1,5 @@
 import router from '@ohos.router';
+import { IconConstants } from '@campus/common';
 import { ColorConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { BackButton } from '@campus/common';
@@ -46,8 +47,8 @@ export struct CardPage {
   private readonly warnPresets: number[] = [10, 20, 50, 100];
   private readonly payAmounts: number[] = [50, 100, 200];
   private readonly payTypes: PayTypeItem[] = [
-    { name: '水费', icon: '💧', type: 'water' },
-    { name: '电费', icon: '⚡', type: 'electricity' }
+    { name: '水费', icon: IconConstants.WATER, type: 'water' },
+    { name: '电费', icon: IconConstants.ELECTRIC, type: 'electricity' }
   ];
 
   aboutToAppear(): void {
@@ -371,8 +372,11 @@ export struct CardPage {
         // 品牌 + 状态徽章
         Row() {
           Row({ space: 6 }) {
-            Text('🎓')
-              .fontSize(14);
+            Image(IconConstants.GRADUATION)
+              .width(14)
+              .height(14)
+              .objectFit(ImageFit.Contain)
+              .fillColor(Color.White);
             Text('智慧校园卡')
               .fontSize(14)
               .fontWeight(FontWeight.Medium)
@@ -471,8 +475,10 @@ export struct CardPage {
   @Builder
   WarnBanner() {
     Row({ space: 10 }) {
-      Text('⚠️')
-        .fontSize(18);
+      Image(IconConstants.WARNING)
+        .width(18)
+        .height(18)
+        .objectFit(ImageFit.Contain);
       Column({ space: 2 }) {
         Text('余额不足提醒')
           .fontSize(13)
@@ -565,11 +571,13 @@ export struct CardPage {
 
   // MARK: - 支付方式项
   @Builder
-  PaymentItem(icon: string, name: string, desc: string, color: string, action: () => void) {
+  PaymentItem(icon: ResourceStr, name: string, desc: string, color: string, action: () => void) {
     Column({ space: 6 }) {
       Stack() {
-        Text(icon)
-          .fontSize(24);
+        Image(icon)
+          .width(24)
+          .height(24)
+          .objectFit(ImageFit.Contain);
       }
       .width(50)
       .height(50)
@@ -607,9 +615,9 @@ export struct CardPage {
         .padding({ left: 16, right: 16, top: 14, bottom: 6 });
 
       Row() {
-        this.PaymentItem('📱', 'NFC刷卡', '贴近感应区支付', ColorConstants.IOS_BLUE,
+        this.PaymentItem(IconConstants.MOBILE, 'NFC刷卡', '贴近感应区支付', ColorConstants.IOS_BLUE,
           () => CommonUtil.showToast('NFC 刷卡功能开发中'));
-        this.PaymentItem('🔲', '二维码付款', '出示给收银员', ColorConstants.IOS_GREEN,
+        this.PaymentItem(IconConstants.SQUARE, '二维码付款', '出示给收银员', ColorConstants.IOS_GREEN,
           () => this.openPayCode());
       }
       .width('100%')
@@ -628,11 +636,13 @@ export struct CardPage {
 
   // MARK: - 快捷功能项
   @Builder
-  QuickFunctionItem(icon: string, name: string, color: string, action: () => void) {
+  QuickFunctionItem(icon: ResourceStr, name: string, color: string, action: () => void) {
     Column({ space: 6 }) {
       Stack() {
-        Text(icon)
-          .fontSize(22);
+        Image(icon)
+          .width(22)
+          .height(22)
+          .objectFit(ImageFit.Contain);
       }
       .width(46)
       .height(46)
@@ -661,10 +671,10 @@ export struct CardPage {
         .padding({ left: 16, right: 16, top: 14, bottom: 10 });
 
       Row() {
-        this.QuickFunctionItem('💰', '充值', ColorConstants.IOS_GREEN, () => this.goToRecharge());
-        this.QuickFunctionItem('📊', '消费记录', ColorConstants.IOS_BLUE, () => this.goToRecords());
-        this.QuickFunctionItem('⚠️', '余额预警', ColorConstants.IOS_ORANGE, () => { this.showWarnSetting = true; });
-        this.QuickFunctionItem('💡', '水电缴费', ColorConstants.TEAL, () => { this.showBillPay = true; });
+        this.QuickFunctionItem(IconConstants.MONEY, '充值', ColorConstants.IOS_GREEN, () => this.goToRecharge());
+        this.QuickFunctionItem(IconConstants.CHART, '消费记录', ColorConstants.IOS_BLUE, () => this.goToRecords());
+        this.QuickFunctionItem(IconConstants.WARNING, '余额预警', ColorConstants.IOS_ORANGE, () => { this.showWarnSetting = true; });
+        this.QuickFunctionItem(IconConstants.IDEA, '水电缴费', ColorConstants.TEAL, () => { this.showBillPay = true; });
       }
       .width('100%')
       .padding({ left: 8, right: 8, bottom: 10 });
@@ -693,8 +703,11 @@ export struct CardPage {
           .backgroundColor('rgba(255, 255, 255, 0.08)')
           .position({ x: -50, y: -40 });
         Column({ space: 12 }) {
-          Text('🔒')
-            .fontSize(40);
+          Image(IconConstants.LOCK)
+            .width(40)
+            .height(40)
+            .objectFit(ImageFit.Contain)
+            .fillColor(Color.White);
           Text('校园卡待激活')
             .fontSize(20)
             .fontWeight(FontWeight.Bold)
@@ -961,8 +974,10 @@ export struct CardPage {
         Row({ space: 12 }) {
           ForEach(this.payTypes, (item: PayTypeItem, index: number) => {
             Column({ space: 6 }) {
-              Text(item.icon)
-                .fontSize(26);
+              Image(item.icon)
+                .width(26)
+                .height(26)
+                .objectFit(ImageFit.Contain);
               Text(item.name)
                 .fontSize(13)
                 .fontColor(this.payTypeIndex === index ? ColorConstants.PRIMARY : this.getTextSecondary())
@@ -1166,6 +1181,6 @@ export struct CardPage {
  */
 interface PayTypeItem {
   name: string;
-  icon: string;
+  icon: ResourceStr;
   type: string;
 }

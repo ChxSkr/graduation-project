@@ -24,9 +24,11 @@ export struct QuickEntryItem {
       Stack({ alignContent: Alignment.TopEnd }) {
         // 渐变背景
         Stack() {
-          Text(this.entry.icon)
-            .fontSize(26)
-            .fontColor(Color.White)
+          Image(this.entry.icon)
+            .width(26)
+            .height(26)
+            .objectFit(ImageFit.Contain)
+            .fillColor(Color.White)
         }
         .width(54)
         .height(54)

@@ -429,3 +429,109 @@
       * 接口地址：http://localhost:8080/api（接口文档 /api/doc.html）
     - 验证：POST /api/auth/login（t001/123456）返回 code=200 及 JWT token、用户信息（王老师）
     - 备注：以后启动可复用上述命令；注意 MySQL 服务未注册启动，需用 mysqld 直接运行或管理员权限 net start
+
+
+031. 2026-09-14 - 简化欢迎页（WelcomePage.ets）
+    - 用户需求："将页面简洁化"
+    - 重写文件：MyApplication/features/auth/src/main/ets/pages/WelcomePage.ets
+    - 改动：移除多页轮播机制，简化为单页布局
+      * 删除：WelcomeFeature 接口、features 数组（4 项功能亮点）、currentIndex 状态、分页指示器、FeatureCard/PageIndicator/BottomActions 三个 @Builder、nextPage/skipToEnd 方法、跳过/下一页按钮、每项独立渐变图标容器
+      * 保留：蓝青渐变全屏背景（RightBottom 方向）、Logo（🎓 圆形半透明背景）、应用名"智慧校园"、slogan、立即体验按钮、enterApp() 写入 WELCOME_SHOWN 标记后 router.replaceUrl 跳转 Index
+      * 整体布局改为垂直居中单列（justifyContent: Center），立即体验按钮移至 Slogan 下方 64px
+    - 验证：构建命令 BUILD SUCCESSFUL in 48s 643ms，exit code 0，无编译错误
+    - 仅余非阻塞警告：router.replaceUrl 已废弃（与项目其他页面一致）
+
+032. 2026-09-14 - 重新生成登录页（LoginPage.ets 创意版）
+    - 用户需求："重新生成登录界面，让界面具有创意性"
+    - 重写文件：MyApplication/features/auth/src/main/ets/pages/LoginPage.ets
+    - 创意设计要素：
+      * 全屏三段式渐变背景（深蓝→主蓝→青色，Bottom 方向）替代原本顶白底白的双区块布局
+      * 装饰光晕圆（3个不同大小的半透明圆，分别位于右上 65%/-8%、左下 -12%/78%、右中下 78%/62%）
+      * 玻璃拟态表单卡片（backdropBlur + rgba(255,255,255,0.08) + 1px 边框 + 30 阴影）
+      * 输入框玻璃风格（左侧 emoji 图标 👤/🔒 + 圆角 26 + backdropBlur + rgba(255,255,255,0.10) 背景）
+      * 密码可见/隐藏切换按钮（👁/🙈）
+      * 渐变登录按钮（PRIMARY→TEAL Right 方向 + 16 青色阴影 + loading 状态内嵌 LoadingProgress）
+      * 底部校园建筑天际线剪影（6 个不同高度矩形构成的简化建筑轮廓）
+      * 顶部品牌区：圆形玻璃 Logo 容器 + 智慧校园标题 + 英文副标题 Smart Campus Life
+    - 功能保持不变：登录校验、AuthApi.login、首登强制改密跳转、token/用户信息持久化
+    - 验证：构建命令 BUILD SUCCESSFUL in 1min 1s，exit code 0，无编译错误
+    - 仅余非阻塞警告：router.pushUrl 已废弃（与项目其他页面一致，不影响构建运行）
+
+033. 2026-09-19 - 底部导航栏改为悬浮液态玻璃设计（SegmentedTabBar）
+    - 用户需求："修改底部导航栏，采用悬浮设计，透明液体玻璃，保留图标的灰度"
+    - 改动文件：
+      * MyApplication/common/src/main/ets/components/SegmentedTabBar.ets（导航栏组件）
+      * MyApplication/common/src/main/ets/constants/ColorConstants.ets（新增玻璃与灰度色常量）
+    - 核心改动：
+      * 悬浮设计：导航栏脱离屏幕边缘，四周留白（margin 左右14 / 上6 / 下12），整体大圆角胶囊（radius = (46+12)/2 = 29），配 24 半径柔和投影（offsetY 8）
+      * 透明液体玻璃：毛玻璃背景 BlurStyle.COMPONENT_ULTRA_THICK + 半透明底色（浅色 rgba(255,255,255,0.55) / 深色 rgba(30,30,34,0.55)）+ 0.5px 玻璃高光描边（浅色 rgba(255,255,255,0.85) / 深色 rgba(255,255,255,0.14)）
+      * 图标灰度：图标与文字统一使用灰度层次，取消原品牌蓝激活色（浅色激活 #1C1C1E 近黑、未激活 #8E8E93 中灰；深色激活 #FFFFFF、未激活 rgba(255,255,255,0.45)）
+      * 移除原顶部 0.5px 分隔线（悬浮胶囊不再需要贴边分割线）
+      * 轨道与滑块同步适配：轨道改为玻璃内浅底（浅色 rgba(255,255,255,0.30) / 深色 rgba(255,255,255,0.10)），滑块改为玻璃白浮层（浅色 rgba(255,255,255,0.95) / 深色 rgba(255,255,255,0.16)）
+      * 容器内边距由 12/8 调整为 6，让轨道与胶囊边缘留出玻璃视觉呼吸感
+      * 功能与交互完全保留：点击切换、左右拖动滑块换页、吸附动画、缩放弹性、深色模式自适应
+      * ColorConstants 新增 16 个常量：GLASS_TAB_BAR_BG/BORDER、GLASS_TRACK_BG、GLASS_SLIDER、GLASS_SLIDER_SHADOW、GLASS_ITEM_ACTIVE/NORMAL、GLASS_BAR_SHADOW 及对应 DARK_GLASS_* 系列
+    - 验证：构建命令 BUILD SUCCESSFUL in 24s 405ms，exit code 0，无编译错误
+    - 备注：本项目已迁移至 MyApplication 模块化工程（common + entry + features/*）；命令行构建方法：设置 $env:DEVECO_SDK_HOME="D:\develop Application\huawei\DevEco Studio\sdk"，用 DevEco 内置 node 执行 tools\hvigor\bin\hvigorw.js --mode project -p product=default assembleApp -p buildMode=debug --no-daemon
+
+034. 2026-09-19 - 页面内容延伸至悬浮导航栏之下（导航栏改为叠加浮层）
+    - 用户需求："页面内容可延伸至导航栏下"
+    - 改动文件：
+      * MyApplication/entry/src/main/ets/pages/Index.ets（容器结构：导航栏脱离布局流改为叠加）
+      * MyApplication/features/home/src/main/ets/pages/HomePage.ets
+      * MyApplication/features/news/src/main/ets/pages/NewsPage.ets
+      * MyApplication/features/campus/src/main/ets/pages/ActivityPage.ets
+      * MyApplication/features/profile/src/main/ets/pages/ProfilePage.ets
+      * MyApplication/features/schedule/src/main/ets/pages/SchedulePage.ets
+    - 核心改动：
+      * Index.ContentArea 容器由 Column（内容 layoutWeight(1) + 导航栏占位）改为 Stack({ alignContent: Alignment.Bottom })
+        - 内容区改为 width/height 100% 铺满全屏，可滚动内容自然延伸至屏幕底部、穿过导航栏区域
+        - SegmentedTabBar 作为 Stack 底部对齐的浮层叠加在内容之上，毛玻璃背景透出下方滚动内容（液态玻璃效果生效前提）
+      * 为 5 个 Tab 页补齐底部留白（避免最后内容被浮层遮挡，浮层占位约 70~80px，统一留 108）：
+        - HomePage：内容区 padding bottom 80 → 108
+        - NewsPage：列表 padding bottom 24 → 108
+        - ActivityPage：列表 padding bottom 16 → 108
+        - ProfilePage：内层 Column 新增 padding bottom 108，退出登录卡片 margin bottom 40 → 0（合并为统一留白，保证未登录时同样不被遮挡）
+        - SchedulePage：加课按钮 margin bottom 24 → 88（抬高至浮层之上）；课表网格 Row 新增 padding bottom 80（末节次可完整滚出）
+    - 效果：滚动内容从悬浮玻璃导航栏下方穿过，导航栏呈半透明浮起；滚动到底部时最后一条内容仍可完整显示
+    - 验证：构建命令 BUILD SUCCESSFUL in 22s 46ms，exit code 0，无编译错误
+
+035. 2026-09-19 - 提高悬浮导航栏透明度
+    - 用户需求："提高导航栏透明度"
+    - 改动文件：MyApplication/common/src/main/ets/constants/ColorConstants.ets
+    - 核心改动（降低 alpha，让下层内容更多透出，玻璃感更通透）：
+      * 玻璃胶囊底色：浅色 rgba(255,255,255, 0.55→0.28) / 深色 rgba(30,30,34, 0.55→0.28)
+      * 玻璃高光描边：浅色 0.85→0.55 / 深色 0.14→0.12
+      * 胶囊内轨道底色：浅色 0.30→0.16 / 深色 0.10→0.07
+      * 选中滑块：浅色 0.95→0.90 / 深色 0.16→0.13
+      * 胶囊投影：浅色 0.18→0.16（略减，避免更透明后投影显重）
+    - 说明：毛玻璃模糊保持 BlurStyle.COMPONENT_ULTRA_THICK，透过率提升后仍能保证图标/文字可读性
+    - 验证：构建命令 BUILD SUCCESSFUL in 24s 143ms，exit code 0，无编译错误
+
+036. 2026-09-19 - 导航栏改为 Liquid Glass（液态玻璃）风格
+    - 用户需求："修改导航栏为liquidGlass风格"
+    - SDK 能力调研（D:\develop Application\huawei\DevEco Studio\sdk\default\openharmony\ets\component\common.d.ts）：
+      * BlurStyle 枚举最大仅到 COMPONENT_ULTRA_THICK(=12)，无内置 liquidGlass 样式
+      * 无 LiquidGlass/MaterialType/glass 相关 API（全 SDK component 目录检索无匹配）
+      * 可用能力：backgroundEffect(BackgroundEffectOptions) —— 支持 radius(模糊半径)/saturation(饱和度)/brightness(亮度)/color(折射层着色)/adaptiveColor(自适应取色)/blurOptions/policy/inactiveColor
+      * AdaptiveColor 枚举：DEFAULT=0 / AVERAGE=1（取色区平均色作遮罩色）
+      * 结论：原生无现成 Liquid Glass，采用「backgroundEffect 高饱和折射模糊 + 高光渐变 + 玻璃描边 + 柔和投影」手工合成
+    - 改动文件：
+      * MyApplication/common/src/main/ets/components/SegmentedTabBar.ets
+      * MyApplication/common/src/main/ets/constants/ColorConstants.ets
+    - 核心改动：
+      * 材质层：backgroundBlurStyle(COMPONENT_ULTRA_THICK) + backgroundColor 替换为
+        backgroundEffect({ radius: 36, saturation: 1.9, brightness: 1.05, color: 折射着色, adaptiveColor: AdaptiveColor.AVERAGE })
+        —— 高饱和 + 轻微提亮，模拟光线穿过液态玻璃后的折射感（Apple Liquid Glass 的关键特征）
+      * 高光层：新增 linearGradient 竖向渐变（上缘 rgba(255,255,255,0.42) → 下缘 0.06），模拟玻璃上缘受光的镜面高光
+      * 边缘层：描边 0.5 → 1px，颜色加亮（浅色 0.72 / 深色 0.20），强化玻璃“厚度感”与边缘折射亮边
+      * 投影：radius 24→28、offsetY 8→10，加强悬浮离屏感
+      * 滑块指示器玻璃气泡化：改为竖向渐变（上 0.98 → 下 0.80，深色 0.22 → 0.10）+ 0.5px 内描边（0.98 / 0.24）+ 投影 radius 6→8，呈现“液态玻璃凸起”质感
+      * ColorConstants 重构玻璃色板（原 GLASS_TAB_BAR_BG 系列废弃）：
+        - 新增 GLASS_LIQUID_TINT / GLASS_SHEEN_TOP / GLASS_SHEEN_BOTTOM
+        - GLASS_SLIDER 拆分为 GLASS_SLIDER_TOP + GLASS_SLIDER_BOTTOM，新增 GLASS_SLIDER_BORDER
+        - 同步新增 DARK_GLASS_* 对应系列（Liquid Glass 语义命名）
+      * 组件新增辅助方法：getSliderTop/getSliderBottom/getSliderBorderColor/getBarTint/getSheenTop/getSheenBottom；移除 getSliderColor/getBarBg
+      * 保留：图标灰度配色、悬浮参数（margin 14/6/12 + 圆角 29）、点击切换、拖动换页、吸附动画、深色模式
+    - 验证：构建命令 BUILD SUCCESSFUL in 50s 789ms，exit code 0，无编译错误
+    - 备注：backgroundEffect 绘制在组件下层（模糊背景），linearGradient 为其上的背景渐变，二者叠加构成折射+高光；如真机效果需微调，可调整 radius/saturation/brightness 三个数值

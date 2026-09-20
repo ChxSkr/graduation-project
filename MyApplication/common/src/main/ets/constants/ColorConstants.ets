@@ -109,4 +109,32 @@ export class ColorConstants {
   static readonly DARK_TAB_BAR_ITEM_NORMAL = 'rgba(235, 235, 245, 0.6)';
   static readonly DARK_TAB_BAR_ITEM_ACTIVE = '#FFFFFF';
   static readonly DARK_TAB_BAR_SLIDER = '#1F2A44';
+
+  // MARK: - 悬浮液态玻璃 TabBar / Liquid Glass（浅色）
+  static readonly GLASS_LIQUID_TINT = 'rgba(255, 255, 255, 0.16)';     // 折射层着色
+  static readonly GLASS_SHEEN_TOP = 'rgba(255, 255, 255, 0.42)';       // 顶部高光
+  static readonly GLASS_SHEEN_BOTTOM = 'rgba(255, 255, 255, 0.06)';    // 底部渐隐
+  static readonly GLASS_TAB_BAR_BORDER = 'rgba(255, 255, 255, 0.72)';  // 玻璃边缘高光
+  static readonly GLASS_TRACK_BG = 'rgba(255, 255, 255, 0.14)';
+  static readonly GLASS_SLIDER_TOP = 'rgba(255, 255, 255, 0.98)';     // 气泡上缘更亮
+  static readonly GLASS_SLIDER_BOTTOM = 'rgba(255, 255, 255, 0.80)';  // 气泡下缘稍柔
+  static readonly GLASS_SLIDER_BORDER = 'rgba(255, 255, 255, 0.98)';
+  static readonly GLASS_SLIDER_SHADOW = 'rgba(20, 40, 90, 0.14)';
+  static readonly GLASS_ITEM_ACTIVE = '#1C1C1E';
+  static readonly GLASS_ITEM_NORMAL = '#8E8E93';
+  static readonly GLASS_BAR_SHADOW = 'rgba(20, 40, 90, 0.16)';
+
+  // MARK: - 悬浮液态玻璃 TabBar / Liquid Glass（深色）
+  static readonly DARK_GLASS_LIQUID_TINT = 'rgba(30, 32, 40, 0.32)';
+  static readonly DARK_GLASS_SHEEN_TOP = 'rgba(255, 255, 255, 0.16)';
+  static readonly DARK_GLASS_SHEEN_BOTTOM = 'rgba(255, 255, 255, 0.02)';
+  static readonly DARK_GLASS_TAB_BAR_BORDER = 'rgba(255, 255, 255, 0.20)';
+  static readonly DARK_GLASS_TRACK_BG = 'rgba(255, 255, 255, 0.07)';
+  static readonly DARK_GLASS_SLIDER_TOP = 'rgba(255, 255, 255, 0.22)';
+  static readonly DARK_GLASS_SLIDER_BOTTOM = 'rgba(255, 255, 255, 0.10)';
+  static readonly DARK_GLASS_SLIDER_BORDER = 'rgba(255, 255, 255, 0.24)';
+  static readonly DARK_GLASS_SLIDER_SHADOW = 'rgba(0, 0, 0, 0.30)';
+  static readonly DARK_GLASS_ITEM_ACTIVE = '#FFFFFF';
+  static readonly DARK_GLASS_ITEM_NORMAL = 'rgba(255, 255, 255, 0.45)';
+  static readonly DARK_GLASS_BAR_SHADOW = 'rgba(0, 0, 0, 0.45)';
 }

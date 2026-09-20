@@ -1,5 +1,6 @@
 import router from '@ohos.router';
 import { ColorConstants } from '@campus/common';
+import { IconConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { BackButton } from '@campus/common';
 import { LostFoundApi, PublishParams } from '@campus/common';
@@ -290,10 +291,11 @@ export struct PublishPage {
         .layoutWeight(1)
         .textAlign(TextAlign.End);
 
-      Text('›')
-        .fontSize(18)
-        .fontColor(this.getTextTertiary())
-        .fontWeight(FontWeight.Lighter)
+      Image(IconConstants.CHEVRON_RIGHT)
+        .width(13)
+        .height(13)
+        .objectFit(ImageFit.Contain)
+        .fillColor(this.getTextTertiary())
         .margin({ left: 4 });
     }
     .width('100%')
@@ -314,8 +316,10 @@ export struct PublishPage {
 
       Row() {
         Column({ space: 4 }) {
-          Text('📷')
-            .fontSize(28);
+          Image(IconConstants.CAMERA)
+            .width(28)
+            .height(28)
+            .objectFit(ImageFit.Contain);
           Text('点击上传图片')
             .fontSize(12)
             .fontColor(this.getTextTertiary());

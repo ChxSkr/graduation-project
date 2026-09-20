@@ -1,3 +1,4 @@
+import { IconConstants } from '@campus/common';
 import { ColorConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { BackButton } from '@campus/common';
@@ -118,8 +119,8 @@ export struct RecordPage {
   }
 
   // MARK: - 记录展示辅助
-  private getRecordIcon(record: ConsumptionRecord): string {
-    return record.type === 'recharge' ? '💰' : '🛒';
+  private getRecordIcon(record: ConsumptionRecord): ResourceStr {
+    return record.type === 'recharge' ? IconConstants.MONEY : IconConstants.CART;
   }
 
   private getRecordAmountText(record: ConsumptionRecord): string {
@@ -234,8 +235,10 @@ export struct RecordPage {
     Row() {
       // 类型图标
       Stack() {
-        Text(this.getRecordIcon(record))
-          .fontSize(18);
+        Image(this.getRecordIcon(record))
+          .width(18)
+          .height(18)
+          .objectFit(ImageFit.Contain);
       }
       .width(40)
       .height(40)
@@ -311,8 +314,10 @@ export struct RecordPage {
   @Builder
   EmptyState() {
     Column({ space: 12 }) {
-      Text('📭')
-        .fontSize(48);
+      Image(IconConstants.EMPTY)
+        .width(48)
+        .height(48)
+        .objectFit(ImageFit.Contain);
       Text('暂无消费记录')
         .fontSize(14)
         .fontColor(this.getTextTertiary());

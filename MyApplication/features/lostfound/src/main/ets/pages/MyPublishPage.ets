@@ -1,5 +1,6 @@
 import router from '@ohos.router';
 import { ColorConstants } from '@campus/common';
+import { IconConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { BackButton } from '@campus/common';
 import { LostFoundApi } from '@campus/common';
@@ -235,8 +236,10 @@ export struct MyPublishPage {
   @Builder
   EmptyState() {
     Column({ space: 12 }) {
-      Text('📝')
-        .fontSize(48);
+      Image(IconConstants.EXAM)
+        .width(48)
+        .height(48)
+        .objectFit(ImageFit.Contain);
 
       Text('暂无发布记录')
         .fontSize(14)

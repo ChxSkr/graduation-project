@@ -13,6 +13,7 @@ import { ApiConfig } from '@campus/common';
 import { UserApi } from '@campus/common';
 import { PreferencesUtil } from '@campus/common';
 import { PrefKeys } from '@campus/common';
+import { IconConstants } from '@campus/common';
 
 @Observed
 export class HomeViewModel {
@@ -31,9 +32,9 @@ export class HomeViewModel {
 
   loadQuickEntries(): void {
     this.quickEntries = [
-      { id: 'qe1', name: '图书馆', icon: '📚', targetTab: 3 },
-      { id: 'qe2', name: '课表', icon: '📅', targetTab: 1 },
-      { id: 'qe3', name: '成绩', icon: '📊', targetTab: 1 }
+      { id: 'qe1', name: '图书馆', icon: IconConstants.LIBRARY, targetTab: 3 },
+      { id: 'qe2', name: '课表', icon: IconConstants.CALENDAR, targetTab: 1 },
+      { id: 'qe3', name: '成绩', icon: IconConstants.CHART, targetTab: 1 }
     ];
   }
 

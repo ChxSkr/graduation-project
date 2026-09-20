@@ -1,4 +1,5 @@
 import { ConsumptionRecord } from '@campus/common';
+import { IconConstants } from '@campus/common';
 import { ColorConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 
@@ -60,9 +61,11 @@ export struct RecordItem {
             ? ColorConstants.IOS_GREEN
             : ColorConstants.TEXT_PRIMARY)
 
-        Text('›')
-          .fontSize(20)
-          .fontColor(ColorConstants.TEXT_TERTIARY)
+        Image(IconConstants.CHEVRON_RIGHT)
+          .width(14)
+          .height(14)
+          .objectFit(ImageFit.Contain)
+          .fillColor(ColorConstants.TEXT_TERTIARY)
           .margin({ left: 6 })
       }
     }

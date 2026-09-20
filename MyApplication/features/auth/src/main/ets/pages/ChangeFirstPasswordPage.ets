@@ -1,5 +1,6 @@
 import router from '@ohos.router';
 import { ColorConstants } from '@campus/common';
+import { IconConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { ApiError } from '@campus/common';
 import { Logger } from '@campus/common';
@@ -71,8 +72,11 @@ export struct ChangeFirstPasswordPage {
   HeaderArea() {
     Column({ space: 8 }) {
       // 图标
-      Text('🔒')
-        .fontSize(48);
+      Image(IconConstants.LOCK)
+        .width(48)
+        .height(48)
+        .objectFit(ImageFit.Contain)
+        .fillColor(Color.White);
 
       Text('修改初始密码')
         .fontSize(22)

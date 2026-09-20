@@ -1,5 +1,6 @@
 import router from '@ohos.router';
 import { ColorConstants } from '@campus/common';
+import { IconConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { ApiConfig } from '@campus/common';
 import { Logger } from '@campus/common';
@@ -113,13 +114,14 @@ export struct ProfilePage {
   }
 
   @Builder
-  MenuRow(icon: string, title: string, isLast: boolean, action: () => void) {
+  MenuRow(icon: ResourceStr, title: string, isLast: boolean, action: () => void) {
     Column() {
       Row() {
-        Text(icon)
-          .fontSize(20)
+        Image(icon)
           .width(28)
-          .textAlign(TextAlign.Center)
+          .height(28)
+          .padding(4)
+          .objectFit(ImageFit.Contain)
 
         Text(title)
           .fontSize(16)
@@ -127,9 +129,11 @@ export struct ProfilePage {
           .layoutWeight(1)
           .margin({ left: 12 })
 
-        Text('›')
-          .fontSize(20)
-          .fontColor(this.getTextTertiary())
+        Image(IconConstants.CHEVRON_RIGHT)
+          .width(14)
+          .height(14)
+          .objectFit(ImageFit.Contain)
+          .fillColor(this.getTextTertiary())
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 14, bottom: 14 })
@@ -185,9 +189,11 @@ export struct ProfilePage {
           .margin({ left: 16 })
 
           // 编辑资料箭头
-          Text('›')
-            .fontSize(28)
-            .fontColor('rgba(255, 255, 255, 0.8)')
+          Image(IconConstants.CHEVRON_RIGHT)
+            .width(20)
+            .height(20)
+            .objectFit(ImageFit.Contain)
+            .fillColor('rgba(255, 255, 255, 0.8)')
         }
         .width('100%')
         .padding({ left: 20, right: 20, top: 24, bottom: 24 })
@@ -211,13 +217,13 @@ export struct ProfilePage {
           // 第一组：我的发布、消息中心、校园广场
           this.GroupHeader('我的内容')
           Column() {
-            this.MenuRow('📋', '我的发布', false, () => {
+            this.MenuRow(IconConstants.CLIPBOARD, '我的发布', false, () => {
               this.navigateTo('pages/lostfound/MyPublishPage');
             })
-            this.MenuRow('🔔', '消息中心', false, () => {
+            this.MenuRow(IconConstants.BELL, '消息中心', false, () => {
               this.navigateTo('pages/message/MessagePage');
             })
-            this.MenuRow('🏫', '校园广场', true, () => {
+            this.MenuRow(IconConstants.PLAZA, '校园广场', true, () => {
               this.navigateTo('pages/square/SquarePage');
             })
           }
@@ -230,13 +236,13 @@ export struct ProfilePage {
           // 第二组：社团列表、校历查询、考试安排
           this.GroupHeader('校园服务')
           Column() {
-            this.MenuRow('👥', '社团列表', false, () => {
+            this.MenuRow(IconConstants.CLUB, '社团列表', false, () => {
               this.navigateTo('pages/club/ClubPage');
             })
-            this.MenuRow('📅', '校历查询', false, () => {
+            this.MenuRow(IconConstants.CALENDAR, '校历查询', false, () => {
               this.navigateTo('pages/calendar/CalendarPage');
             })
-            this.MenuRow('📝', '考试安排', true, () => {
+            this.MenuRow(IconConstants.EXAM, '考试安排', true, () => {
               this.navigateTo('pages/exam/ExamPage');
             })
           }
@@ -249,10 +255,10 @@ export struct ProfilePage {
           // 第三组：账号绑定、设置
           this.GroupHeader('账号与设置')
           Column() {
-            this.MenuRow('🔗', '账号绑定', false, () => {
+            this.MenuRow(IconConstants.LINK, '账号绑定', false, () => {
               this.navigateTo('pages/profile/AccountBindPage');
             })
-            this.MenuRow('⚙️', '设置', true, () => {
+            this.MenuRow(IconConstants.SETTINGS, '设置', true, () => {
               this.navigateTo('pages/profile/SettingsPage');
             })
           }
@@ -276,12 +282,13 @@ export struct ProfilePage {
             .backgroundColor(this.getBgCard())
             .borderRadius(12)
             .clip(true)
-            .margin({ left: 16, right: 16, top: 24, bottom: 40 })
+            .margin({ left: 16, right: 16, top: 24, bottom: 0 })
             .onClick(() => {
               this.logout();
             })
           }
         }
+        .padding({ bottom: 108 })
       }
       .layoutWeight(1)
       .scrollBar(BarState.Off)

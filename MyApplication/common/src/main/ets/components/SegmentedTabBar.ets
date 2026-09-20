@@ -2,7 +2,7 @@ import { ColorConstants } from '../constants/ColorConstants';
 
 export interface SegTabItem {
   title: string;
-  icon: string;
+  icon: ResourceStr;
 }
 
 /**
@@ -32,32 +32,61 @@ export struct SegmentedTabBar {
     this.sliderPosition = this.currentIndex;
   }
 
-  // MARK: - 深色模式颜色辅助方法
-  private getSliderColor(): string {
-    return this.isDarkMode ? ColorConstants.DARK_TAB_BAR_SLIDER : ColorConstants.BG_CARD;
+  // MARK: - Liquid Glass 颜色辅助方法
+  // 选中滑块：玻璃气泡上缘高光
+  private getSliderTop(): string {
+    return this.isDarkMode ? ColorConstants.DARK_GLASS_SLIDER_TOP : ColorConstants.GLASS_SLIDER_TOP;
   }
 
+  // 选中滑块：玻璃气泡下缘
+  private getSliderBottom(): string {
+    return this.isDarkMode ? ColorConstants.DARK_GLASS_SLIDER_BOTTOM : ColorConstants.GLASS_SLIDER_BOTTOM;
+  }
+
+  // 滑块玻璃内描边
+  private getSliderBorderColor(): string {
+    return this.isDarkMode ? ColorConstants.DARK_GLASS_SLIDER_BORDER : ColorConstants.GLASS_SLIDER_BORDER;
+  }
+
+  // 胶囊内轨道底色
   private getTrackBg(): string {
-    return this.isDarkMode ? ColorConstants.DARK_BG_SECONDARY : ColorConstants.BG_SECONDARY;
+    return this.isDarkMode ? ColorConstants.DARK_GLASS_TRACK_BG : ColorConstants.GLASS_TRACK_BG;
   }
 
-  private getBarBg(): string {
-    return this.isDarkMode ? ColorConstants.DARK_TAB_BAR_BG : ColorConstants.TAB_BAR_BG;
+  // 折射层着色（backgroundEffect 的 color）
+  private getBarTint(): string {
+    return this.isDarkMode ? ColorConstants.DARK_GLASS_LIQUID_TINT : ColorConstants.GLASS_LIQUID_TINT;
   }
 
-  private getDividerColor(): string {
-    return this.isDarkMode ? ColorConstants.DARK_DIVIDER : ColorConstants.DIVIDER;
+  // 顶部高光（模拟光线在玻璃上缘的折射高亮）
+  private getSheenTop(): string {
+    return this.isDarkMode ? ColorConstants.DARK_GLASS_SHEEN_TOP : ColorConstants.GLASS_SHEEN_TOP;
   }
 
+  // 底部渐隐
+  private getSheenBottom(): string {
+    return this.isDarkMode ? ColorConstants.DARK_GLASS_SHEEN_BOTTOM : ColorConstants.GLASS_SHEEN_BOTTOM;
+  }
+
+  // 玻璃边缘高光描边
+  private getBarBorderColor(): string {
+    return this.isDarkMode ? ColorConstants.DARK_GLASS_TAB_BAR_BORDER : ColorConstants.GLASS_TAB_BAR_BORDER;
+  }
+
+  // 图标与文字保持灰度：选中近黑/白，未选中中灰
   private getItemColor(isActive: boolean): string {
     if (isActive) {
-      return this.isDarkMode ? ColorConstants.DARK_TAB_BAR_ITEM_ACTIVE : ColorConstants.TAB_BAR_ITEM_ACTIVE;
+      return this.isDarkMode ? ColorConstants.DARK_GLASS_ITEM_ACTIVE : ColorConstants.GLASS_ITEM_ACTIVE;
     }
-    return this.isDarkMode ? ColorConstants.DARK_TAB_BAR_ITEM_NORMAL : ColorConstants.TAB_BAR_ITEM_NORMAL;
+    return this.isDarkMode ? ColorConstants.DARK_GLASS_ITEM_NORMAL : ColorConstants.GLASS_ITEM_NORMAL;
   }
 
   private getSliderShadowColor(): string {
-    return this.isDarkMode ? 'rgba(0, 0, 0, 0.30)' : 'rgba(20, 40, 90, 0.10)';
+    return this.isDarkMode ? ColorConstants.DARK_GLASS_SLIDER_SHADOW : ColorConstants.GLASS_SLIDER_SHADOW;
+  }
+
+  private getBarShadowColor(): string {
+    return this.isDarkMode ? ColorConstants.DARK_GLASS_BAR_SHADOW : ColorConstants.GLASS_BAR_SHADOW;
   }
 
   // currentIndex 变化时，滑块带动画滑动到新位置（带缩放弹性效果）
@@ -78,14 +107,24 @@ export struct SegmentedTabBar {
   build() {
     Row() {
       Stack({ alignContent: Alignment.Start }) {
-        // 白色滑块指示器（宽度 = 1/段数，通过 translate 滑动 + scale 缩放）
+        // 选中滑块指示器（玻璃气泡：上缘高光渐变 + 内描边，宽度 = 1/段数，通过 translate 滑动 + scale 缩放）
         Row()
           .width(`${100 / this.tabs.length}%`)
           .height('100%')
-          .backgroundColor(this.getSliderColor())
+          .linearGradient({
+            direction: GradientDirection.Bottom,
+            colors: [
+              [this.getSliderTop(), 0],
+              [this.getSliderBottom(), 1]
+            ]
+          })
           .borderRadius(this.PILL_HEIGHT / 2 - 3)
+          .border({
+            width: 0.5,
+            color: this.getSliderBorderColor()
+          })
           .shadow({
-            radius: 6,
+            radius: 8,
             color: this.getSliderShadowColor(),
             offsetX: 0,
             offsetY: 2
@@ -139,12 +178,33 @@ export struct SegmentedTabBar {
       )
     }
     .width('100%')
-    .padding({ left: 12, right: 12, top: 8, bottom: 8 })
-    .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
-    .backgroundColor(this.getBarBg())
+    // Liquid Glass：脱离屏幕边缘悬浮 + 高饱和折射模糊 + 顶部高光 + 玻璃边缘描边 + 柔和投影
+    .padding({ left: 6, right: 6, top: 6, bottom: 6 })
+    .margin({ left: 14, right: 14, top: 6, bottom: 12 })
+    .backgroundEffect({
+      radius: 36,
+      saturation: 1.9,
+      brightness: 1.05,
+      color: this.getBarTint(),
+      adaptiveColor: AdaptiveColor.AVERAGE
+    })
+    .linearGradient({
+      direction: GradientDirection.Bottom,
+      colors: [
+        [this.getSheenTop(), 0],
+        [this.getSheenBottom(), 1]
+      ]
+    })
+    .borderRadius((this.PILL_HEIGHT + 12) / 2)
     .border({
-      width: { top: 0.5 },
-      color: { top: this.getDividerColor() }
+      width: 1,
+      color: this.getBarBorderColor()
+    })
+    .shadow({
+      radius: 28,
+      color: this.getBarShadowColor(),
+      offsetX: 0,
+      offsetY: 10
     })
   }
 
@@ -155,9 +215,11 @@ export struct SegmentedTabBar {
   SegItemBuilder(tab: SegTabItem, index: number) {
     Column({ space: 2 }) {
       // 图标
-      Text(tab.icon)
-        .fontSize(this.ITEM_ICON_SIZE)
-        .fontColor(this.getItemColor(this.currentIndex === index))
+      Image(tab.icon)
+        .width(this.ITEM_ICON_SIZE)
+        .height(this.ITEM_ICON_SIZE)
+        .objectFit(ImageFit.Contain)
+        .fillColor(this.getItemColor(this.currentIndex === index))
         .animation({ duration: 250, curve: Curve.EaseOut })
 
       // 文字标签

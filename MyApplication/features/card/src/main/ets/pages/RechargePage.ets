@@ -1,4 +1,5 @@
 import router from '@ohos.router';
+import { IconConstants } from '@campus/common';
 import { ColorConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { BackButton } from '@campus/common';
@@ -24,9 +25,9 @@ export struct RechargePage {
 
   private presetAmounts: number[] = [50, 100, 200, 500];
   private channels: ChannelItem[] = [
-    { name: '微信', icon: '💚' },
-    { name: '支付宝', icon: '💙' },
-    { name: '银行卡', icon: '💳' }
+    { name: '微信', icon: IconConstants.WECHAT },
+    { name: '支付宝', icon: IconConstants.ALIPAY },
+    { name: '银行卡', icon: IconConstants.CARD }
   ];
 
   aboutToAppear(): void {
@@ -170,8 +171,11 @@ export struct RechargePage {
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1);
 
-      Text('💳')
-        .fontSize(40);
+      Image(IconConstants.CARD)
+        .width(40)
+        .height(40)
+        .objectFit(ImageFit.Contain)
+        .fillColor(Color.White);
     }
     .width('100%')
     .padding(20)
@@ -283,8 +287,10 @@ export struct RechargePage {
 
       ForEach(this.channels, (channel: ChannelItem, index: number) => {
         Row() {
-          Text(channel.icon)
-            .fontSize(22)
+          Image(channel.icon)
+            .width(22)
+            .height(22)
+            .objectFit(ImageFit.Contain)
             .margin({ right: 12 });
           Text(channel.name)
             .fontSize(15)
@@ -442,5 +448,5 @@ export struct RechargePage {
  */
 interface ChannelItem {
   name: string;
-  icon: string;
+  icon: ResourceStr;
 }

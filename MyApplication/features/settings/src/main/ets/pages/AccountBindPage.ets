@@ -1,5 +1,6 @@
 import router from '@ohos.router';
 import { ColorConstants } from '@campus/common';
+import { IconConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { BackButton } from '@campus/common';
 import { UserApi } from '@campus/common';
@@ -108,13 +109,14 @@ export struct AccountBindPage {
   }
 
   @Builder
-  BindRow(icon: string, label: string, value: string, isBound: boolean, isLast: boolean, action: () => void) {
+  BindRow(icon: ResourceStr, label: string, value: string, isBound: boolean, isLast: boolean, action: () => void) {
     Column() {
       Row() {
-        Text(icon)
-          .fontSize(20)
+        Image(icon)
           .width(28)
-          .textAlign(TextAlign.Center)
+          .height(28)
+          .padding(4)
+          .objectFit(ImageFit.Contain)
 
         Text(label)
           .fontSize(16)
@@ -219,15 +221,15 @@ export struct AccountBindPage {
           this.GroupHeader('绑定状态')
           Column() {
             // 手机号
-            this.BindRow('📱', '手机号', this.phone ? CommonUtil.maskPhone(this.phone) : '', this.phone.length > 0, false, () => {
+            this.BindRow(IconConstants.MOBILE, '手机号', this.phone ? CommonUtil.maskPhone(this.phone) : '', this.phone.length > 0, false, () => {
               CommonUtil.showToast('更换手机号功能开发中');
             })
             // 邮箱
-            this.BindRow('📧', '邮箱', this.email, this.email.length > 0, false, () => {
+            this.BindRow(IconConstants.EMAIL, '邮箱', this.email, this.email.length > 0, false, () => {
               CommonUtil.showToast('绑定邮箱功能开发中');
             })
             // 微信
-            this.BindRow('💚', '微信', '已绑定', this.wechatBound, true, () => {
+            this.BindRow(IconConstants.WECHAT, '微信', '已绑定', this.wechatBound, true, () => {
               if (this.wechatBound) {
                 CommonUtil.showToast('解绑微信功能开发中');
               } else {

@@ -1,6 +1,7 @@
 import { CardInfo } from '@campus/common';
 import { UserInfo } from '@campus/common';
 import { ColorConstants } from '@campus/common';
+import { IconConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 
 @Component
@@ -73,8 +74,11 @@ export struct HeroCampusCard {
       // 顶部：学校标识 + 状态徽章
       Row() {
         Row({ space: 6 }) {
-          Text('🎓')
-            .fontSize(14)
+          Image(IconConstants.GRADUATION)
+            .width(14)
+            .height(14)
+            .objectFit(ImageFit.Contain)
+            .fillColor(Color.White)
           Text(this.schoolName)
             .fontSize(13)
             .fontWeight(FontWeight.Medium)
@@ -163,11 +167,11 @@ export struct HeroCampusCard {
 
       // 底部操作区：三栏毛玻璃按钮
       Row() {
-        this.ActionButton('＋', '充值', this.onRechargeClick)
+        this.ActionButton(IconConstants.MONEY, '充值', this.onRechargeClick)
         this.ActionDivider()
-        this.ActionButton('≡', '账单', this.onBillClick)
+        this.ActionButton(IconConstants.LIST, '账单', this.onBillClick)
         this.ActionDivider()
-        this.ActionButton('✕', '挂失', this.onLostClick)
+        this.ActionButton(IconConstants.CLOSE, '挂失', this.onLostClick)
       }
       .width('100%')
       .padding({ top: 14, bottom: 14 })
@@ -197,12 +201,13 @@ export struct HeroCampusCard {
 
   // 操作按钮
   @Builder
-  ActionButton(icon: string, label: string, onClick?: () => void) {
+  ActionButton(icon: ResourceStr, label: string, onClick?: () => void) {
     Column({ space: 4 }) {
-      Text(icon)
-        .fontSize(18)
-        .fontColor('#FFFFFF')
-        .fontWeight(FontWeight.Medium)
+      Image(icon)
+        .width(18)
+        .height(18)
+        .objectFit(ImageFit.Contain)
+        .fillColor(Color.White)
       Text(label)
         .fontSize(11)
         .fontColor('rgba(255, 255, 255, 0.9)')

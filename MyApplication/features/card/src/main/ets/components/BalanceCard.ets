@@ -1,4 +1,5 @@
 import { CardInfo } from '@campus/common';
+import { IconConstants } from '@campus/common';
 import { ColorConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 
@@ -12,8 +13,11 @@ export struct BalanceCard {
         // 卡片顶部：卡类型标识 + 状态
         Row() {
           Row() {
-            Text('💳')
-              .fontSize(20)
+            Image(IconConstants.CARD)
+              .width(20)
+              .height(20)
+              .objectFit(ImageFit.Contain)
+              .fillColor(Color.White)
             Text('校园卡')
               .fontSize(16)
               .fontWeight(FontWeight.Medium)

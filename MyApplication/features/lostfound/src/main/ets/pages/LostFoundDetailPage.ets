@@ -1,5 +1,6 @@
 import router from '@ohos.router';
 import { ColorConstants } from '@campus/common';
+import { IconConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { BackButton } from '@campus/common';
 import { LostFoundApi } from '@campus/common';
@@ -164,11 +165,13 @@ export struct LostFoundDetailPage {
 
   // MARK: - 信息行
   @Builder
-  InfoRow(icon: string, label: string, value: string) {
+  InfoRow(icon: ResourceStr, label: string, value: string) {
     Row() {
-      Text(icon)
-        .fontSize(15)
-        .width(24);
+      Image(icon)
+        .width(24)
+        .height(24)
+        .padding(4.5)
+        .objectFit(ImageFit.Contain);
 
       Text(label)
         .fontSize(14)
@@ -330,15 +333,15 @@ export struct LostFoundDetailPage {
 
             // 详细信息卡片
             Column() {
-              this.InfoRow('📍', '地点', this.detail.location);
+              this.InfoRow(IconConstants.LOCATION, '地点', this.detail.location);
               Divider().color(this.getDividerColor()).strokeWidth(0.5).margin({ left: 16, right: 16 });
-              this.InfoRow('🕐', '时间', this.detail.time);
+              this.InfoRow(IconConstants.CLOCK, '时间', this.detail.time);
               Divider().color(this.getDividerColor()).strokeWidth(0.5).margin({ left: 16, right: 16 });
-              this.InfoRow('📞', '联系方式', this.detail.contact);
+              this.InfoRow(IconConstants.PHONE, '联系方式', this.detail.contact);
               Divider().color(this.getDividerColor()).strokeWidth(0.5).margin({ left: 16, right: 16 });
-              this.InfoRow('🏷️', '分类', this.detail.category);
+              this.InfoRow(IconConstants.TAG, '分类', this.detail.category);
               Divider().color(this.getDividerColor()).strokeWidth(0.5).margin({ left: 16, right: 16 });
-              this.InfoRow('📅', '发布时间', this.detail.publishTime);
+              this.InfoRow(IconConstants.CALENDAR, '发布时间', this.detail.publishTime);
             }
             .width('100%')
             .backgroundColor(this.getBgCard())
@@ -356,8 +359,10 @@ export struct LostFoundDetailPage {
         this.BottomActionBar();
       } else {
         Column({ space: 8 }) {
-          Text('❓')
-            .fontSize(48);
+          Image(IconConstants.QUESTION)
+            .width(48)
+            .height(48)
+            .objectFit(ImageFit.Contain);
           Text('未找到该记录')
             .fontSize(14)
             .fontColor(this.getTextTertiary());

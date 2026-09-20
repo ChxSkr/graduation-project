@@ -5,6 +5,7 @@ import { CourseApi } from '@campus/common';
 import { Logger } from '@campus/common';
 import { Course } from '@campus/common';
 import { AppConstants } from '@campus/common';
+import { IconConstants } from '@campus/common';
 
 // 单日渲染项（课程块或空格）
 interface DayRenderItem {
@@ -142,13 +143,17 @@ export struct SchedulePage {
   @Builder
   WeekSwitcher() {
     Row() {
-      Text('‹')
-        .fontSize(26)
-        .fontColor(this.currentWeek > 1 ? ColorConstants.PRIMARY : this.getTextTertiary())
-        .width(44)
-        .height(40)
-        .textAlign(TextAlign.Center)
-        .onClick(() => this.prevWeek())
+      Row() {
+        Image(IconConstants.CHEVRON_LEFT)
+          .width(18)
+          .height(18)
+          .objectFit(ImageFit.Contain)
+          .fillColor(this.currentWeek > 1 ? ColorConstants.PRIMARY : this.getTextTertiary());
+      }
+      .width(44)
+      .height(40)
+      .justifyContent(FlexAlign.Center)
+      .onClick(() => this.prevWeek())
 
       Text(`第${this.currentWeek}周`)
         .fontSize(16)
@@ -157,13 +162,17 @@ export struct SchedulePage {
         .layoutWeight(1)
         .textAlign(TextAlign.Center)
 
-      Text('›')
-        .fontSize(26)
-        .fontColor(this.currentWeek < AppConstants.DEFAULT_TOTAL_WEEKS ? ColorConstants.PRIMARY : this.getTextTertiary())
-        .width(44)
-        .height(40)
-        .textAlign(TextAlign.Center)
-        .onClick(() => this.nextWeek())
+      Row() {
+        Image(IconConstants.CHEVRON_RIGHT)
+          .width(18)
+          .height(18)
+          .objectFit(ImageFit.Contain)
+          .fillColor(this.currentWeek < AppConstants.DEFAULT_TOTAL_WEEKS ? ColorConstants.PRIMARY : this.getTextTertiary());
+      }
+      .width(44)
+      .height(40)
+      .justifyContent(FlexAlign.Center)
+      .onClick(() => this.nextWeek())
     }
     .width('100%')
     .height(44)
@@ -297,6 +306,7 @@ export struct SchedulePage {
             .layoutWeight(1)
           }
           .width('100%')
+          .padding({ bottom: 80 })
         }
         .layoutWeight(1)
         .backgroundColor(this.getBgPage())
@@ -314,7 +324,7 @@ export struct SchedulePage {
         .fontColor('#FFFFFF')
         .fontSize(16)
         .fontWeight(FontWeight.Medium)
-        .margin({ bottom: 24 })
+        .margin({ bottom: 88 })
         .onClick(() => this.goAddCourse())
     }
     .width('100%')

@@ -1,5 +1,6 @@
 import { ColorConstants } from '@campus/common';
 import { DateUtil } from '@campus/common';
+import { IconConstants } from '@campus/common';
 
 @Component
 export struct WeekViewHeader {
@@ -79,18 +80,22 @@ export struct WeekViewHeader {
     // iOS Segmented Control 风格 - 圆角胶囊形分段控件
     Row() {
       // 左箭头 - 上一周
-      Text('‹')
-        .fontSize(24)
-        .fontColor(this.currentWeek > 1 ? ColorConstants.IOS_BLUE : ColorConstants.TEXT_TERTIARY)
-        .width(36)
-        .height(36)
-        .textAlign(TextAlign.Center)
-        .onClick(() => {
-          if (this.currentWeek > 1) {
-            this.animateWeekChange(-1);
-            this.onPrevWeek?.();
-          }
-        })
+      Row() {
+        Image(IconConstants.CHEVRON_LEFT)
+          .width(17)
+          .height(17)
+          .objectFit(ImageFit.Contain)
+          .fillColor(this.currentWeek > 1 ? ColorConstants.IOS_BLUE : ColorConstants.TEXT_TERTIARY)
+      }
+      .width(36)
+      .height(36)
+      .justifyContent(FlexAlign.Center)
+      .onClick(() => {
+        if (this.currentWeek > 1) {
+          this.animateWeekChange(-1);
+          this.onPrevWeek?.();
+        }
+      })
 
       // 中间分段控件 - 周数醒目显示
       Row() {
@@ -112,18 +117,22 @@ export struct WeekViewHeader {
       .borderRadius(11)
 
       // 右箭头 - 下一周
-      Text('›')
-        .fontSize(24)
-        .fontColor(this.currentWeek < 20 ? ColorConstants.IOS_BLUE : ColorConstants.TEXT_TERTIARY)
-        .width(36)
-        .height(36)
-        .textAlign(TextAlign.Center)
-        .onClick(() => {
-          if (this.currentWeek < 20) {
-            this.animateWeekChange(1);
-            this.onNextWeek?.();
-          }
-        })
+      Row() {
+        Image(IconConstants.CHEVRON_RIGHT)
+          .width(17)
+          .height(17)
+          .objectFit(ImageFit.Contain)
+          .fillColor(this.currentWeek < 20 ? ColorConstants.IOS_BLUE : ColorConstants.TEXT_TERTIARY)
+      }
+      .width(36)
+      .height(36)
+      .justifyContent(FlexAlign.Center)
+      .onClick(() => {
+        if (this.currentWeek < 20) {
+          this.animateWeekChange(1);
+          this.onNextWeek?.();
+        }
+      })
     }
     .width('100%')
     .padding({ left: 16, right: 16 })

@@ -1,5 +1,6 @@
 import { LostFoundItem as LFItem } from '@campus/common';
 import { ColorConstants } from '@campus/common';
+import { IconConstants } from '@campus/common';
 
 @Component
 export struct LostFoundItemCard {
@@ -25,8 +26,10 @@ export struct LostFoundItemCard {
     Row() {
       // 左侧图片/图标 - iOS 圆角 10px
       Column() {
-        Text(this.item.type === 'lost' ? '🔍' : '📦')
-          .fontSize(26)
+        Image(this.item.type === 'lost' ? IconConstants.SEARCH : IconConstants.PACKAGE)
+          .width(26)
+          .height(26)
+          .objectFit(ImageFit.Contain)
       }
       .width(56)
       .height(56)
@@ -64,13 +67,23 @@ export struct LostFoundItemCard {
         .width('100%')
 
         // 地点
-        Text('📍 ' + this.item.location)
-          .fontSize(13)
-          .fontColor(ColorConstants.TEXT_SECONDARY)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .width('100%')
-          .margin({ top: 4 })
+        Row({ space: 4 }) {
+          Image(IconConstants.LOCATION)
+            .width(13)
+            .height(13)
+            .objectFit(ImageFit.Contain)
+            .fillColor(ColorConstants.TEXT_SECONDARY)
+
+          Text(this.item.location)
+            .fontSize(13)
+            .fontColor(ColorConstants.TEXT_SECONDARY)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .layoutWeight(1)
+        }
+        .width('100%')
+        .margin({ top: 4 })
+        .alignItems(VerticalAlign.Center)
 
         // 时间 + 分类
         Row() {

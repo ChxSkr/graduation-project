@@ -5,6 +5,7 @@ import { NewsApi, PageParams } from '@campus/common';
 import { Logger } from '@campus/common';
 import { NewsItem, NewsCategory } from '@campus/common';
 import { ApiPageResult } from '@campus/common';
+import { IconConstants } from '@campus/common';
 
 /**
  * 校园资讯页面（Tab 页）
@@ -173,8 +174,10 @@ export struct NewsPage {
 
       // 搜索框
       Row() {
-        Text('🔍')
-          .fontSize(14)
+        Image(IconConstants.SEARCH)
+          .width(14)
+          .height(14)
+          .objectFit(ImageFit.Contain)
           .margin({ right: 8 });
 
         TextInput({ placeholder: '搜索资讯标题、内容', text: this.searchInput })
@@ -260,9 +263,18 @@ export struct NewsPage {
           .layoutWeight(1);
 
         // 阅读量
-        Text('👁 ' + item.views)
-          .fontSize(12)
-          .fontColor(this.getTextTertiary());
+        Row({ space: 4 }) {
+          Image(IconConstants.VIEW)
+            .width(12)
+            .height(12)
+            .objectFit(ImageFit.Contain)
+            .fillColor(this.getTextTertiary());
+
+          Text(item.views.toString())
+            .fontSize(12)
+            .fontColor(this.getTextTertiary());
+        }
+        .alignItems(VerticalAlign.Center);
       }
       .width('100%')
       .alignItems(VerticalAlign.Center);
@@ -294,8 +306,10 @@ export struct NewsPage {
   @Builder
   EmptyState() {
     Column({ space: 12 }) {
-      Text('📭')
-        .fontSize(48);
+      Image(IconConstants.EMPTY)
+        .width(48)
+        .height(48)
+        .objectFit(ImageFit.Contain);
       Text('暂无资讯')
         .fontSize(14)
         .fontColor(this.getTextTertiary());
@@ -369,7 +383,7 @@ export struct NewsPage {
             }
           }
           .width('100%')
-          .padding({ left: 16, right: 16, top: 12, bottom: 24 })
+          .padding({ left: 16, right: 16, top: 12, bottom: 108 })
           .scrollBar(BarState.Off)
           .onReachEnd(() => this.loadMore());
         }

@@ -2,12 +2,13 @@ import router from '@ohos.router';
 import { ColorConstants, GradientColor } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { BackButton } from '@campus/common';
+import { IconConstants } from '@campus/common';
 
 /**
  * 功能入口项数据结构
  */
 interface StudyEntry {
-  icon: string;
+  icon: ResourceStr;
   name: string;
   colorIndex: number;
   badge: string;
@@ -43,14 +44,14 @@ export struct StudyPage {
 
   // 功能入口数据（2行4列，带 badge）
   private readonly entries: StudyEntry[] = [
-    { icon: '📖', name: '我的课程', colorIndex: 0, badge: '' },
-    { icon: '📝', name: '作业', colorIndex: 1, badge: '3' },
-    { icon: '✅', name: '考勤', colorIndex: 2, badge: '1' },
-    { icon: '📋', name: '测验', colorIndex: 3, badge: '2' },
-    { icon: '💬', name: '讨论区', colorIndex: 4, badge: '' },
-    { icon: '❓', name: '答疑', colorIndex: 5, badge: '' },
-    { icon: '📊', name: '统计', colorIndex: 6, badge: '' },
-    { icon: '📁', name: '资料', colorIndex: 7, badge: '' }
+    { icon: IconConstants.BOOK, name: '我的课程', colorIndex: 0, badge: '' },
+    { icon: IconConstants.EXAM, name: '作业', colorIndex: 1, badge: '3' },
+    { icon: IconConstants.CHECK_CIRCLE, name: '考勤', colorIndex: 2, badge: '1' },
+    { icon: IconConstants.CLIPBOARD, name: '测验', colorIndex: 3, badge: '2' },
+    { icon: IconConstants.CHAT, name: '讨论区', colorIndex: 4, badge: '' },
+    { icon: IconConstants.QUESTION, name: '答疑', colorIndex: 5, badge: '' },
+    { icon: IconConstants.CHART, name: '统计', colorIndex: 6, badge: '' },
+    { icon: IconConstants.FOLDER, name: '资料', colorIndex: 7, badge: '' }
   ];
 
   // 我的课程 mock 数据
@@ -172,9 +173,11 @@ export struct StudyPage {
       // 图标容器（带 badge）
       Stack({ alignContent: Alignment.TopEnd }) {
         Stack() {
-          Text(entry.icon)
-            .fontSize(24)
-            .fontColor(Color.White)
+          Image(entry.icon)
+            .width(24)
+            .height(24)
+            .objectFit(ImageFit.Contain)
+            .fillColor(Color.White)
         }
         .width(48)
         .height(48)
@@ -249,9 +252,11 @@ export struct StudyPage {
     Row() {
       // 左侧课程图标
       Stack() {
-        Text('📖')
-          .fontSize(22)
-          .fontColor(Color.White)
+        Image(IconConstants.BOOK)
+          .width(22)
+          .height(22)
+          .objectFit(ImageFit.Contain)
+          .fillColor(Color.White)
       }
       .width(48)
       .height(48)
@@ -278,19 +283,40 @@ export struct StudyPage {
 
         // 教师 + 教室
         Row() {
-          Text('👨‍🏫 ' + course.teacher)
-            .fontSize(12)
-            .fontColor(this.getTextSecondary());
+          Row({ space: 4 }) {
+            Image(IconConstants.TEACHER)
+              .width(12)
+              .height(12)
+              .objectFit(ImageFit.Contain)
+              .fillColor(this.getTextSecondary());
+
+            Text(course.teacher)
+              .fontSize(12)
+              .fontColor(this.getTextSecondary());
+          }
+          .alignItems(VerticalAlign.Center);
+
           Text('·')
             .fontSize(12)
             .fontColor(this.getTextTertiary())
             .margin({ left: 6, right: 6 });
-          Text('📍 ' + course.classroom)
-            .fontSize(12)
-            .fontColor(this.getTextSecondary())
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1);
+
+          Row({ space: 4 }) {
+            Image(IconConstants.LOCATION)
+              .width(12)
+              .height(12)
+              .objectFit(ImageFit.Contain)
+              .fillColor(this.getTextSecondary());
+
+            Text(course.classroom)
+              .fontSize(12)
+              .fontColor(this.getTextSecondary())
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .layoutWeight(1);
+          }
+          .layoutWeight(1)
+          .alignItems(VerticalAlign.Center);
         }
         .width('100%');
 
@@ -350,10 +376,19 @@ export struct StudyPage {
           .fontWeight(FontWeight.Bold)
           .fontColor(this.getTextPrimary())
           .layoutWeight(1);
-        Text('全部 ›')
-          .fontSize(13)
-          .fontColor(ColorConstants.PRIMARY)
-          .onClick(() => this.onEntryClick('我的课程'));
+        Row({ space: 2 }) {
+          Text('全部')
+            .fontSize(13)
+            .fontColor(ColorConstants.PRIMARY);
+
+          Image(IconConstants.CHEVRON_RIGHT)
+            .width(9)
+            .height(9)
+            .objectFit(ImageFit.Contain)
+            .fillColor(ColorConstants.PRIMARY);
+        }
+        .alignItems(VerticalAlign.Center)
+        .onClick(() => this.onEntryClick('我的课程'));
       }
       .width('100%');
 
@@ -396,17 +431,28 @@ export struct StudyPage {
           .layoutWeight(1)
           .width('100%');
 
-        Text('⏰ 截止: ' + todo.deadline)
-          .fontSize(12)
-          .fontColor(this.getPriorityColor(todo.priority));
+        Row({ space: 4 }) {
+          Image(IconConstants.ALARM)
+            .width(12)
+            .height(12)
+            .objectFit(ImageFit.Contain)
+            .fillColor(this.getPriorityColor(todo.priority));
+
+          Text('截止: ' + todo.deadline)
+            .fontSize(12)
+            .fontColor(this.getPriorityColor(todo.priority));
+        }
+        .alignItems(VerticalAlign.Center);
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start);
 
       // 右侧箭头
-      Text('›')
-        .fontSize(24)
-        .fontColor(this.getTextTertiary());
+      Image(IconConstants.CHEVRON_RIGHT)
+        .width(17)
+        .height(17)
+        .objectFit(ImageFit.Contain)
+        .fillColor(this.getTextTertiary());
     }
     .width('100%')
     .padding(14)

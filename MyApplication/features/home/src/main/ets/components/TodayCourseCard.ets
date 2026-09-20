@@ -1,5 +1,6 @@
 import { Course } from '@campus/common';
 import { ColorConstants } from '@campus/common';
+import { IconConstants } from '@campus/common';
 import { DateUtil } from '@campus/common';
 
 // 时间轴课程项组件
@@ -355,8 +356,10 @@ export struct TodayCourseCard {
             .height(56)
             .fill(ColorConstants.BG_TERTIARY)
 
-          Text('☕')
-            .fontSize(28)
+          Image(IconConstants.FOOD)
+            .width(28)
+            .height(28)
+            .objectFit(ImageFit.Contain)
         }
       }
       .width('100%')

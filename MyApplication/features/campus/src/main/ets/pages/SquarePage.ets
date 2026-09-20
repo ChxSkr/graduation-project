@@ -1,4 +1,5 @@
 import router from '@ohos.router';
+import { IconConstants } from '@campus/common';
 import { ColorConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { BackButton } from '@campus/common';
@@ -8,7 +9,7 @@ import { BackButton } from '@campus/common';
  */
 interface Post {
   id: string;
-  avatar: string;
+  avatar: ResourceStr;
   nickname: string;
   time: string;
   topic: string;
@@ -34,32 +35,32 @@ export struct SquarePage {
   // 动态 mock 数据
   private readonly allPosts: Post[] = [
     {
-      id: 'p001', avatar: '🎓', nickname: '努力的小明', time: '10分钟前',
+      id: 'p001', avatar: IconConstants.GRADUATION, nickname: '努力的小明', time: '10分钟前',
       topic: '学习交流', content: '今天在图书馆复习期末考试，发现高数还是有点难，有没有同学一起组队复习的？可以互相讨论题目。',
       likeCount: 24, commentCount: 8, liked: false
     },
     {
-      id: 'p002', avatar: '🍜', nickname: '美食猎人', time: '30分钟前',
+      id: 'p002', avatar: IconConstants.FOOD, nickname: '美食猎人', time: '30分钟前',
       topic: '美食分享', content: '二食堂新出的麻辣香锅真的太香了！分量足、味道正，强烈推荐给大家。坐标：二食堂二楼。',
       likeCount: 56, commentCount: 23, liked: false
     },
     {
-      id: 'p003', avatar: '🏃', nickname: '运动达人', time: '1小时前',
+      id: 'p003', avatar: IconConstants.RUN, nickname: '运动达人', time: '1小时前',
       topic: '运动健身', content: '今晚操场约跑，7点准时开始，欢迎喜欢跑步的同学一起来，跑完去食堂补充能量！',
       likeCount: 18, commentCount: 5, liked: false
     },
     {
-      id: 'p004', avatar: '💼', nickname: '准职场人', time: '2小时前',
+      id: 'p004', avatar: IconConstants.WORK, nickname: '准职场人', time: '2小时前',
       topic: '求职就业', content: '收到春招的面试通知了，紧张又期待！有没有经历过同岗位面试的同学，可以分享下经验吗？',
       likeCount: 42, commentCount: 17, liked: false
     },
     {
-      id: 'p005', avatar: '🌸', nickname: '校园观察员', time: '3小时前',
+      id: 'p005', avatar: IconConstants.FLOWER, nickname: '校园观察员', time: '3小时前',
       topic: '校园生活', content: '校园里的樱花开了，路过樱花大道真的太美了，建议大家下课去看看，春天的校园最浪漫。',
       likeCount: 89, commentCount: 31, liked: false
     },
     {
-      id: 'p006', avatar: '📚', nickname: '考研战士', time: '5小时前',
+      id: 'p006', avatar: IconConstants.LIBRARY, nickname: '考研战士', time: '5小时前',
       topic: '学习交流', content: '考研倒计时100天，每天坚持去自习室，感觉自己进步了不少，加油！各位考研的同学一起努力！',
       likeCount: 67, commentCount: 12, liked: false
     }
@@ -154,11 +155,11 @@ export struct SquarePage {
         .layoutWeight(1)
         .textAlign(TextAlign.Center);
 
-      Text('✏️')
-        .fontSize(20)
+      Image(IconConstants.STUDY)
         .width(40)
         .height(40)
-        .textAlign(TextAlign.Center)
+        .objectFit(ImageFit.Contain)
+        .padding(10)
         .onClick(() => this.onPublishClick());
     }
     .width('100%')
@@ -197,11 +198,11 @@ export struct SquarePage {
       // 用户信息行
       Row() {
         // 头像
-        Text(post.avatar)
-          .fontSize(28)
+        Image(post.avatar)
           .width(44)
           .height(44)
-          .textAlign(TextAlign.Center)
+          .objectFit(ImageFit.Contain)
+          .padding(8)
           .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_SECONDARY : ColorConstants.BG_SECONDARY)
           .borderRadius(22);
 
@@ -243,8 +244,11 @@ export struct SquarePage {
       Row() {
         // 点赞
         Row() {
-          Text(post.liked ? '❤️' : '🤍')
-            .fontSize(16);
+          Image(post.liked ? IconConstants.HEART_FILL : IconConstants.HEART)
+            .width(16)
+            .height(16)
+            .objectFit(ImageFit.Contain)
+            .fillColor(post.liked ? ColorConstants.IOS_RED : this.getTextSecondary());
           Text(post.likeCount.toString())
             .fontSize(13)
             .fontColor(post.liked ? ColorConstants.IOS_RED : this.getTextSecondary())
@@ -255,8 +259,11 @@ export struct SquarePage {
 
         // 评论
         Row() {
-          Text('💬')
-            .fontSize(16);
+          Image(IconConstants.CHAT)
+            .width(16)
+            .height(16)
+            .objectFit(ImageFit.Contain)
+            .fillColor(this.getTextSecondary());
           Text(post.commentCount.toString())
             .fontSize(13)
             .fontColor(this.getTextSecondary())
@@ -267,8 +274,11 @@ export struct SquarePage {
 
         // 分享
         Row() {
-          Text('↗️')
-            .fontSize(16);
+          Image(IconConstants.SHARE)
+            .width(16)
+            .height(16)
+            .objectFit(ImageFit.Contain)
+            .fillColor(this.getTextSecondary());
           Text('分享')
             .fontSize(13)
             .fontColor(this.getTextSecondary())
@@ -279,10 +289,11 @@ export struct SquarePage {
 
         Blank();
 
-        Text('›')
-          .fontSize(18)
-          .fontColor(this.getTextTertiary())
-          .fontWeight(FontWeight.Lighter);
+        Image(IconConstants.CHEVRON_RIGHT)
+          .width(13)
+          .height(13)
+          .objectFit(ImageFit.Contain)
+          .fillColor(this.getTextTertiary());
       }
       .width('100%')
       .margin({ top: 12 });
@@ -298,8 +309,10 @@ export struct SquarePage {
   @Builder
   EmptyState() {
     Column({ space: 12 }) {
-      Text('📰')
-        .fontSize(48);
+      Image(IconConstants.NEWS)
+        .width(48)
+        .height(48)
+        .objectFit(ImageFit.Contain);
 
       Text('该话题下暂无动态')
         .fontSize(14)

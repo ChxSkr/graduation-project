@@ -1,5 +1,6 @@
 import { NewsItem } from '@campus/common';
 import { ColorConstants } from '@campus/common';
+import { IconConstants } from '@campus/common';
 
 @Component
 export struct NewsListItem {
@@ -22,8 +23,10 @@ export struct NewsListItem {
     Row() {
       // 左侧缩略图（圆角8px）
       Column() {
-        Text('📰')
-          .fontSize(24)
+        Image(IconConstants.NEWS)
+          .width(24)
+          .height(24)
+          .objectFit(ImageFit.Contain)
       }
       .width(76)
       .height(76)
@@ -63,9 +66,11 @@ export struct NewsListItem {
       .layoutWeight(1)
 
       // 右侧箭头指示器（iOS风格chevron）
-      Text('›')
-        .fontSize(28)
-        .fontColor(ColorConstants.TEXT_TERTIARY)
+      Image(IconConstants.CHEVRON_RIGHT)
+        .width(20)
+        .height(20)
+        .objectFit(ImageFit.Contain)
+        .fillColor(ColorConstants.TEXT_TERTIARY)
         .margin({ left: 8 })
     }
     .width('100%')

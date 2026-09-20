@@ -1,3 +1,4 @@
+import { IconConstants } from '@campus/common';
 import { ColorConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { BackButton } from '@campus/common';
@@ -8,7 +9,7 @@ import { BackButton } from '@campus/common';
 interface Club {
   id: string;
   name: string;
-  icon: string;
+  icon: ResourceStr;
   category: string;
   intro: string;
   memberCount: number;
@@ -29,35 +30,35 @@ export struct ClubPage {
   // 社团 mock 数据
   private readonly allClubs: Club[] = [
     {
-      id: 'c001', name: '计算机协会', icon: '💻', category: '学术科技',
+      id: 'c001', name: '计算机协会', icon: IconConstants.LAPTOP, category: '学术科技',
       intro: '专注于计算机技术研究与交流，定期举办技术分享会与编程比赛。', memberCount: 156
     },
     {
-      id: 'c002', name: '机器人创新实验室', icon: '🤖', category: '学术科技',
+      id: 'c002', name: '机器人创新实验室', icon: IconConstants.ROBOT, category: '学术科技',
       intro: '致力于机器人研发与人工智能应用，参加国内外机器人大赛。', memberCount: 88
     },
     {
-      id: 'c003', name: '吉他社', icon: '🎸', category: '文化艺术',
+      id: 'c003', name: '吉他社', icon: IconConstants.MUSIC, category: '文化艺术',
       intro: '聚集音乐爱好者，开展吉他教学、乐队组建与校园演出活动。', memberCount: 124
     },
     {
-      id: 'c004', name: '汉服社', icon: '👘', category: '文化艺术',
+      id: 'c004', name: '汉服社', icon: IconConstants.CULTURE, category: '文化艺术',
       intro: '传承与弘扬汉服文化，定期举办汉服展示、传统礼仪体验活动。', memberCount: 96
     },
     {
-      id: 'c005', name: '篮球协会', icon: '🏀', category: '体育健身',
+      id: 'c005', name: '篮球协会', icon: IconConstants.SPORT, category: '体育健身',
       intro: '组织校内外篮球赛事与训练，提升篮球技艺，培养团队精神。', memberCount: 203
     },
     {
-      id: 'c006', name: '瑜伽社', icon: '🧘', category: '体育健身',
+      id: 'c006', name: '瑜伽社', icon: IconConstants.YOGA, category: '体育健身',
       intro: '推广健康生活方式，开展瑜伽教学与冥想放松活动。', memberCount: 75
     },
     {
-      id: 'c007', name: '青年志愿者协会', icon: '🤝', category: '公益服务',
+      id: 'c007', name: '青年志愿者协会', icon: IconConstants.CLUB, category: '公益服务',
       intro: '组织各类志愿服务活动，服务校园与社会，传递爱心。', memberCount: 312
     },
     {
-      id: 'c008', name: '创新创业俱乐部', icon: '🚀', category: '创新创业',
+      id: 'c008', name: '创新创业俱乐部', icon: IconConstants.ROCKET, category: '创新创业',
       intro: '搭建创业交流平台，开展创业培训、项目路演与资源对接。', memberCount: 134
     }
   ];
@@ -153,8 +154,10 @@ export struct ClubPage {
     Row() {
       // 左侧图标
       Column() {
-        Text(club.icon)
-          .fontSize(32);
+        Image(club.icon)
+          .width(32)
+          .height(32)
+          .objectFit(ImageFit.Contain);
       }
       .width(64)
       .height(64)
@@ -193,11 +196,18 @@ export struct ClubPage {
           .margin({ top: 6 });
 
         // 成员数
-        Row() {
-          Text('👥 ' + club.memberCount + ' 人')
+        Row({ space: 4 }) {
+          Image(IconConstants.CLUB)
+            .width(12)
+            .height(12)
+            .objectFit(ImageFit.Contain)
+            .fillColor(this.getTextTertiary());
+
+          Text(club.memberCount + ' 人')
             .fontSize(12)
             .fontColor(this.getTextTertiary());
         }
+        .alignItems(VerticalAlign.Center)
         .width('100%')
         .margin({ top: 6 });
       }
@@ -216,8 +226,10 @@ export struct ClubPage {
   @Builder
   EmptyState() {
     Column({ space: 12 }) {
-      Text('🔍')
-        .fontSize(48);
+      Image(IconConstants.SEARCH)
+        .width(48)
+        .height(48)
+        .objectFit(ImageFit.Contain);
 
       Text('该分类下暂无社团')
         .fontSize(14)

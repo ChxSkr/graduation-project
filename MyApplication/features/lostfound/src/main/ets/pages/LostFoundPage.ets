@@ -1,5 +1,6 @@
 import router from '@ohos.router';
 import { ColorConstants } from '@campus/common';
+import { IconConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { BackButton } from '@campus/common';
 import { LostFoundViewModel, Category } from '../viewmodel/LostFoundViewModel';
@@ -111,11 +112,11 @@ export struct LostFoundPage {
         .layoutWeight(1)
         .textAlign(TextAlign.Center);
 
-      Text('🔍')
-        .fontSize(20)
+      Image(IconConstants.SEARCH)
         .width(40)
         .height(40)
-        .textAlign(TextAlign.Center)
+        .padding(10)
+        .objectFit(ImageFit.Contain)
         .onClick(() => {
           this.onSearchConfirm();
         });
@@ -193,8 +194,10 @@ export struct LostFoundPage {
   @Builder
   SearchBox() {
     Row() {
-      Text('🔍')
-        .fontSize(14)
+      Image(IconConstants.SEARCH)
+        .width(14)
+        .height(14)
+        .objectFit(ImageFit.Contain)
         .margin({ right: 8 });
 
       TextInput({ placeholder: '搜索标题、描述、地点', text: this.searchInput })
@@ -248,12 +251,22 @@ export struct LostFoundPage {
 
       // 底部：地点 + 时间
       Row() {
-        Text('📍 ' + item.location)
-          .fontSize(12)
-          .fontColor(this.getTextTertiary())
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .layoutWeight(1);
+        Row({ space: 4 }) {
+          Image(IconConstants.LOCATION)
+            .width(12)
+            .height(12)
+            .objectFit(ImageFit.Contain)
+            .fillColor(this.getTextTertiary());
+
+          Text(item.location)
+            .fontSize(12)
+            .fontColor(this.getTextTertiary())
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .layoutWeight(1);
+        }
+        .layoutWeight(1)
+        .alignItems(VerticalAlign.Center);
 
         Text(item.publishTime)
           .fontSize(12)
@@ -273,8 +286,10 @@ export struct LostFoundPage {
   @Builder
   EmptyState() {
     Column({ space: 12 }) {
-      Text('📭')
-        .fontSize(48);
+      Image(IconConstants.EMPTY)
+        .width(48)
+        .height(48)
+        .objectFit(ImageFit.Contain);
 
       Text('暂无相关记录')
         .fontSize(14)

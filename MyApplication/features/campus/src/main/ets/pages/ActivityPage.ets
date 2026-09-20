@@ -1,3 +1,4 @@
+import { IconConstants } from '@campus/common';
 import { ColorConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 
@@ -202,8 +203,10 @@ export struct ActivityPage {
 
         // 时间
         Row() {
-          Text('🕐')
-            .fontSize(13)
+          Image(IconConstants.CLOCK)
+            .width(13)
+            .height(13)
+            .objectFit(ImageFit.Contain)
             .margin({ right: 6 });
           Text(activity.time)
             .fontSize(12)
@@ -214,8 +217,10 @@ export struct ActivityPage {
 
         // 地点
         Row() {
-          Text('📍')
-            .fontSize(13)
+          Image(IconConstants.LOCATION)
+            .width(13)
+            .height(13)
+            .objectFit(ImageFit.Contain)
             .margin({ right: 6 });
           Text(activity.location)
             .fontSize(12)
@@ -229,8 +234,10 @@ export struct ActivityPage {
 
         // 主办方
         Row() {
-          Text('👤')
-            .fontSize(13)
+          Image(IconConstants.PERSON)
+            .width(13)
+            .height(13)
+            .objectFit(ImageFit.Contain)
             .margin({ right: 6 });
           Text('主办方：' + activity.organizer)
             .fontSize(12)
@@ -253,8 +260,10 @@ export struct ActivityPage {
   @Builder
   EmptyState() {
     Column({ space: 12 }) {
-      Text('📅')
-        .fontSize(48);
+      Image(IconConstants.CALENDAR)
+        .width(48)
+        .height(48)
+        .objectFit(ImageFit.Contain);
 
       Text('该分类下暂无活动')
         .fontSize(14)
@@ -287,7 +296,7 @@ export struct ActivityPage {
           }
         }
         .width('100%')
-        .padding({ left: 16, right: 16, top: 12, bottom: 16 });
+        .padding({ left: 16, right: 16, top: 12, bottom: 108 });
       }
       .scrollable(ScrollDirection.Vertical)
       .scrollBar(BarState.Off)

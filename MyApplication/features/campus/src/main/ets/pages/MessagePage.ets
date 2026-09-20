@@ -1,4 +1,5 @@
 import router from '@ohos.router';
+import { IconConstants } from '@campus/common';
 import { ColorConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { BackButton } from '@campus/common';
@@ -7,7 +8,7 @@ import { BackButton } from '@campus/common';
 interface MessageItem {
   id: string;
   category: string; // 'system' | 'comment' | 'message'
-  icon: string;
+  icon: ResourceStr;
   title: string;
   content: string;
   time: string;
@@ -60,7 +61,7 @@ export struct MessagePage {
       {
         id: '1',
         category: 'system',
-        icon: '💳',
+        icon: IconConstants.CARD,
         title: '校园卡充值成功',
         content: '您于今日10:23充值校园卡100元，当前余额245.50元',
         time: '10:30',
@@ -69,7 +70,7 @@ export struct MessagePage {
       {
         id: '2',
         category: 'system',
-        icon: '📚',
+        icon: IconConstants.LIBRARY,
         title: '图书馆座位预约提醒',
         content: '您预约的三楼A区12号座位将在30分钟后到期，如需续座请及时操作',
         time: '09:15',
@@ -78,7 +79,7 @@ export struct MessagePage {
       {
         id: '3',
         category: 'comment',
-        icon: '💬',
+        icon: IconConstants.CHAT,
         title: '失物招领新评论',
         content: '同学你好，我好像在教学楼二楼捡到了你描述的钥匙，请联系我',
         time: '昨天',
@@ -87,7 +88,7 @@ export struct MessagePage {
       {
         id: '4',
         category: 'comment',
-        icon: '👍',
+        icon: IconConstants.LIKE,
         title: '动态收到回复',
         content: '李同学回复了你的校园广场动态：这个活动很有意思，怎么报名？',
         time: '昨天',
@@ -96,7 +97,7 @@ export struct MessagePage {
       {
         id: '5',
         category: 'message',
-        icon: '✉️',
+        icon: IconConstants.EMAIL,
         title: '王老师',
         content: '同学，本周五的论文初稿请按时提交到我的邮箱，注意格式要求',
         time: '周三',
@@ -105,7 +106,7 @@ export struct MessagePage {
       {
         id: '6',
         category: 'message',
-        icon: '📝',
+        icon: IconConstants.EXAM,
         title: '学习委员',
         content: '下周一数据结构课程调到下午第三节，请注意安排时间',
         time: '周二',
@@ -114,7 +115,7 @@ export struct MessagePage {
       {
         id: '7',
         category: 'system',
-        icon: '🔒',
+        icon: IconConstants.LOCK,
         title: '密码修改成功',
         content: '您的账号密码于2026-07-20 14:00修改成功，如非本人操作请联系管理员',
         time: '07-20',
@@ -181,11 +182,11 @@ export struct MessagePage {
     Column() {
       Row() {
         // 左侧图标
-        Text(item.icon)
-          .fontSize(26)
+        Image(item.icon)
           .width(48)
           .height(48)
-          .textAlign(TextAlign.Center)
+          .objectFit(ImageFit.Contain)
+          .padding(11)
           .borderRadius(12)
           .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_SECONDARY : ColorConstants.BG_SECONDARY)
 
@@ -301,8 +302,10 @@ export struct MessagePage {
           } else {
             // 空状态
             Column() {
-              Text('📭')
-                .fontSize(48)
+              Image(IconConstants.EMPTY)
+                .width(48)
+                .height(48)
+                .objectFit(ImageFit.Contain)
               Text('暂无消息')
                 .fontSize(15)
                 .fontColor(this.getTextTertiary())

@@ -1,4 +1,5 @@
 import { ColorConstants } from '@campus/common';
+import { IconConstants } from '@campus/common';
 import { SegmentedTabBar, SegTabItem } from '@campus/common';
 import { ApiConfig } from '@campus/common';
 import { PreferencesUtil } from '@campus/common';
@@ -22,11 +23,11 @@ struct Index {
   @State currentIndex: number = 0;
 
   private tabs: SegTabItem[] = [
-    { title: '首页', icon: '🏠' },
-    { title: '资讯', icon: '📰' },
-    { title: '课表', icon: '📅' },
-    { title: '活动', icon: '🎉' },
-    { title: '我的', icon: '👤' }
+    { title: '首页', icon: IconConstants.HOME },
+    { title: '资讯', icon: IconConstants.NEWS },
+    { title: '课表', icon: IconConstants.CALENDAR },
+    { title: '活动', icon: IconConstants.ACTIVITY },
+    { title: '我的', icon: IconConstants.PERSON }
   ];
 
   aboutToAppear(): void {
@@ -86,7 +87,9 @@ struct Index {
   // MARK: - 当前 Tab 内容
   @Builder
   ContentArea() {
-    Column() {
+    // 使用 Stack 叠加：内容铺满全屏并可延伸至悬浮导航栏之下，
+    // 导航栏作为浮层叠加在内容之上（毛玻璃透出下方内容）
+    Stack({ alignContent: Alignment.Bottom }) {
       // 内容区域
       Stack() {
         if (this.currentIndex === 0) {
@@ -101,10 +104,10 @@ struct Index {
           this.ProfileTab();
         }
       }
-      .layoutWeight(1)
       .width('100%')
+      .height('100%')
 
-      // 底部分段导航栏
+      // 悬浮玻璃导航栏
       SegmentedTabBar({
         tabs: this.tabs,
         currentIndex: $currentIndex,

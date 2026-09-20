@@ -2,12 +2,13 @@ import router from '@ohos.router';
 import { ColorConstants, GradientColor } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { BackButton } from '@campus/common';
+import { IconConstants } from '@campus/common';
 
 /**
  * 功能入口项数据结构
  */
 interface LibraryEntry {
-  icon: string;
+  icon: ResourceStr;
   name: string;
   colorIndex: number;
 }
@@ -16,7 +17,7 @@ interface LibraryEntry {
  * 新书推荐数据结构
  */
 interface NewBook {
-  emoji: string;
+  icon: ResourceStr;
   title: string;
   author: string;
 }
@@ -41,23 +42,23 @@ export struct LibraryPage {
 
   // 功能入口数据（2行4列）
   private readonly entries: LibraryEntry[] = [
-    { icon: '🔍', name: '馆藏检索', colorIndex: 0 },
-    { icon: '📚', name: '借阅记录', colorIndex: 1 },
-    { icon: '💺', name: '座位预约', colorIndex: 2 },
-    { icon: '🗺', name: '楼层导览', colorIndex: 3 },
-    { icon: '📄', name: '文献传递', colorIndex: 4 },
-    { icon: '🆕', name: '新书推荐', colorIndex: 5 },
-    { icon: '⏰', name: '到期提醒', colorIndex: 6 },
-    { icon: '📊', name: '阅读统计', colorIndex: 7 }
+    { icon: IconConstants.SEARCH, name: '馆藏检索', colorIndex: 0 },
+    { icon: IconConstants.LIBRARY, name: '借阅记录', colorIndex: 1 },
+    { icon: IconConstants.SEAT, name: '座位预约', colorIndex: 2 },
+    { icon: IconConstants.MAP, name: '楼层导览', colorIndex: 3 },
+    { icon: IconConstants.DOCUMENT, name: '文献传递', colorIndex: 4 },
+    { icon: IconConstants.NEW, name: '新书推荐', colorIndex: 5 },
+    { icon: IconConstants.ALARM, name: '到期提醒', colorIndex: 6 },
+    { icon: IconConstants.CHART, name: '阅读统计', colorIndex: 7 }
   ];
 
   // 新书推荐 mock 数据
   private readonly newBooks: NewBook[] = [
-    { emoji: '📕', title: '三体', author: '刘慈欣' },
-    { emoji: '📗', title: '人类简史', author: '尤瓦尔·赫拉利' },
-    { emoji: '📘', title: '深度学习', author: 'Ian Goodfellow' },
-    { emoji: '📙', title: '沉默的大多数', author: '王小波' },
-    { emoji: '📕', title: '百年孤独', author: '加西亚·马尔克斯' }
+    { icon: IconConstants.BOOK, title: '三体', author: '刘慈欣' },
+    { icon: IconConstants.BOOK, title: '人类简史', author: '尤瓦尔·赫拉利' },
+    { icon: IconConstants.BOOK, title: '深度学习', author: 'Ian Goodfellow' },
+    { icon: IconConstants.BOOK, title: '沉默的大多数', author: '王小波' },
+    { icon: IconConstants.BOOK, title: '百年孤独', author: '加西亚·马尔克斯' }
   ];
 
   // 借阅到期提醒 mock 数据
@@ -149,8 +150,10 @@ export struct LibraryPage {
   @Builder
   SearchBar() {
     Row() {
-      Text('🔍')
-        .fontSize(14)
+      Image(IconConstants.SEARCH)
+        .width(14)
+        .height(14)
+        .objectFit(ImageFit.Contain)
         .margin({ right: 8 });
 
       TextInput({ placeholder: '搜索书名、作者、ISBN', text: this.searchInput })
@@ -235,9 +238,11 @@ export struct LibraryPage {
     Column() {
       // 图标容器
       Stack() {
-        Text(entry.icon)
-          .fontSize(24)
-          .fontColor(Color.White)
+        Image(entry.icon)
+          .width(24)
+          .height(24)
+          .objectFit(ImageFit.Contain)
+          .fillColor(Color.White)
       }
       .width(48)
       .height(48)
@@ -296,8 +301,10 @@ export struct LibraryPage {
     Column({ space: 8 }) {
       // 书籍封面占位
       Stack() {
-        Text(book.emoji)
-          .fontSize(40);
+        Image(book.icon)
+          .width(40)
+          .height(40)
+          .objectFit(ImageFit.Contain);
       }
       .width(90)
       .height(120)
@@ -339,10 +346,19 @@ export struct LibraryPage {
           .fontWeight(FontWeight.Bold)
           .fontColor(this.getTextPrimary())
           .layoutWeight(1);
-        Text('更多 ›')
-          .fontSize(13)
-          .fontColor(ColorConstants.PRIMARY)
-          .onClick(() => this.onEntryClick('新书推荐'));
+        Row({ space: 2 }) {
+          Text('更多')
+            .fontSize(13)
+            .fontColor(ColorConstants.PRIMARY);
+
+          Image(IconConstants.CHEVRON_RIGHT)
+            .width(9)
+            .height(9)
+            .objectFit(ImageFit.Contain)
+            .fillColor(ColorConstants.PRIMARY);
+        }
+        .alignItems(VerticalAlign.Center)
+        .onClick(() => this.onEntryClick('新书推荐'));
       }
       .width('100%');
 
@@ -370,8 +386,10 @@ export struct LibraryPage {
   DueReminderItem(reminder: DueReminder) {
     Row() {
       // 书籍图标
-      Text('📚')
-        .fontSize(20)
+      Image(IconConstants.LIBRARY)
+        .width(20)
+        .height(20)
+        .objectFit(ImageFit.Contain)
         .margin({ right: 12 });
 
       // 书名 + 到期日期
@@ -418,10 +436,19 @@ export struct LibraryPage {
           .fontWeight(FontWeight.Bold)
           .fontColor(this.getTextPrimary())
           .layoutWeight(1);
-        Text('查看全部 ›')
-          .fontSize(13)
-          .fontColor(ColorConstants.PRIMARY)
-          .onClick(() => this.onEntryClick('到期提醒'));
+        Row({ space: 2 }) {
+          Text('查看全部')
+            .fontSize(13)
+            .fontColor(ColorConstants.PRIMARY);
+
+          Image(IconConstants.CHEVRON_RIGHT)
+            .width(9)
+            .height(9)
+            .objectFit(ImageFit.Contain)
+            .fillColor(ColorConstants.PRIMARY);
+        }
+        .alignItems(VerticalAlign.Center)
+        .onClick(() => this.onEntryClick('到期提醒'));
       }
       .width('100%');
 

@@ -10,6 +10,7 @@ export { GlassTabBar, TabItem } from './components/GlassTabBar';
 export { SegTabItem, SegmentedTabBar } from './components/SegmentedTabBar';
 export { AppConstants, PrefKeys } from './constants/AppConstants';
 export { BadgeConfig, BuildingOutline, ColorConstants, GradientColor } from './constants/ColorConstants';
+export { IconConstants } from './constants/IconConstants';
 export { RouteName } from './constants/RouteConstants';
 export { PreferencesUtil } from './database/PreferencesUtil';
 export { CardInfo, ConsumptionRecord } from './models/CampusCard';

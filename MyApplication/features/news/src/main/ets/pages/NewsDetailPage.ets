@@ -5,6 +5,7 @@ import { BackButton } from '@campus/common';
 import { NewsApi } from '@campus/common';
 import { Logger } from '@campus/common';
 import { NewsItem } from '@campus/common';
+import { IconConstants } from '@campus/common';
 
 /**
  * 资讯详情页
@@ -104,12 +105,16 @@ export struct NewsDetailPage {
         .layoutWeight(1)
         .textAlign(TextAlign.Center);
 
-      Text('↗')
-        .fontSize(20)
-        .width(40)
-        .height(40)
-        .textAlign(TextAlign.Center)
-        .onClick(() => this.onShareClick());
+      Row() {
+        Image(IconConstants.SHARE)
+          .width(20)
+          .height(20)
+          .objectFit(ImageFit.Contain);
+      }
+      .width(40)
+      .height(40)
+      .justifyContent(FlexAlign.Center)
+      .onClick(() => this.onShareClick());
     }
     .width('100%')
     .height(56)
@@ -131,9 +136,18 @@ export struct NewsDetailPage {
 
       // 作者信息
       Row() {
-        Text('✍ ' + item.author)
-          .fontSize(13)
-          .fontColor(this.getTextSecondary());
+        Row({ space: 4 }) {
+          Image(IconConstants.EDIT)
+            .width(13)
+            .height(13)
+            .objectFit(ImageFit.Contain)
+            .fillColor(this.getTextSecondary());
+
+          Text(item.author)
+            .fontSize(13)
+            .fontColor(this.getTextSecondary());
+        }
+        .alignItems(VerticalAlign.Center);
 
         Text('·')
           .fontSize(13)
@@ -145,9 +159,18 @@ export struct NewsDetailPage {
           .fontColor(this.getTextTertiary())
           .layoutWeight(1);
 
-        Text('👁 ' + item.views)
-          .fontSize(13)
-          .fontColor(this.getTextTertiary());
+        Row({ space: 4 }) {
+          Image(IconConstants.VIEW)
+            .width(13)
+            .height(13)
+            .objectFit(ImageFit.Contain)
+            .fillColor(this.getTextTertiary());
+
+          Text(item.views.toString())
+            .fontSize(13)
+            .fontColor(this.getTextTertiary());
+        }
+        .alignItems(VerticalAlign.Center);
       }
       .width('100%')
       .alignItems(VerticalAlign.Center);
@@ -193,8 +216,10 @@ export struct NewsDetailPage {
   @Builder
   ErrorState() {
     Column({ space: 12 }) {
-      Text('😟')
-        .fontSize(48);
+      Image(IconConstants.SAD)
+        .width(48)
+        .height(48)
+        .objectFit(ImageFit.Contain);
       Text('加载失败')
         .fontSize(14)
         .fontColor(this.getTextTertiary());
@@ -210,8 +235,11 @@ export struct NewsDetailPage {
     Row() {
       // 点赞
       Column({ space: 4 }) {
-        Text(this.isLiked ? '❤️' : '🤍')
-          .fontSize(20);
+        Image(this.isLiked ? IconConstants.HEART_FILL : IconConstants.HEART)
+          .width(20)
+          .height(20)
+          .objectFit(ImageFit.Contain)
+          .fillColor(this.isLiked ? ColorConstants.IOS_RED : this.getTextSecondary());
         Text(this.likeCount > 0 ? this.likeCount.toString() : '点赞')
           .fontSize(11)
           .fontColor(this.isLiked ? ColorConstants.IOS_RED : this.getTextSecondary());
@@ -228,8 +256,11 @@ export struct NewsDetailPage {
 
       // 评论
       Column({ space: 4 }) {
-        Text('💬')
-          .fontSize(20);
+        Image(IconConstants.CHAT)
+          .width(20)
+          .height(20)
+          .objectFit(ImageFit.Contain)
+          .fillColor(this.getTextSecondary());
         Text('评论')
           .fontSize(11)
           .fontColor(this.getTextSecondary());
@@ -246,8 +277,11 @@ export struct NewsDetailPage {
 
       // 收藏
       Column({ space: 4 }) {
-        Text(this.isFavorited ? '⭐' : '☆')
-          .fontSize(20);
+        Image(this.isFavorited ? IconConstants.STAR_FILL : IconConstants.STAR)
+          .width(20)
+          .height(20)
+          .objectFit(ImageFit.Contain)
+          .fillColor(this.isFavorited ? ColorConstants.IOS_ORANGE : this.getTextSecondary());
         Text('收藏')
           .fontSize(11)
           .fontColor(this.isFavorited ? ColorConstants.IOS_ORANGE : this.getTextSecondary());
@@ -264,8 +298,11 @@ export struct NewsDetailPage {
 
       // 分享
       Column({ space: 4 }) {
-        Text('↗')
-          .fontSize(20);
+        Image(IconConstants.SHARE)
+          .width(20)
+          .height(20)
+          .objectFit(ImageFit.Contain)
+          .fillColor(this.getTextSecondary());
         Text('分享')
           .fontSize(11)
           .fontColor(this.getTextSecondary());

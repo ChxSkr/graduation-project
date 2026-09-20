@@ -1,4 +1,5 @@
 import { ColorConstants } from '@campus/common';
+import { IconConstants } from '@campus/common';
 import { ItemType } from '@campus/common';
 import { picker } from '@kit.CoreFileKit';
 import { Logger } from '@campus/common';
@@ -43,9 +44,11 @@ export struct ImageUploadGrid {
 
       // 删除按钮
       Column() {
-        Text('✕')
-          .fontSize(12)
-          .fontColor('#FFFFFF')
+        Image(IconConstants.CLOSE)
+          .width(12)
+          .height(12)
+          .objectFit(ImageFit.Contain)
+          .fillColor('#FFFFFF')
       }
       .width(18)
       .height(18)
@@ -150,13 +153,20 @@ export struct FormInputRow {
 
       // 错误提示
       if (this.showError && this.errorMessage) {
-        Row() {
-          Text('⚠️ ' + this.errorMessage)
+        Row({ space: 4 }) {
+          Image(IconConstants.WARNING)
+            .width(12)
+            .height(12)
+            .objectFit(ImageFit.Contain)
+            .fillColor(ColorConstants.IOS_RED)
+
+          Text(this.errorMessage)
             .fontSize(12)
             .fontColor(ColorConstants.IOS_RED)
         }
         .width('100%')
         .padding({ left: 16, right: 16, bottom: 8 })
+        .alignItems(VerticalAlign.Center)
       }
     }
     .width('100%')
@@ -208,13 +218,20 @@ export struct FormTextAreaRow {
 
       // 错误提示
       if (this.showError && this.errorMessage) {
-        Row() {
-          Text('⚠️ ' + this.errorMessage)
+        Row({ space: 4 }) {
+          Image(IconConstants.WARNING)
+            .width(12)
+            .height(12)
+            .objectFit(ImageFit.Contain)
+            .fillColor(ColorConstants.IOS_RED)
+
+          Text(this.errorMessage)
             .fontSize(12)
             .fontColor(ColorConstants.IOS_RED)
         }
         .width('100%')
         .padding({ left: 16, right: 16, bottom: 8 })
+        .alignItems(VerticalAlign.Center)
       }
     }
     .width('100%')
@@ -254,10 +271,11 @@ export struct FormSelectRow {
           .layoutWeight(1)
           .textAlign(TextAlign.End)
 
-        Text('›')
-          .fontSize(18)
-          .fontColor(ColorConstants.TEXT_TERTIARY)
-          .fontWeight(FontWeight.Lighter)
+        Image(IconConstants.CHEVRON_RIGHT)
+          .width(13)
+          .height(13)
+          .objectFit(ImageFit.Contain)
+          .fillColor(ColorConstants.TEXT_TERTIARY)
           .margin({ left: 4 })
       }
       .width('100%')
@@ -278,9 +296,11 @@ export struct FormSelectRow {
                 .layoutWeight(1)
 
               if (this.selectedValue === opt) {
-                Text('✓')
-                  .fontSize(15)
-                  .fontColor(ColorConstants.IOS_BLUE)
+                Image(IconConstants.CHECK)
+                  .width(15)
+                  .height(15)
+                  .objectFit(ImageFit.Contain)
+                  .fillColor(ColorConstants.IOS_BLUE)
               }
             }
             .width('100%')

@@ -1,5 +1,6 @@
 import router from '@ohos.router';
 import { ColorConstants, GradientColor } from '@campus/common';
+import { IconConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { Logger } from '@campus/common';
 import { CardApi } from '@campus/common';
@@ -30,14 +31,14 @@ export struct HomePage {
 
   // 快捷入口配置（2行4列）
   private quickEntries: QuickEntryConfig[] = [
-    { name: '校园卡', icon: '💳', route: 'pages/card/CardPage' },
-    { name: '课表', icon: '📅', route: 'pages/schedule/SchedulePage' },
-    { name: '成绩', icon: '📊', route: 'pages/grade/GradePage' },
-    { name: '图书馆', icon: '📚', route: 'pages/library/LibraryPage' },
-    { name: '学习', icon: '✏️', route: 'pages/study/StudyPage' },
-    { name: '消息', icon: '💬', route: 'pages/message/MessagePage' },
-    { name: '社团', icon: '🎪', route: 'pages/club/ClubPage' },
-    { name: '更多', icon: '⋯', route: 'pages/home/MoreServicesPage' }
+    { name: '校园卡', icon: IconConstants.CARD, route: 'pages/card/CardPage' },
+    { name: '课表', icon: IconConstants.CALENDAR, route: 'pages/schedule/SchedulePage' },
+    { name: '成绩', icon: IconConstants.CHART, route: 'pages/grade/GradePage' },
+    { name: '图书馆', icon: IconConstants.LIBRARY, route: 'pages/library/LibraryPage' },
+    { name: '学习', icon: IconConstants.STUDY, route: 'pages/study/StudyPage' },
+    { name: '消息', icon: IconConstants.CHAT, route: 'pages/message/MessagePage' },
+    { name: '社团', icon: IconConstants.CLUB, route: 'pages/club/ClubPage' },
+    { name: '更多', icon: IconConstants.MORE, route: 'pages/home/MoreServicesPage' }
   ];
 
   // 课次时间映射（1-12 节）
@@ -216,11 +217,11 @@ export struct HomePage {
       .layoutWeight(1);
 
       // 头像
-      Text('👤')
-        .fontSize(28)
+      Image(IconConstants.PERSON)
         .width(48)
         .height(48)
-        .textAlign(TextAlign.Center)
+        .padding(10)
+        .objectFit(ImageFit.Contain)
         .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_SECONDARY : ColorConstants.BG_SECONDARY)
         .borderRadius(24);
     }
@@ -257,9 +258,11 @@ export struct HomePage {
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1);
 
-        Text('›')
-          .fontSize(28)
-          .fontColor('rgba(255, 255, 255, 0.85)');
+        Image(IconConstants.CHEVRON_RIGHT)
+          .width(20)
+          .height(20)
+          .objectFit(ImageFit.Contain)
+          .fillColor('rgba(255, 255, 255, 0.85)');
       }
       .width('100%')
       .onClick(() => this.onCardClick());
@@ -324,8 +327,10 @@ export struct HomePage {
       if (this.todayCourses.length === 0) {
         // 空状态
         Column({ space: 8 }) {
-          Text('🎉')
-            .fontSize(36)
+          Image(IconConstants.ACTIVITY)
+            .width(36)
+            .height(36)
+            .objectFit(ImageFit.Contain)
             .margin({ top: 12, bottom: 4 });
           Text(this.loadingCourses ? '加载中...' : '今日没有课程')
             .fontSize(14)
@@ -390,9 +395,11 @@ export struct HomePage {
   QuickEntryItemBuilder(entry: QuickEntryConfig, index: number) {
     Column({ space: 8 }) {
       Stack() {
-        Text(entry.icon)
-          .fontSize(24)
-          .fontColor('#FFFFFF');
+        Image(entry.icon)
+          .width(24)
+          .height(24)
+          .objectFit(ImageFit.Contain)
+          .fillColor(Color.White);
       }
       .width(48)
       .height(48)
@@ -473,10 +480,19 @@ export struct HomePage {
           .fontWeight(FontWeight.Medium)
           .fontColor(this.getTextPrimary())
           .layoutWeight(1);
-        Text('更多 ›')
-          .fontSize(12)
-          .fontColor(ColorConstants.PRIMARY)
-          .onClick(() => this.onNewsMoreClick());
+        Row({ space: 4 }) {
+          Text('更多')
+            .fontSize(12)
+            .fontColor(ColorConstants.PRIMARY)
+
+          Image(IconConstants.CHEVRON_RIGHT)
+            .width(12)
+            .height(12)
+            .objectFit(ImageFit.Contain)
+            .fillColor(ColorConstants.PRIMARY)
+        }
+        .alignItems(VerticalAlign.Center)
+        .onClick(() => this.onNewsMoreClick());
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 14, bottom: 8 });
@@ -503,9 +519,11 @@ export struct HomePage {
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .layoutWeight(1);
-            Text('›')
-              .fontSize(16)
-              .fontColor(this.getTextTertiary());
+            Image(IconConstants.CHEVRON_RIGHT)
+              .width(11)
+              .height(11)
+              .objectFit(ImageFit.Contain)
+              .fillColor(this.getTextTertiary());
           }
           .width('100%')
           .padding({ left: 16, right: 16, top: 10, bottom: 10 })
@@ -545,7 +563,7 @@ export struct HomePage {
           this.NewsPreviewSection();
         }
         .width('100%')
-        .padding({ left: 20, right: 20, top: 16, bottom: 80 });
+        .padding({ left: 20, right: 20, top: 16, bottom: 108 });
       }
       .width('100%')
       .alignItems(HorizontalAlign.Center);
@@ -563,6 +581,6 @@ export struct HomePage {
  */
 interface QuickEntryConfig {
   name: string;
-  icon: string;
+  icon: ResourceStr;
   route: string;
 }

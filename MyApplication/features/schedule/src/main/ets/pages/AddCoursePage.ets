@@ -6,6 +6,7 @@ import { CourseApi, CourseParams } from '@campus/common';
 import { Logger } from '@campus/common';
 import { Course } from '@campus/common';
 import { AppConstants } from '@campus/common';
+import { IconConstants } from '@campus/common';
 
 /**
  * 添加/编辑课程页
@@ -314,10 +315,11 @@ export struct AddCoursePage {
               .borderRadius(14)
               .backgroundColor(color)
             if (index === this.selectedColorIndex) {
-              Text('✓')
-                .fontSize(14)
-                .fontColor('#FFFFFF')
-                .fontWeight(FontWeight.Bold)
+              Image(IconConstants.CHECK)
+                .width(14)
+                .height(14)
+                .objectFit(ImageFit.Contain)
+                .fillColor('#FFFFFF')
             }
           }
           .width(28)

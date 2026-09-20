@@ -1,5 +1,6 @@
 import router from '@ohos.router';
 import { ColorConstants } from '@campus/common';
+import { IconConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { BackButton } from '@campus/common';
 import { UserApi } from '@campus/common';
@@ -162,13 +163,14 @@ export struct SettingsPage {
   }
 
   @Builder
-  MenuRow(icon: string, title: string, isLast: boolean, action: () => void) {
+  MenuRow(icon: ResourceStr, title: string, isLast: boolean, action: () => void) {
     Column() {
       Row() {
-        Text(icon)
-          .fontSize(20)
+        Image(icon)
           .width(28)
-          .textAlign(TextAlign.Center)
+          .height(28)
+          .padding(4)
+          .objectFit(ImageFit.Contain)
 
         Text(title)
           .fontSize(16)
@@ -176,9 +178,11 @@ export struct SettingsPage {
           .layoutWeight(1)
           .margin({ left: 12 })
 
-        Text('›')
-          .fontSize(20)
-          .fontColor(this.getTextTertiary())
+        Image(IconConstants.CHEVRON_RIGHT)
+          .width(14)
+          .height(14)
+          .objectFit(ImageFit.Contain)
+          .fillColor(this.getTextTertiary())
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 14, bottom: 14 })
@@ -193,13 +197,14 @@ export struct SettingsPage {
   }
 
   @Builder
-  ToggleRow(icon: string, title: string, isOn: boolean, isLast: boolean, onChange: (value: boolean) => void) {
+  ToggleRow(icon: ResourceStr, title: string, isOn: boolean, isLast: boolean, onChange: (value: boolean) => void) {
     Column() {
       Row() {
-        Text(icon)
-          .fontSize(20)
+        Image(icon)
           .width(28)
-          .textAlign(TextAlign.Center)
+          .height(28)
+          .padding(4)
+          .objectFit(ImageFit.Contain)
 
         Text(title)
           .fontSize(16)
@@ -225,13 +230,14 @@ export struct SettingsPage {
   }
 
   @Builder
-  ValueRow(icon: string, title: string, value: string, isLast: boolean, action: () => void) {
+  ValueRow(icon: ResourceStr, title: string, value: string, isLast: boolean, action: () => void) {
     Column() {
       Row() {
-        Text(icon)
-          .fontSize(20)
+        Image(icon)
           .width(28)
-          .textAlign(TextAlign.Center)
+          .height(28)
+          .padding(4)
+          .objectFit(ImageFit.Contain)
 
         Text(title)
           .fontSize(16)
@@ -245,9 +251,11 @@ export struct SettingsPage {
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-        Text('›')
-          .fontSize(20)
-          .fontColor(this.getTextTertiary())
+        Image(IconConstants.CHEVRON_RIGHT)
+          .width(14)
+          .height(14)
+          .objectFit(ImageFit.Contain)
+          .fillColor(this.getTextTertiary())
           .margin({ left: 6 })
       }
       .width('100%')
@@ -394,10 +402,10 @@ export struct SettingsPage {
             // 通用设置组
             this.GroupHeader('通用设置')
             Column() {
-              this.ToggleRow('🌙', '深色模式', this.isDarkMode, false, (value: boolean) => {
+              this.ToggleRow(IconConstants.MOON, '深色模式', this.isDarkMode, false, (value: boolean) => {
                 this.toggleDarkMode(value);
               })
-              this.ToggleRow('🔔', '通知开关', this.notificationEnabled, true, (value: boolean) => {
+              this.ToggleRow(IconConstants.BELL, '通知开关', this.notificationEnabled, true, (value: boolean) => {
                 this.toggleNotification(value);
               })
             }
@@ -410,10 +418,10 @@ export struct SettingsPage {
             // 账号安全组
             this.GroupHeader('账号安全')
             Column() {
-              this.MenuRow('🔒', '修改密码', false, () => {
+              this.MenuRow(IconConstants.LOCK, '修改密码', false, () => {
                 this.showChangePassword();
               })
-              this.ValueRow('📱', '手机绑定', this.currentPhone ? CommonUtil.maskPhone(this.currentPhone) : '未绑定', true, () => {
+              this.ValueRow(IconConstants.MOBILE, '手机绑定', this.currentPhone ? CommonUtil.maskPhone(this.currentPhone) : '未绑定', true, () => {
                 router.pushUrl({ url: 'pages/profile/AccountBindPage' });
               })
             }
@@ -426,7 +434,7 @@ export struct SettingsPage {
             // 数据管理组
             this.GroupHeader('数据管理')
             Column() {
-              this.MenuRow('🗑️', '清除缓存', true, () => {
+              this.MenuRow(IconConstants.DELETE, '清除缓存', true, () => {
                 this.clearCache();
               })
             }
@@ -439,13 +447,13 @@ export struct SettingsPage {
             // 帮助反馈组
             this.GroupHeader('帮助与反馈')
             Column() {
-              this.MenuRow('📖', '使用帮助', false, () => {
+              this.MenuRow(IconConstants.BOOK, '使用帮助', false, () => {
                 CommonUtil.showToast('查看使用帮助');
               })
-              this.MenuRow('💡', '意见反馈', false, () => {
+              this.MenuRow(IconConstants.IDEA, '意见反馈', false, () => {
                 CommonUtil.showToast('意见反馈功能开发中');
               })
-              this.MenuRow('ℹ️', '关于我们', true, () => {
+              this.MenuRow(IconConstants.INFO, '关于我们', true, () => {
                 CommonUtil.showToast('智慧校园 v1.0.0');
               })
             }

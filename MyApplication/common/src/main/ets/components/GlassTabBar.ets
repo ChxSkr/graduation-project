@@ -51,7 +51,7 @@ export struct GlassTabBar {
         Row()
           .width('100%')
           .height(0.5)
-          .backgroundColor('rgba(60, 60, 67, 0.29)')
+          .backgroundColor('rgba(60, 60, 67, 0.5)')
 
         // Tab内容
         Row() {
@@ -67,7 +67,7 @@ export struct GlassTabBar {
       .width('100%')
       // iOS透明玻璃效果
       .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
-      .backgroundColor('rgba(248, 248, 248, 0.92)')
+      .backgroundColor('rgba(248, 248, 248, 0.5)')
       .borderRadius({ topLeft: 0, topRight: 0 })
     }
     .width('100%')
@@ -78,9 +78,11 @@ export struct GlassTabBar {
   TabBarItem(tab: TabItem, index: number) {
     Column() {
       // iOS风格图标
-      Text(this.currentIndex === index ? tab.activeIcon : tab.icon)
-        .fontSize(25)
-        .fontColor(this.currentIndex === index ? this.IOS_BLUE : this.IOS_GRAY)
+      Image(this.currentIndex === index ? tab.activeIcon : tab.icon)
+        .width(25)
+        .height(25)
+        .objectFit(ImageFit.Contain)
+        .fillColor(this.currentIndex === index ? this.IOS_BLUE : this.IOS_GRAY)
         .animation({
           duration: 200,
           curve: Curve.EaseOut

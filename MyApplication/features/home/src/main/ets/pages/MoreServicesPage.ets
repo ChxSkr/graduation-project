@@ -1,5 +1,6 @@
 import router from '@ohos.router';
 import { ColorConstants, GradientColor } from '@campus/common';
+import { IconConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { BackButton } from '@campus/common';
 import { Logger } from '@campus/common';
@@ -14,14 +15,14 @@ export struct MoreServicesPage {
 
   // 功能入口配置
   private services: ServiceItem[] = [
-    { name: '考试安排', icon: '📝', route: 'pages/exam/ExamPage' },
-    { name: '校历查询', icon: '📆', route: 'pages/calendar/CalendarPage' },
-    { name: '校园广场', icon: '🏛️', route: 'pages/square/SquarePage' },
-    { name: '失物招领', icon: '🔎', route: 'pages/lostfound/LostFoundPage' },
-    { name: '我的发布', icon: '📋', route: 'pages/lostfound/MyPublishPage' },
-    { name: '编辑资料', icon: '👤', route: 'pages/profile/EditProfilePage' },
-    { name: '账号绑定', icon: '🔗', route: 'pages/profile/AccountBindPage' },
-    { name: '设置', icon: '⚙️', route: 'pages/profile/SettingsPage' }
+    { name: '考试安排', icon: IconConstants.EXAM, route: 'pages/exam/ExamPage' },
+    { name: '校历查询', icon: IconConstants.CALENDAR, route: 'pages/calendar/CalendarPage' },
+    { name: '校园广场', icon: IconConstants.PLAZA, route: 'pages/square/SquarePage' },
+    { name: '失物招领', icon: IconConstants.SEARCH, route: 'pages/lostfound/LostFoundPage' },
+    { name: '我的发布', icon: IconConstants.CLIPBOARD, route: 'pages/lostfound/MyPublishPage' },
+    { name: '编辑资料', icon: IconConstants.PERSON, route: 'pages/profile/EditProfilePage' },
+    { name: '账号绑定', icon: IconConstants.LINK, route: 'pages/profile/AccountBindPage' },
+    { name: '设置', icon: IconConstants.SETTINGS, route: 'pages/profile/SettingsPage' }
   ];
 
   // MARK: - 颜色辅助方法
@@ -81,9 +82,11 @@ export struct MoreServicesPage {
   ServiceCard(service: ServiceItem, index: number) {
     Column({ space: 8 }) {
       Stack() {
-        Text(service.icon)
-          .fontSize(24)
-          .fontColor('#FFFFFF');
+        Image(service.icon)
+          .width(24)
+          .height(24)
+          .objectFit(ImageFit.Contain)
+          .fillColor(Color.White);
       }
       .width(48)
       .height(48)
@@ -160,6 +163,6 @@ export struct MoreServicesPage {
  */
 interface ServiceItem {
   name: string;
-  icon: string;
+  icon: ResourceStr;
   route: string;
 }
