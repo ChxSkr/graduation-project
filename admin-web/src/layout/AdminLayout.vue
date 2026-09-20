@@ -15,6 +15,14 @@
           <el-icon><UserFilled /></el-icon>
           <span>用户管理</span>
         </el-menu-item>
+        <el-menu-item index="/news">
+          <el-icon><Document /></el-icon>
+          <span>公告管理</span>
+        </el-menu-item>
+        <el-menu-item index="/logs">
+          <el-icon><Tickets /></el-icon>
+          <span>操作日志</span>
+        </el-menu-item>
       </el-menu>
       <div class="aside-footer">v1.0.0</div>
     </el-aside>
@@ -42,7 +50,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox, ElMessage } from 'element-plus'
-import { DataAnalysis, UserFilled } from '@element-plus/icons-vue'
+import { DataAnalysis, Document, Tickets, UserFilled } from '@element-plus/icons-vue'
 import { getUserInfo, logout } from '../stores/auth'
 
 const route = useRoute()

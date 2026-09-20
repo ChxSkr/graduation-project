@@ -8,7 +8,7 @@
       </div>
       <el-form :model="form" @keyup.enter="doLogin">
         <el-form-item>
-          <el-input v-model="form.studentId" placeholder="管理员账号" size="large" clearable>
+          <el-input v-model="form.account" placeholder="管理员账号" size="large" clearable>
             <template #prefix><el-icon><User /></el-icon></template>
           </el-input>
         </el-form-item>
@@ -36,11 +36,11 @@ import { saveLogin } from '../stores/auth'
 const router = useRouter()
 const route = useRoute()
 
-const form = reactive({ studentId: '', password: '' })
+const form = reactive({ account: '', password: '' })
 const loading = ref(false)
 
 async function doLogin() {
-  if (!form.studentId.trim()) {
+  if (!form.account.trim()) {
     ElMessage.warning('请输入管理员账号')
     return
   }
@@ -50,7 +50,7 @@ async function doLogin() {
   }
   loading.value = true
   try {
-    const data = await login(form.studentId.trim(), form.password)
+    const data = await login(form.account.trim(), form.password)
     if (data.userInfo?.role !== 'ADMIN') {
       ElMessage.error('该账号不是管理员，无法登录后台')
       return

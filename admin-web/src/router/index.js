@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { isAdminLoggedIn } from '../stores/auth'
 
-// 路由：登录页 + 管理后台主布局（仪表盘/用户管理）
+// 路由：登录页 + 管理后台主布局（仪表盘/用户管理/公告管理/操作日志）
 const routes = [
   {
     path: '/login',
@@ -24,6 +24,18 @@ const routes = [
         name: 'UserManage',
         component: () => import('../views/UserManageView.vue'),
         meta: { title: '用户管理' }
+      },
+      {
+        path: 'news',
+        name: 'NewsManage',
+        component: () => import('../views/NewsManageView.vue'),
+        meta: { title: '公告管理' }
+      },
+      {
+        path: 'logs',
+        name: 'OperationLog',
+        component: () => import('../views/OperationLogView.vue'),
+        meta: { title: '操作日志' }
       }
     ]
   },
