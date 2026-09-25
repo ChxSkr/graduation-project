@@ -59,62 +59,107 @@ public class FileStorageServiceImpl implements FileStorageService {
     @Value("${file.upload.avatar-url-prefix:/uploads/avatar/}")
     private String avatarUrlPrefix;
 
+    @Value("${file.upload.post-dir:./uploads/post}")
+    private String postDir;
+
+    @Value("${file.upload.post-url-prefix:/uploads/post/}")
+    private String postUrlPrefix;
+
     /** 头像目录绝对路径 */
     private Path avatarRoot;
 
     /** 对外访问前缀，统一保证以 / 开头并以 / 结尾 */
     private String normalizedUrlPrefix;
 
+    /** 动态配图目录绝对路径 */
+    private Path postRoot;
+
+    /** 动态配图对外访问前缀，统一保证以 / 开头并以 / 结尾 */
+    private String normalizedPostUrlPrefix;
+
     @PostConstruct
     public void init() {
-        this.avatarRoot = Paths.get(avatarDir).toAbsolutePath().normalize();
-        try {
-            Files.createDirectories(this.avatarRoot);
-            log.info("头像存储目录已就绪: {}", this.avatarRoot);
-        } catch (IOException e) {
-            log.error("创建头像存储目录失败: {}", this.avatarRoot, e);
-        }
+        this.avatarRoot = initRoot(avatarDir, "头像");
+        this.normalizedUrlPrefix = normalizePrefix(avatarUrlPrefix, "/uploads/avatar/");
+        this.postRoot = initRoot(postDir, "动态配图");
+        this.normalizedPostUrlPrefix = normalizePrefix(postUrlPrefix, "/uploads/post/");
+    }
 
-        String prefix = avatarUrlPrefix == null ? "/uploads/avatar/" : avatarUrlPrefix.trim();
-        if (!prefix.startsWith("/")) {
-            prefix = "/" + prefix;
+    /** 解析目录为绝对路径并确保存在 */
+    private Path initRoot(String dir, String label) {
+        Path root = Paths.get(dir).toAbsolutePath().normalize();
+        try {
+            Files.createDirectories(root);
+            log.info("{}存储目录已就绪: {}", label, root);
+        } catch (IOException e) {
+            log.error("创建{}存储目录失败: {}", label, root, e);
         }
-        if (!prefix.endsWith("/")) {
-            prefix = prefix + "/";
+        return root;
+    }
+
+    /** 统一保证前缀以 / 开头并以 / 结尾 */
+    private String normalizePrefix(String prefix, String fallback) {
+        String value = prefix == null ? fallback : prefix.trim();
+        if (!value.startsWith("/")) {
+            value = "/" + value;
         }
-        this.normalizedUrlPrefix = prefix;
+        if (!value.endsWith("/")) {
+            value = value + "/";
+        }
+        return value;
     }
 
     @Override
     public String saveAvatar(MultipartFile file, UserType userType, Long userId) {
+        return saveImage(file, avatarRoot, normalizedUrlPrefix, "av_", userType, userId,
+                MAX_AVATAR_SIZE, "头像",
+                ResultCode.AVATAR_EMPTY, ResultCode.AVATAR_TOO_LARGE,
+                ResultCode.AVATAR_TYPE_UNSUPPORTED, ResultCode.AVATAR_SAVE_FAILED);
+    }
+
+    @Override
+    public String savePostImage(MultipartFile file, UserType userType, Long userId) {
+        return saveImage(file, postRoot, normalizedPostUrlPrefix, "ps_", userType, userId,
+                MAX_POST_IMAGE_SIZE, "动态配图",
+                ResultCode.POST_IMAGE_EMPTY, ResultCode.POST_IMAGE_TOO_LARGE,
+                ResultCode.POST_IMAGE_TYPE_UNSUPPORTED, ResultCode.POST_IMAGE_SAVE_FAILED);
+    }
+
+    /**
+     * 图片落盘的统一实现：校验 → 服务端生成文件名 → 写入 → 返回相对 URL
+     */
+    private String saveImage(MultipartFile file, Path root, String urlPrefix, String namePrefix,
+                             UserType userType, Long userId, long maxSize, String label,
+                             ResultCode emptyCode, ResultCode tooLargeCode,
+                             ResultCode unsupportedCode, ResultCode failedCode) {
         if (file == null || file.isEmpty()) {
-            throw new BusinessException(ResultCode.AVATAR_EMPTY);
+            throw new BusinessException(emptyCode);
         }
-        if (file.getSize() > MAX_AVATAR_SIZE) {
-            throw new BusinessException(ResultCode.AVATAR_TOO_LARGE);
+        if (file.getSize() > maxSize) {
+            throw new BusinessException(tooLargeCode);
         }
 
         String extension = resolveExtension(file.getOriginalFilename());
         if (extension == null) {
-            throw new BusinessException(ResultCode.AVATAR_TYPE_UNSUPPORTED);
+            throw new BusinessException(unsupportedCode);
         }
 
-        String fileName = buildFileName(userType, userId, extension);
-        Path target = avatarRoot.resolve(fileName).normalize();
-        // 双保险：生成的文件名不含路径分隔符，此处再校验一次必须落在头像目录内
-        if (!target.startsWith(avatarRoot)) {
-            throw new BusinessException(ResultCode.AVATAR_SAVE_FAILED);
+        String fileName = buildFileName(namePrefix, userType, userId, extension);
+        Path target = root.resolve(fileName).normalize();
+        // 双保险：生成的文件名不含路径分隔符，此处再校验一次必须落在目标目录内
+        if (!target.startsWith(root)) {
+            throw new BusinessException(failedCode);
         }
 
         try (InputStream in = file.getInputStream()) {
             Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
-            log.error("头像写入失败: {}", target, e);
-            throw new BusinessException(ResultCode.AVATAR_SAVE_FAILED);
+            log.error("{}写入失败: {}", label, target, e);
+            throw new BusinessException(failedCode);
         }
 
-        String url = normalizedUrlPrefix + fileName;
-        log.info("头像上传成功: userType={}, userId={}, url={}", userType, userId, url);
+        String url = urlPrefix + fileName;
+        log.info("{}上传成功: userType={}, userId={}, url={}", label, userType, userId, url);
         return url;
     }
 
@@ -148,7 +193,16 @@ public class FileStorageServiceImpl implements FileStorageService {
 
     @Override
     public String getAvatarRootLocation() {
-        String location = avatarRoot.toUri().toString();
+        return locationOf(avatarRoot);
+    }
+
+    @Override
+    public String getPostImageRootLocation() {
+        return locationOf(postRoot);
+    }
+
+    private String locationOf(Path root) {
+        String location = root.toUri().toString();
         // Spring 的 resource location 必须以 / 结尾，否则最后一级目录会被当作文件名前缀
         return location.endsWith("/") ? location : location + "/";
     }
@@ -171,10 +225,10 @@ public class FileStorageServiceImpl implements FileStorageService {
     }
 
     /**
-     * 生成服务端文件名：av_<身份首字母><主键>_<时间戳><4位随机>.<扩展名>
-     * 例：av_s12_20260923010203a1b2.jpg
+     * 生成服务端文件名：<前缀><身份首字母><主键>_<时间戳><4位随机>.<扩展名>
+     * 例：av_s12_20260923010203a1b2.jpg（头像） / ps_t3_2026092521010123ab.jpg（动态配图）
      */
-    private String buildFileName(UserType userType, Long userId, String extension) {
+    private String buildFileName(String namePrefix, UserType userType, Long userId, String extension) {
         String typeTag = userType == null
                 ? "u"
                 : userType.name().substring(0, 1).toLowerCase(Locale.ROOT);
@@ -184,6 +238,6 @@ public class FileStorageServiceImpl implements FileStorageService {
         while (randomTag.length() < 4) {
             randomTag = "0" + randomTag;
         }
-        return "av_" + typeTag + idTag + "_" + timeTag + randomTag + "." + extension;
+        return namePrefix + typeTag + idTag + "_" + timeTag + randomTag + "." + extension;
     }
 }

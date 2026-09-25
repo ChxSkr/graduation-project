@@ -47,6 +47,8 @@ public enum ResultCode {
     AVATAR_TYPE_UNSUPPORTED(1021, "头像仅支持 JPG / PNG / GIF / WEBP / BMP 格式"),
     AVATAR_TOO_LARGE(1022, "头像文件不能超过 2MB"),
     AVATAR_SAVE_FAILED(1023, "头像保存失败，请稍后重试"),
+    /** multipart 解析阶段超限（早于业务层校验），头像/动态配图共用 */
+    UPLOAD_TOO_LARGE(1024, "上传文件过大，请压缩后重试"),
 
     BOOK_NOT_EXIST(1101, "图书不存在"),
     BOOK_NO_STOCK(1102, "图书库存不足"),
@@ -109,7 +111,16 @@ public enum ResultCode {
     NOT_STUDENT(2005, "仅学生可执行此操作"),
     CLASS_NOT_TEACHING(2006, "您未任教该班级"),
     CLASS_NOT_MINE(2007, "无权查看其他班级信息"),
-    CLASS_HAS_STUDENT(2008, "该班级下仍有学生，请先移出学生后再删除");
+    CLASS_HAS_STUDENT(2008, "该班级下仍有学生，请先移出学生后再删除"),
+
+    // 校园广场模块（3xxx）
+    POST_NOT_EXIST(3001, "动态不存在或已被删除"),
+    POST_NO_PERMISSION(3002, "无权操作他人动态"),
+    POST_CONTENT_EMPTY(3003, "动态内容不能为空"),
+    POST_IMAGE_EMPTY(3004, "请选择要上传的图片"),
+    POST_IMAGE_TYPE_UNSUPPORTED(3005, "图片仅支持 JPG / PNG / GIF / WEBP / BMP 格式"),
+    POST_IMAGE_TOO_LARGE(3006, "单张图片不能超过 5MB"),
+    POST_IMAGE_SAVE_FAILED(3007, "图片保存失败，请稍后重试");
 
     private final Integer code;
     private final String message;

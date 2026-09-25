@@ -14,9 +14,11 @@ spring:
     default-property-inclusion: non_null
   servlet:
     multipart:
-      # 头像上传限制：单文件 2MB、单请求 5MB（业务层另做扩展名与大小双重校验）
-      max-file-size: 2MB
-      max-request-size: 5MB
+      # 单文件 10MB、单请求 12MB：刻意高于业务层上限（头像 2MB / 动态配图 5MB），
+      # 这样「业务层校验」才是真正生效的一层，能返回精确错误码
+      # （1022 头像超限 / 3006 动态配图超限），而 multipart 层只兜住异常大包（1024）。
+      max-file-size: 10MB
+      max-request-size: 12MB
 
 # 文件上传配置
 file:
@@ -25,6 +27,10 @@ file:
     avatar-dir: ./uploads/avatar
     # 头像对外访问前缀（需与 WebMvcConfig 中的静态资源映射保持一致）
     avatar-url-prefix: /uploads/avatar/
+    # 校园广场动态配图存储目录
+    post-dir: ./uploads/post
+    # 动态配图对外访问前缀
+    post-url-prefix: /uploads/post/
 
 # MyBatis-Plus 配置
 mybatis-plus:

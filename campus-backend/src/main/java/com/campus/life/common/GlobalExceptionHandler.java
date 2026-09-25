@@ -91,7 +91,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public Result<Void> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException e) {
         log.warn("上传文件超过大小限制: {}", e.getMessage());
-        return Result.error(ResultCode.AVATAR_TOO_LARGE);
+        return Result.error(ResultCode.UPLOAD_TOO_LARGE);
     }
 
     /**
