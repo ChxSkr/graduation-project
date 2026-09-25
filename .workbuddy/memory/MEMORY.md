@@ -1,157 +1,118 @@
 # 项目长期备忘 — Graduation_Project_Workspace
 
-## 项目身份
+> ⚠️ 须 ≤ 14KB（超限会被截断）。跨层流程/构建命令/ArkTS 约束全集/冒烟规范/收尾清单见 skill `campus-life-fullstack-module`；
+> 模块实现细节见 `log/开发日志_*.md`（按会话号检索）。本文件只留契约与坑，新增内容优先改写既有行。
 
-「校园智慧生活平台」毕业设计，三子系统：`MyApplication`（HarmonyOS NEXT 学生端 App）、
-`campus-backend`（Spring Boot 3.2.5 后端）、`admin-web`（Vue 3 管理后台）。
-详见 `README.md` 与 `.workbuddy/memory/2026-09-20.md`。
+## 项目与规范
+「校园智慧生活平台」毕设：`MyApplication`(HarmonyOS NEXT API24，学生端+教师端) / `campus-backend`(Spring Boot 3.2.5) / `admin-web`(Vue3)。
+- **必维护 `开发日志.md`**：追加 `### 会话 #编号 | 日期 时间`（目标/步骤/文件变更/验证/下一步）。
+  ⚠️ **有并行会话会撞号** → 写入前重新 `grep -n "^### 会话"` 取「最大编号+1」并核对时间递增。
+- 日志 >500 行或 50KB → 归档 `log/开发日志_<日期>[_#起-止].md`（只读），新建并在顶部写归档索引+累计统计。
+- 输出偏好：结构化、低冗余、命令式；报告带表格与 `file:line` 证据。
 
-## 用户约定的工作规范
+## ArkTS / 前端高危约束
+- 严格模式：禁对象字面量作类型（先定义 interface）、禁 `any`/`unknown`/元组；`.map()` 不返回字面量，改 for 显式声明类型。
+  给联合类型字段赋值别用 `string` 变量直赋，用返回联合的私有方法消歧（如 `toRecordType(raw: string): 'a' | 'b'`）。
+- **Row 内等宽子项必须 `.layoutWeight(1)`**，禁 `.width('100%')`（横向溢出把第 2 项起挤出屏）；Column 纵向堆叠用 `.width('100%')` 才对。
+  排查法：筛「`@Builder` 根级修饰链含 `.width('100%')` 且同文件被调用 ≥2 次」，须用 `git show HEAD` 旧版脚本自检（否则误判）。
+  全工程仅 `CardPage.QuickFunctionItem:655` 命中（已修）；`SchedulePage.DayColumn` 带 layoutWeight、权重优先，非缺陷。
+- 图标只用 `IconConstants` + `Image().fillColor()`；禁 `$r('app.media.*')`、禁 emoji（Bootstrap Icons，MIT）。
+  新增：官方 SVG path 原样，根标签改 `<svg xmlns="…" width="16" height="16" fill="#000000" viewBox="0 0 16 16">`（去 `class`；`currentColor`→`#000000`），
+  放 `common/src/main/resources/base/media/ic_<name>.svg` + `IconConstants` 加常量；**必须重建并在 HAP 内校验已入包**。
+  ⚠️ svg 自带 `fill="#000000"` → **不加 `.fillColor()` 一律渲染纯黑**；改色必须补 fillColor，只换色常量无效。
+  ⚠️ #020 emoji→图标映射只看形状未看语义：#046 已修 `SQUARE`→二维码付款（改 `QRCODE`）；**另 3 处待修** —
+  `CLOSE`→挂失(`HeroCampusCard:174`)、`CALENDAR`→发布时间(`LostFoundDetailPage:344`)、`IDEA`→水电缴费(`CardPage:678`)。
+- ⚠️ **ArkUI 8 位 hex 是 `#AARRGGBB`（透明度在前）**，非 `#RRGGBBAA`（#045 有截图实证）。`'#RRGGBB' + '22'` 拼透明度全错
+  （`#007AFF22`→全透明；`#34C75922`→错误瓜子色；`#FF95001A`→不透明深红糖）。**别用字符串拼半透明色**，
+  用 `withAlpha(hex, a)` 规范化。**6 处待收口**：`CalendarPage:311`、`CardPage:992`、`TodayCourseCard:72`、`HomePage:400`、
+  `TeacherHomePage:276` 等（清单见归档 #045）。**例外**：`'rgba(...)'` 函数式写法正确。
+- ⚠️ 白色/近白元素落在白卡片上**必须补 `border`/`shadow`**（#044）。写死 `'#FFFFFF'` 在深色模式也是纯白；
+  主题自适应必须走 `this.isDarkMode ? … : …`（静态常量不随主题切换）。色板另有 `ORANGE_BRIGHT='#FFA940'`。
+- `HttpClient.request` 默认 `Content-Type: application/json`，multipart 等靠 `RequestOptions.headers` 覆盖。
+  静态资源用 `Image` 加载**无法带 Token** → 免鉴权路径必须进拦截器白名单。
+- `spring.jackson.default-property-inclusion: non_null` → 空值字段不下发，App 读可选字段要 `|| ''` 兜底。
 
-1. **必须维护 `开发日志.md`**：每次执行任务后按固定结构追加 `### 会话 #编号 | 日期 时间` 记录
-   （任务目标 / 执行步骤 / 文件变更 / 测试验证 / 下一步建议）。
-   会话开始前先读日志确定下一个编号；编号连续、不重复、不跳号；会话结束前必须写入。
-2. **日志轮转**：`开发日志.md` 超过 500 行或 50KB 时，重命名为 `开发日志_<日期>.md` 归档到
-   `/log` 文件夹，新建空白日志并在顶部写归档索引与继承的累计统计；归档文件只读。
-3. 输出偏好：结构化、低冗余，命令式简洁指令；报告带表格与 `file:line` 级证据。
+## 数据库 `campus_life`（61 表）
+- 身份三表隔离：`student`(**120**) / `teacher`(**21**) / `admin`(1: `admin`)，**`sys_user` 已不存在**；业务表拆 `student_*`/`teacher_*`；
+  唯一索引 `uk_student_id`/`uk_employee_id`/`uk_account`。**三表主键各自自增会撞号 → 涉 id 接口必须带 `userType` 消歧。**
+- 学号 = `2021`+专业码(3)+序号(3) 共 10 位；专业码 001 软工/002 计科/003 人工智能/004 数据科学与大数据/005 网络工程/006 信息安全/007 物联网工程/008 数字媒体技术；工号 `t001` 起顺延。
+- `class_info`（#038）：`student.class_id` 归属、`teacher_course.class_id` 授课班（旧 `class_name` 兜底）。
+  **`class_name` 不建唯一索引**（逻辑删除占名），唯一性由 `existsClassName()` 保证；⚠️ 删除测试班级要**物理删除**。
+- 8 个班（#040）：id `1/2/6/7/8/9/10/11` = `37/19/14/14/12/12/6/6` 人，共 120，**未分班 0**。
+- `teacher` 表**无 `subject`**；实体字段不一致用 `@TableField`；业务表带 `deleted`。
 
-## 代码约定（务必遵守，否则会构建失败）
+## 后端：鉴权与约定
+- `SysUserServiceImpl#login:63`：`UserType.from`→`IdentityService.findByAccount`（STUDENT→TEACHER→ADMIN）→ BCrypt →
+  `status==0` 判禁用 → JWT → `LoginResponse{token,tokenPrefix,expiresIn(秒),userInfo,mustChangePassword}`。
+  错误码 1001 用户不存在 / 1002 密码错 / 1003 禁用 / 1013 非管理员 / 401 未授权。
+- JWT：claims `userId/account/name/userType`，HS256，7 天，prefix `"Bearer "`；`JwtInterceptor` 写 `UserContext`(ThreadLocal)。
+- 放行：`/auth/**`、`/public/**`、`/news/**`、`/lostFound/list`、`/lostFound/detail/**`、`/uploads/**`、`/error`、`/favicon.ico`。
+  拦截器只管「已登录」；管理员校验统一 `service/AdminGuard`；`mustChangePwd=1` → App 跳 `ChangeFirstPasswordPage`。
+  **`/news/**` 全局免鉴权 → 公告写接口必须挂 `/admin/news/**`。**
+- App：`AuthApi.ets`(`skipAuth:true`)；Token 存 `ApiConfig`→`PreferencesUtil`；401 自动 clearToken。
+  管理端：`LoginView.vue` 复用 `/auth/login` + 自校验 `role==='ADMIN'`；守卫 `router/index.js:51`；401 登出 `api/request.js:31`。
+- **`userInfo` 主键字段名是 `id`，不是 `userId`**；无自助注册，账号由管理员导入。
+- **身份选择性登录接口已具备、产品未启用**（`LoginRequest.userType` 可选但前后端都不传）→ 跨表同账号时学生按顺序遮蔽管理员。
+- 跨拆分表统计须 UNION ALL 合并 `student_*`+`teacher_*` 且 `deleted=0`；`AdminStatsMapper` 返回 `Map` 时**列别名必须 camelCase**，关键字列名加反引号。
+- `LocalDateTime` 经 Jackson 以 ISO 返回，前端 `utils/format.js#formatTime()` 格式化；**不要改后端全局序列化**。
+- 逻辑删除字段置 null **不能用 `updateById`**（跳过 null），须 `LambdaUpdateWrapper.set(Col, null)`。
+- 操作日志复用 `admin_operation_log`（**无 deleted → 不继承 `BaseEntity`**），AOP `@AdminOperation` 打 Controller 写方法
+  （业务异常被转 HTTP 200+非 2xx code，只有切面能判成败）；落库前 password/secret/token/credential 脱敏 `***` 并截断 1000 字符。
+  依赖 `aspectjweaver:1.9.22.1`，**勿加** `spring-boot-starter-aop`。
 
-- **ArkTS 严格模式**：禁止对象字面量直接作类型（须先定义 interface）、禁止 `any/unknown`、
-  禁止元组类型、`.map()` 不要返回对象字面量（改 for 循环显式声明类型变量）。
-- `@Builder` 方法**不能**接收 `() => void` 回调参数来传 UI 内容，只能直接传值参数。
-- 注册在 `main_pages.json` 的页面必须带 `@Entry`；Tab 页同样需要（虽会提示 export 警告）。
-- 页面真实实现放 `features/*/src/main/ets/pages/`，`entry/src/main/ets/pages/` 只放同名路由壳。
-- 跨模块引用走包名 `@campus/common` / `@campus/feature-xxx`，禁止跨模块相对路径。
-- 图标只能用 `common` 的 `IconConstants` 常量（Resource）经 `Image().fillColor()` 着色，
-  禁止在业务模块写 `$r('app.media.*')`，禁止再用 emoji 当图标。
-- 深色模式：必须用 `@StorageLink('darkMode')` + 颜色辅助方法，不要直接引用静态颜色常量
-  （历史 bug：静态常量导致切深色不生效）。
-- iOS 风格卡片：圆角 12px、渐变主视觉唯一（一个页面只有一个视觉锚点）。
-- 数据库实体与表结构不一致时用 `@TableField` 显式映射；所有表带 `deleted` 逻辑删除列。
+## 既有模块契约（实现细节见对应归档会话）
+- **admin-web**（#017+）：5 页；Vue3+Vite5+Element Plus 2.14.5，**无图表库 → 图表零依赖 SVG/CSS 手写**；前缀 `/api/admin` 均经 `AdminGuard`；
+  `batch/status` 必带 userType、`export` CSV+BOM、公告写接口挂 `/admin/news/**`、日志删除须 `?before`|`?all` 二选一；样式 scoped 各 view 重复定义。
+- **校园卡**（#047）：`/card` 的 info/activate/recharge/consume/toggleLost/records/monthlySummary；服务层按 `UserContext.getUserTypeEnum()` 双表派发。
+  ⚠️ **`/card/records` 返回 `recordTime`(ISO)，前端模型字段是 `time`** → 统一由 `CardApi.ets#listRecords()` 归一化，
+  **调用方一律走它，勿直接解析该接口**；列表分组**禁止 `continue` 丢弃无时间记录**（缺失归「未知月份」排最后）；
+  `monthlySummary` 只产出有记录的月份，概览标题须显示实际月份。
+- **课表**（#031~#035）：`CourseController` 只读；`/admin/course/import` 按 `grade`+`major` 精确等值匹配，粘贴 **11 列无表头**
+  `课程名称,授课教师,教室,星期,开始节次,结束节次,起始周,结束周,学分,颜色,备注`（**加表头即报错**）；覆盖=软删且清空该班全部课表。
+  ⚠️ 待修：调课审批按「课程名+教师+原时间+原教室」模糊同步学生课表 → 跨班组误同步。
+- **班级**（#038）：`/class/my|/my/students|/teacher/mine|/{id}/students` + 管理端 `/admin/class` CRUD/分班/候选；鉴权在服务层裁定
+  （学生看他班拒+脱敏、教师仅所授班、管理员不受限）；错误码 2003 未分班 / 2004 非教师 / 2005 非学生 / 2006 未任教该班 / 2007 越权 / 2008 班内有学生不可删；
+  **班级改名必须同步刷新 `teacher_course.class_name`**。
+- **用户导入**（#036）：`/admin/users/import` body `{userType, users[]}`，粘贴 **6 列无表头** `账号,密码,姓名,学院,专业,年级`（**加表头报错**）；
+  副作用 `mustChangePwd=1`/`status=1`/自动开卡；⚠️ 逻辑删除仍占 `uk_student_id` → 同学号无法重导；**导入后必须分班**否则返 2003；
+  BCrypt ≈ **110ms/人**，大批量按专业拆请求。
+- **头像**（#042）：`POST /user/avatar`(multipart 字段 `file`) 落盘→写库→清旧文件；白名单 jpg/jpeg/png/gif/webp/bmp ≤2MB、**文件名服务端生成**；
+  `avatar` 存相对地址（App 用 `ApiConfig.buildFileUrl()`）；`file.upload.avatar-dir` 默认 `./uploads/avatar`（相对启动目录）；
+  `WebMvcConfig` 须映射 `/uploads/avatar/**`（location 以 `/` 结尾）并进白名单；错误码 1020~1023；`GlobalExceptionHandler` 须补
+  `MaxUploadSizeExceededException`→1022、`NoResourceFoundException`→404。
 
-## 环境速查
+## 批量导入事前验证法（#033，可复用；#047 亦用①复现前端分组逻辑）
+① **复刻前端逻辑**：Node 抄一份页面 parse/分组代码原样跑，逐字段比对（规则必须看源码）；② **事务干跑**：
+`TEMPORARY TABLE` 装载→复刻 Service 逻辑→`SELECT` 核对→`ROLLBACK`（⚠️ 临时表须显式 `COLLATE utf8mb4_0900_ai_ci`；
+同一 SQL 内不能引用两次(`ERROR 1137`)，需先 `SELECT COUNT(*) INTO @var`）；③ 选空目标做真实 E2E。
 
-- 前端构建：`DEVECO_SDK_HOME="D:\develop Application\huawei\DevEco Studio\sdk"`，
-  用 DevEco 内置 node 执行 `tools\hvigor\bin\hvigorw.js --mode project -p product=default
-  assembleApp -p buildMode=debug --no-daemon`。
-- 后端运行：需 JDK 21（系统默认 1.8 不够）。MySQL root 密码 123456。
-- 模拟器：`hdc` 连 127.0.0.1:5555；真机/模拟器需把 `ApiConfig.ets` 的 `BASE_URL` 改为后端局域网 IP。
-- 后端构建（JDK 21 无 mvn 时）：`tools/jdk-21.0.9/bin/java -classpath <maven>/boot/plexus-classworlds-*.jar
-  -Dclassworlds.conf=<maven>/bin/m2.conf -Dmaven.home=<maven> -Dmaven.multiModuleProjectDirectory=<项目>
-  org.codehaus.plexus.classworlds.launcher.Launcher clean package -DskipTests`；路径须用 `C:/` 风格，
-  sandbox 环境注意 unset `SERVER__PORT` 与代理变量。
+## 环境铁律（skill 未覆盖的本机坑）
+- **Bash PATH 被污染**：命令开头先 `export PATH="/usr/bin:/bin:/c/Windows/System32:/c/Windows:$PATH"`。
+- **PowerShell 工具本机不可用**；`cmd.exe /c` 被安全策略拦截 → Git Bash 直调 exe：`/c/Windows/System32/taskkill.exe /PID <pid> /F`。
+  写文件用 Write/Edit；Node 脚本内别用 `/tmp`（Git Bash 的 `/tmp` 与 Node 看到的不是同一路径）→ 用脚本同目录。
+- **curl 必须 `--noproxy '*'`**；**启动后端前 MUST `unset SERVER__PORT`**（注入 39528 覆盖 `server.port`）；中文 query 用 `-G --data-urlencode`。
+  :5174/:8080 常驻，长驻服务用 `run_in_background=true`，PID 现查 `netstat -ano | grep :8080`。
+- **后端常由 IDEA 直接运行**（`jcmd … VM.command_line` 见 `com.campus.life.CampusLifeApplication`、classpath 指 `target/classes`）
+  → **改后端代码必须重启才生效**；kill 前先确认是 java 进程；重建 jar 前必须先停 8080（否则 `Unable to rename campus-life.jar`）。
+- 前端产物 **unsigned hap（无 signingConfigs）→ 装不了真机**；验证新代码真编译：查 `entry/build/default/cache/.../debug/**/XxxPage.ts`。
+- **判断后端是否含新代码**：`tools/jdk-21.0.9/bin/jcmd.exe <pid> VM.class_hierarchy <全类名>`（比探 HTTP 可靠，未映射路径也被拦截器返 401）。
+- 口令：`admin`/`123456`（弱口令，交付前改）；MySQL root/123456；客户端 `/c/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe`
+  （库 `campus_life`，中文乱码加 `-N`）。真机改 `ApiConfig.ets#BASE_URL`（现 `http://172.16.241.153:8080/api`）。
+- 学生测试账号 `2021001001`/`123456`（张三，id=1）。**全工程从未实机走查**，布局/配色结论均属静态推断，需截图实证。
 
-## 重要决策记录
+## 版本控制（#019 起）
+- 主干 = 本地 `develop`，推送目标 = **`gitee`**（`gitee.com/C-HaoXuan/graduation_-project_-workspace`，凭据已缓存）；
+  `origin` 指 GitHub(`ChxSkr/graduation-project`)，**不是**推送目标。**以 develop 为唯一开发/推送分支**。
+- 分析远端前 `git fetch --prune`；推送前 `git ls-remote --heads gitee`；冲突诊断 `git merge-tree --write-tree --name-only <A> <B>`。
+- **禁止在 gitee 网页端编辑/删除文件**（曾致分叉）；`操作记录.txt`、`开发日志.md` 属跟踪文件，**不要**加 .gitignore；
+  `git merge` 前工作区须干净；`.gitignore` 须覆盖 `tools/jdk*/`、`tools/apache-maven-*/`、`uploads/`。
+- **未处理风险**：`application.yml`（DB 口令 + JWT 明文密钥）、`reset_pwd.sql`、`db-backup/backup_before_split.sql`（BCrypt 哈希）已推远端
+  → 公开前须转私有或改环境变量注入并清理历史。未跟踪：`4.2301132003-陈浩轩-开题报告.docx`、`tools/kaiti_mapping.py`。
 
-- **用户表完全隔离拆分（user-table-split-refactor）已执行又整体回滚**（2026-09-20，会话 #010）：
-  现状 = 单 `sys_user` 表（39 表结构，role=STUDENT/TEACHER/ADMIN）+ 原单表实体/Mapper/Service。
-  `db/split_users_v3.sql` 仅存档未执行；回滚备份在 `db-backup/backup_before_split.sql`。
-  若重启拆分，先 mysqldump 全量备份并分阶段 git 提交快照。
+## 页面 → 代码索引
+个人中心 `features/profile/.../pages/{Profile,TeacherProfile,EditProfile}Page.ets`（头像 `common/.../utils/AvatarUtil.ets`）；校园卡 `CardPage.ets`(+`RechargePage`/`RecordPage`/`viewmodel/CardViewModel.ets`/`network/api/CardApi.ets`)；首页 `HomePage.ets`（卡面 `components/HeroCampusCard.ets`）；学习 `academics/.../StudyPage.ets`。
 
-## 沙箱/工具链环境陷阱（2026-09-20 会话 #016 实测，复用前必读）
-
-- **Bash 工具 PATH 被污染**：默认 `ls`/`dirname` 全部 command not found。
-  每条 Bash 命令开头必须先 `export PATH="/usr/bin:/bin:/c/Windows/System32:/c/Windows:$PATH"`。
-- **PowerShell 工具在本机不可用**：无回显、写文件不落盘、Stop-Process 不生效。进程操作改走
-  `MSYS_NO_PATHCONV=1 cmd.exe /c "taskkill /PID <pid> /F"`（直接 `taskkill /PID` 会被 MSYS 路径转换破坏）。
-- **curl 必须 `--noproxy '*'`**：沙箱注入 `http_proxy/https_proxy=127.0.0.1:45016`，
-  否则本地请求被代理转发，报 "upstream connect failed / 目标计算机积极拒绝"。
-- **启动后端 MUST `unset SERVER__PORT`**：沙箱注入 `SERVER__PORT=39528`，经 Spring relaxed binding
-  覆盖 `server.port`，表现为「端口 39528 已被占用」启动失败。
-- **长驻服务须 `run_in_background=true`**：Bash 工具内 `nohup ... &` 起的进程会随命令结束被回收；
-  前端 dev（:5174）与后端（:8080）已分别由用户/工具常驻，PID 会变，用 `netstat -ano | grep :8080` 现查。
-- **重建 jar 前先停后端**：旧 `target/campus-life.jar` 被运行进程占用会导致 `maven clean` 失败
-  （Failed to delete campus-life.jar）。顺序：停进程 → clean package → 重启。
-- 可复用构建脚本：`tools/build-backend.sh`（unset SERVER__PORT/代理 + JDK21 引导 classworlds 跑 Maven 离线构建）。
-- MySQL 客户端：`/c/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe`（root/123456，库 `campus_life`）。
-
-## 关于 DB 现状的更正（覆盖上文 #010 记录）
-
-上文「用户表完全隔离拆分已整体回滚、现状=单 sys_user 表」**已过期**。
-实际现状：会话 #015（2026-09-20 15:10）已重新落地拆分，`campus_life` = 59 表，
-身份表为 `student`(2) / `teacher`(1) / `admin`(1)，`sys_user` 已不存在；
-业务表按角色拆为 `student_*` / `teacher_*`。三表主键各自自增存在撞号，管理端接口须始终带 `userType` 消歧。
-
-## admin-web 现状（会话 #017 后，2026-09-20 18:45）
-
-结构：`src/{api,router,stores,layout,views,utils}`，4 个页面 —— Login / Dashboard / UserManage / NewsManage。
-技术：Vue 3 + Vite 5 + Element Plus 2.14.5（**无 echarts 等图表库**，图表一律用零依赖 SVG/CSS 手写）。
-
-管理端可用接口（前缀 `/api/admin`，全部经 `AdminGuard` 校验管理员）：
-- 用户：`GET /users`(keyword/userType/status)、`GET /users/export`(CSV+BOM)、`GET /users/{id}`、
-  `PUT /users/{id}`(编辑资料，不含账号/密码)、`DELETE /users/{id}`(逻辑删除)、
-  `PUT /users/batch/status`(必带 userType)、`PUT /users/{id}/password`、`PUT /users/{id}/status`、
-  `POST /users/import`、`GET /users/stats`
-- 统计：`GET /stats/business`（校园卡/借阅/缴费/失物/活动/请假/座位/资源 + 近 6 月零填充趋势 + 借阅排行）
-- 公告：`GET /news`、`GET /news/categories`、`GET /news/{id}`、`POST /news`、`PUT /news/{id}`、
-  `PUT /news/{id}/status`、`DELETE /news/{id}`
-
-## 后端关键约定（新增，务必遵守）
-
-- **`/news/**` 在 `WebMvcConfig` 中已全局免鉴权**（公开浏览）。任何公告写接口都必须挂 `/admin/news/**`，
-  绝不能直接扩展 `/news/**`。
-- 统计/聚合查询跨拆分表时必须 UNION ALL 合并 `student_*` + `teacher_*`，且一律带 `deleted = 0`
-  （逻辑删除语义，与 MyBatis-Plus 及 App 端列表保持一致）。
-- `mapper/AdminStatsMapper.java` 用 `@Select` 返回 `Map`，**列别名必须写 camelCase**
-  （避免受 `map-underscore-to-camel-case: true` 影响）；聚合列名为 MySQL 关键字时用反引号（如 `` `value` ``）。
-- 管理员校统一走 `service/AdminGuard.java`（`@Component`），不要再各自实现 checkAdmin。
-- `LocalDateTime` 经 Jackson 默认以 ISO（`2026-07-14T13:04:10`）返回；前端在 `src/utils/format.js`
-  的 `formatTime()` 里做展示层格式化。**不要改后端全局序列化**，会波及 App 端解析。
-- `admin_operation_log` 表已存在（admin_id/username/module/operation/method/params/ip/result/error_msg/cost_time/create_time，0 行）
-  但无实体与接口；若要做「操作日志」可直接复用该表，无需建表。
-
-## 操作日志（会话 #018 已落地，2026-09-20 19:05）
-
-- 复用 `admin_operation_log`，**未建表**。注意该表**没有 deleted 列**，`AdminOperationLog` 实体
-  不继承 `BaseEntity`（否则会带上 @TableLogic 报错），删除按时间清理而非软删。
-- 采用 **AOP 切面 + `@AdminOperation(module, desc)`**（`aspect/AdminOperationLogAspect`），
-  注解打在 **Controller 写方法**上（现存 12 处）。选 AOP 的关键原因：业务异常被
-  `GlobalExceptionHandler` 转成 HTTP 200 + 非 2xx code，但异常在到达处理器前仍穿过代理，
-  **只有切面能准确判定成功/失败**；拦截器会把业务失败误记成成功。
-- 参数落库前对 password/secret/token/credential 键**脱敏为 `***`**，并截断 1000 字符；
-  采集与写库全程 try/catch，日志失败绝不影响业务。
-- 查询/清理接口：`GET /api/admin/logs`（keyword/module/result/startTime/endTime）、
-  `GET /api/admin/logs/modules`、`DELETE /api/admin/logs?before=...` 或 `?all=true`（必须二选一，否则 400）。
-  清理动作本身也会被记录，审计链不断。
-- 新增依赖 `org.aspectj:aspectjweaver:1.9.22.1`（本地 m2 已缓存，离线可构建；
-  spring-aop 随 spring-context 传递引入，**不要**加 spring-boot-starter-aop，该版本本地未缓存）。
-
-## 进程操作铁律（会话 #017 误杀事故的教训）
-
-停止 8080 后端时，**禁止**用 `netstat | awk '{print $NF}'` 直接取 PID —— [::]:8080 行与
-0.0.0.0:8080 行可能给出不同 PID，且极易误杀同机的前端 dev（node）。正确做法：
-先 `netstat -ano | grep LISTENING | grep :8080` 看全部行，再用
-`cmd.exe /c "tasklist /FI \"PID eq <PID>\" /FO CSV /NH"` **确认进程名是 java.exe** 后再 taskkill。
-
-## 版本控制约定（会话 #019 起，2026-09-20 19:19）
-
-- 开发主干 = 本地 `develop`，推送目标 = 远端 **`gitee`**
-  （`https://gitee.com/C-HaoXuan/graduation_-project_-workspace`，账号凭据已由 Windows 凭据管理器缓存，
-  推送免交互）。`origin` 指向 GitHub（`ChxSkr/graduation-project`），当前不是推送目标。
-- `codex/user-table-split-refactor` 已废弃（与 develop 同点、远端无此分支），可 `git branch -d` 删除。
-- 推送前必查远端分支：`git ls-remote --heads gitee`（只应有 `develop` / `master`）。
-- `.gitignore` 必须覆盖 `tools/jdk*/`、`tools/apache-maven-*/`（工具链发行版不入库；
-  **注意实际目录名是 `apache-maven-3.9.6`，`tools/maven*/` 匹配不到**）。
-- 提交粒度=按模块；后端「拆分重构」与「管理端功能」在同一批改动中**互相引用**
-  （`SysUserServiceImpl`→`AdminGuard`、`AdminController`→`IdentityService`），
-  按语义拆分会导致中间 commit 不可独立编译，仅 HEAD 可构建。
-- **未处理风险**：`campus-backend/src/main/resources/application.yml`（数据库口令）、
-  `reset_pwd.sql`、`db-backup/backup_before_split.sql`（含 BCrypt 密码哈希）均已在版本库中并推送至远端；
-  仓库若为公开，须转私有或改用环境变量注入并清理历史。
-- **两个 `master` 不是一回事，勿混淆**：
-  - 本地 `master`(03acc94) 是 develop 的**祖先**（rev-list `0 / 11`），合并只会 fast-forward；
-  - `gitee/master` 曾是**分叉**（共同祖先 `ff9a443`，独有提交 `2 / 8`），
-    于 **会话 #021 合并解决**（`e76e7a4` 并入 develop），并于 **会话 #022 快进同步**
-    （`git push gitee develop:master`）→ 现 **gitee 的 develop 与 master 同为 `0afea8a`，完全同点、无分叉**。
-  - 本地 `master` 追踪 `origin/master`（GitHub），与 `gitee/master` 是不同分支；现状约定
-    **以 `develop` 作为唯一开发与推送分支**，本地 master 不参与 gitee 同步。
-- 曾经的唯一冲突文件是 `操作记录.txt`（modify/delete：gitee 网页删除 vs 本地修改）。
-  用户**决定保留并继续维护**该文件，故取 develop 版本，**不要**把它加入 .gitignore。
-  它（537 行）与 `开发日志.md` 职责重叠，属历史遗留。
-- **禁止在 gitee 网页端直接编辑/删除文件** —— 曾因此产生分叉冲突，一律走本地提交后推送。
-- **`操作记录.txt` 与 `开发日志.md` 均属跟踪文件**，修改后应随代码一并提交，
-  且执行 `git merge` 前必须让工作区干净（先提交未落盘的日志/记忆）。
-- **分析远端分支前 MUST 先 `git fetch --prune`** —— 本地 remote-tracking ref 会过期
-  （曾缓存 gitee/master=2510a85，实际已是 b6f17ab），否则拓扑判断全错。
-- 诊断合并冲突用 `git merge-tree --write-tree --name-only <A> <B>`：无副作用，不动工作区即可列出冲突清单。
+## 学期 / 周次口径（#039 收口）
+- **唯一口径 `DateUtil.getSemesterStartDate()`**：春季 3-1、秋季 9-1 开学，1 月顺延上一年秋季；`getCurrentWeek()` 与 `getWeekDatesByWeek()` 共用，周次上限 20。
+  ⚠️ 曾硬编码学期起点 `2026-03-01` → 秋季恒返第 20 周，`/course/listByWeek?week=20` 返 0 条、**课表页空白**；改周次务必连带验证 `listByWeek`。
+- 仍写死：`CalendarPage.ets` 的 `semesterStart='2025-02-24'`。`StudyPage`「待办事项」仍是 mock。
