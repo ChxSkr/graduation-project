@@ -32,6 +32,24 @@ const routes = [
         meta: { title: '公告管理' }
       },
       {
+        path: 'courses',
+        name: 'CourseManage',
+        component: () => import('../views/CourseManageView.vue'),
+        meta: { title: '课表管理' }
+      },
+      {
+        path: 'classes',
+        name: 'ClassManage',
+        component: () => import('../views/ClassManageView.vue'),
+        meta: { title: '班级管理' }
+      },
+      {
+        path: 'clubs',
+        name: 'ClubManage',
+        component: () => import('../views/ClubManageView.vue'),
+        meta: { title: '社团管理' }
+      },
+      {
         path: 'logs',
         name: 'OperationLog',
         component: () => import('../views/OperationLogView.vue'),

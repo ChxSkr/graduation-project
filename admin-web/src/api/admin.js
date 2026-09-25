@@ -24,12 +24,14 @@ export function getBusinessStats() {
 
 // ---------------- 用户管理 ----------------
 
-/** 分页用户列表（userType/status 可选：STUDENT / TEACHER / ADMIN、0 禁用 / 1 正常） */
-export function pageUsers(current, size, keyword, userType, status) {
+/** 分页用户列表（userType/status 可选：STUDENT / TEACHER / ADMIN、0 禁用 / 1 正常；college/major 仅对学生的学院/专业字段生效） */
+export function pageUsers(current, size, keyword, userType, status, college, major) {
   const params = new URLSearchParams({ current, size })
   if (keyword) params.set('keyword', keyword)
   if (userType) params.set('userType', userType)
   if (status !== undefined && status !== null && status !== '') params.set('status', status)
+  if (college) params.set('college', college)
+  if (major) params.set('major', major)
   return http.get(`/admin/users?${params.toString()}`)
 }
 
@@ -68,12 +70,14 @@ export function batchUpdateUserStatus(ids, status, userType) {
   return http.put('/admin/users/batch/status', { ids, status, userType })
 }
 
-/** 导出用户列表 CSV（blob + 文件名） */
-export function exportUsers(keyword, userType, status) {
+/** 导出用户列表 CSV（blob + 文件名）；筛选口径与 pageUsers 一致 */
+export function exportUsers(keyword, userType, status, college, major) {
   const params = new URLSearchParams()
   if (keyword) params.set('keyword', keyword)
   if (userType) params.set('userType', userType)
   if (status !== undefined && status !== null && status !== '') params.set('status', status)
+  if (college) params.set('college', college)
+  if (major) params.set('major', major)
   const query = params.toString()
   return http.download(`/admin/users/export${query ? '?' + query : ''}`)
 }

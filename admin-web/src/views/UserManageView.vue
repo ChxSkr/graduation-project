@@ -3,7 +3,7 @@
     <!-- 工具栏 -->
     <div class="toolbar">
       <div class="search-area">
-        <el-select v-model="userType" class="type-select" @change="search">
+        <el-select v-model="userType" class="type-select" @change="onUserTypeChange">
           <el-option
             v-for="opt in userTypeOptions"
             :key="opt.value"
@@ -11,6 +11,24 @@
             :value="opt.value"
           />
         </el-select>
+        <el-input
+          v-if="userType === 'STUDENT'"
+          v-model="college"
+          placeholder="学院，如 计算机与软件工程学院"
+          clearable
+          class="filter-input"
+          @keyup.enter="search"
+          @clear="search"
+        />
+        <el-input
+          v-if="userType === 'STUDENT'"
+          v-model="major"
+          placeholder="专业，如 软件工程"
+          clearable
+          class="filter-input"
+          @keyup.enter="search"
+          @clear="search"
+        />
         <el-select v-model="status" class="type-select" @change="search">
           <el-option
             v-for="opt in statusOptions"
@@ -303,6 +321,8 @@ const current = ref(1)
 const size = ref(10)
 const keyword = ref('')
 const userType = ref('')
+const college = ref('')
+const major = ref('')
 const status = ref('')
 const userTypeOptions = [
   { label: '全部角色', value: '' },
@@ -392,7 +412,10 @@ async function load() {
       size.value,
       keyword.value.trim() || undefined,
       userType.value || undefined,
-      status.value
+      status.value,
+      // 学院/专业仅学生维度，非学生角色不参与筛选
+      isStudentFilter() ? college.value.trim() || undefined : undefined,
+      isStudentFilter() ? major.value.trim() || undefined : undefined
     )
     records.value = page.records || []
     total.value = Number(page.total || 0)
@@ -402,6 +425,20 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+/** 是否处于学生维度的筛选（学院/专业输入仅在此时可见生效） */
+function isStudentFilter() {
+  return userType.value === 'STUDENT'
+}
+
+/** 切换角色：离开学生维度时清空学院/专业，避免隐藏条件残留影响结果 */
+function onUserTypeChange() {
+  if (!isStudentFilter()) {
+    college.value = ''
+    major.value = ''
+  }
+  search()
 }
 
 function search() {
@@ -540,7 +577,10 @@ async function doExport() {
     const { blob, filename } = await exportUsers(
       keyword.value.trim() || undefined,
       userType.value || undefined,
-      status.value
+      status.value,
+      // 导出与列表口径保持一致：仅学生维度附带学院/专业
+      isStudentFilter() ? college.value.trim() || undefined : undefined,
+      isStudentFilter() ? major.value.trim() || undefined : undefined
     )
     const url = window.URL.createObjectURL(blob)
     const link = document.createElement('a')
@@ -666,6 +706,7 @@ onMounted(load)
 
 .search-area {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -675,6 +716,10 @@ onMounted(load)
 
 .type-select {
   width: 130px;
+}
+
+.filter-input {
+  width: 190px;
 }
 
 .tool-actions {

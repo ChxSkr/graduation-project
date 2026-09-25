@@ -19,6 +19,18 @@
           <el-icon><Document /></el-icon>
           <span>公告管理</span>
         </el-menu-item>
+        <el-menu-item index="/courses">
+          <el-icon><Calendar /></el-icon>
+          <span>课表管理</span>
+        </el-menu-item>
+        <el-menu-item index="/classes">
+          <el-icon><School /></el-icon>
+          <span>班级管理</span>
+        </el-menu-item>
+        <el-menu-item index="/clubs">
+          <el-icon><Promotion /></el-icon>
+          <span>社团管理</span>
+        </el-menu-item>
         <el-menu-item index="/logs">
           <el-icon><Tickets /></el-icon>
           <span>操作日志</span>
@@ -50,7 +62,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox, ElMessage } from 'element-plus'
-import { DataAnalysis, Document, Tickets, UserFilled } from '@element-plus/icons-vue'
+import { Calendar, DataAnalysis, Document, Promotion, School, Tickets, UserFilled } from '@element-plus/icons-vue'
 import { getUserInfo, logout } from '../stores/auth'
 
 const route = useRoute()
