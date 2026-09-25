@@ -1,0 +1,185 @@
+{
+  "userType": "STUDENT",
+  "users": [
+    {
+      "account": "2021001003",
+      "password": "123456",
+      "name": "王小明",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000003",
+      "email": "2021001003@campus.edu.cn"
+    },
+    {
+      "account": "2021001004",
+      "password": "123456",
+      "name": "李思远",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000004",
+      "email": "2021001004@campus.edu.cn"
+    },
+    {
+      "account": "2021001005",
+      "password": "123456",
+      "name": "张雨欣",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000005",
+      "email": "2021001005@campus.edu.cn"
+    },
+    {
+      "account": "2021001006",
+      "password": "123456",
+      "name": "刘浩然",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000006",
+      "email": "2021001006@campus.edu.cn"
+    },
+    {
+      "account": "2021001007",
+      "password": "123456",
+      "name": "陈嘉怡",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000007",
+      "email": "2021001007@campus.edu.cn"
+    },
+    {
+      "account": "2021001008",
+      "password": "123456",
+      "name": "杨子墨",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000008",
+      "email": "2021001008@campus.edu.cn"
+    },
+    {
+      "account": "2021001009",
+      "password": "123456",
+      "name": "赵文博",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000009",
+      "email": "2021001009@campus.edu.cn"
+    },
+    {
+      "account": "2021001010",
+      "password": "123456",
+      "name": "黄诗涵",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000010",
+      "email": "2021001010@campus.edu.cn"
+    },
+    {
+      "account": "2021001011",
+      "password": "123456",
+      "name": "周俊杰",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000011",
+      "email": "2021001011@campus.edu.cn"
+    },
+    {
+      "account": "2021001012",
+      "password": "123456",
+      "name": "吴佳琪",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000012",
+      "email": "2021001012@campus.edu.cn"
+    },
+    {
+      "account": "2021001013",
+      "password": "123456",
+      "name": "徐天宇",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000013",
+      "email": "2021001013@campus.edu.cn"
+    },
+    {
+      "account": "2021001014",
+      "password": "123456",
+      "name": "孙晓彤",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000014",
+      "email": "2021001014@campus.edu.cn"
+    },
+    {
+      "account": "2021001015",
+      "password": "123456",
+      "name": "马一鸣",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000015",
+      "email": "2021001015@campus.edu.cn"
+    },
+    {
+      "account": "2021001016",
+      "password": "123456",
+      "name": "朱雅静",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000016",
+      "email": "2021001016@campus.edu.cn"
+    },
+    {
+      "account": "2021001017",
+      "password": "123456",
+      "name": "胡宸睿",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000017",
+      "email": "2021001017@campus.edu.cn"
+    },
+    {
+      "account": "2021001018",
+      "password": "123456",
+      "name": "郭若曦",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000018",
+      "email": "2021001018@campus.edu.cn"
+    },
+    {
+      "account": "2021001019",
+      "password": "123456",
+      "name": "林嘉豪",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000019",
+      "email": "2021001019@campus.edu.cn"
+    },
+    {
+      "account": "2021001020",
+      "password": "123456",
+      "name": "何欣怡",
+      "college": "计算机与软件工程学院",
+      "major": "软件工程",
+      "grade": "2021级",
+      "phone": "13800000020",
+      "email": "2021001020@campus.edu.cn"
+    }
+  ]
+}
