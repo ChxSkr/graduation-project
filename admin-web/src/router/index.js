@@ -50,6 +50,12 @@ const routes = [
         meta: { title: '社团管理' }
       },
       {
+        path: 'posts',
+        name: 'PostManage',
+        component: () => import('../views/PostManageView.vue'),
+        meta: { title: '校园广场' }
+      },
+      {
         path: 'logs',
         name: 'OperationLog',
         component: () => import('../views/OperationLogView.vue'),

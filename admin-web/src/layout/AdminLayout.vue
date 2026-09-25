@@ -31,6 +31,10 @@
           <el-icon><Promotion /></el-icon>
           <span>社团管理</span>
         </el-menu-item>
+        <el-menu-item index="/posts">
+          <el-icon><ChatDotRound /></el-icon>
+          <span>校园广场</span>
+        </el-menu-item>
         <el-menu-item index="/logs">
           <el-icon><Tickets /></el-icon>
           <span>操作日志</span>
@@ -62,7 +66,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox, ElMessage } from 'element-plus'
-import { Calendar, DataAnalysis, Document, Promotion, School, Tickets, UserFilled } from '@element-plus/icons-vue'
+import { Calendar, ChatDotRound, DataAnalysis, Document, Promotion, School, Tickets, UserFilled } from '@element-plus/icons-vue'
 import { getUserInfo, logout } from '../stores/auth'
 
 const route = useRoute()
