@@ -17,11 +17,11 @@ interface Activity {
 }
 
 /**
- * 校园活动页（Tab 页）
- * 浏览校园活动，按分类筛选
+ * 校园活动列表组件
+ * 与校园资讯合并展示于资讯页的「活动」分段，浏览校园活动并按分类筛选
  */
 @Component
-export struct ActivityPage {
+export struct ActivityList {
   @StorageLink('darkMode') isDarkMode: boolean = false;
   @State currentCategory: string = '全部';
 
@@ -75,10 +75,6 @@ export struct ActivityPage {
     return this.isDarkMode ? ColorConstants.DARK_TEXT_TERTIARY : ColorConstants.TEXT_TERTIARY;
   }
 
-  private getBgPage(): string {
-    return this.isDarkMode ? ColorConstants.DARK_BG_PAGE : ColorConstants.BG_PAGE;
-  }
-
   private getBgCard(): string {
     return this.isDarkMode ? ColorConstants.DARK_BG_CARD : ColorConstants.BG_CARD;
   }
@@ -122,19 +118,6 @@ export struct ActivityPage {
       return ColorConstants.IOS_ORANGE;
     }
     return ColorConstants.TEXT_TERTIARY;
-  }
-
-  // MARK: - 顶部标题
-  @Builder
-  Header() {
-    Row() {
-      Text('校园活动')
-        .fontSize(22)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(this.getTextPrimary());
-    }
-    .width('100%')
-    .padding({ left: 16, right: 16, top: 12, bottom: 12 });
   }
 
   // MARK: - 分类标签
@@ -277,7 +260,6 @@ export struct ActivityPage {
 
   build() {
     Column() {
-      this.Header();
       this.CategoryTabs();
 
       Divider()
@@ -305,7 +287,6 @@ export struct ActivityPage {
       .align(Alignment.Top);
     }
     .width('100%')
-    .height('100%')
-    .backgroundColor(this.getBgPage());
+    .height('100%');
   }
 }

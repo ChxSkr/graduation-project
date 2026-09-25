@@ -31,6 +31,8 @@
     "pages/club/ClubCreatePage",
     "pages/club/MyClubPage",
     "pages/square/SquarePage",
+    "pages/square/PublishPostPage",
+    "pages/square/PostCommentPage",
     "pages/message/MessagePage",
     "pages/calendar/CalendarPage"
   ]

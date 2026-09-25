@@ -1,7 +1,7 @@
 {
   "name": "@campus/feature-campus",
   "version": "1.0.0",
-  "description": "校园生活模块：活动 / 社团 / 校园广场 / 消息",
+  "description": "校园生活模块：社团 / 校园广场 / 消息",
   "main": "src/main/ets/index.ets",
   "author": "",
   "license": "",

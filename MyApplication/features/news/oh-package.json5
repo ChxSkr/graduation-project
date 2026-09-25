@@ -1,7 +1,7 @@
 {
   "name": "@campus/feature-news",
   "version": "1.0.0",
-  "description": "校园资讯模块：资讯列表 / 资讯详情",
+  "description": "校园资讯模块：资讯 / 活动 / 资讯详情",
   "main": "src/main/ets/index.ets",
   "author": "",
   "license": "",

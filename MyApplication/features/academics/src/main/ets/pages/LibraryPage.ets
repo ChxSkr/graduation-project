@@ -401,7 +401,6 @@ export struct LibraryPage {
           .fontColor(this.getTextPrimary())
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .layoutWeight(1)
           .width('100%');
 
         Text('到期日期: ' + reminder.dueDate)

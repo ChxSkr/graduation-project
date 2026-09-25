@@ -11,13 +11,13 @@ import { HomeworkPage } from '@campus/feature-home';
 import { LeaveApprovalPage } from '@campus/feature-home';
 import { NewsPage } from '@campus/feature-news';
 import { SchedulePage } from '@campus/feature-schedule';
-import { ActivityPage } from '@campus/feature-campus';
+import { SquarePage } from '@campus/feature-campus';
 import { ProfilePage } from '@campus/feature-profile';
 import { TeacherProfilePage } from '@campus/feature-profile';
 
 /**
  * 应用入口页面
- * 学生端：首页 / 资讯 / 课表 / 活动 / 我的
+ * 学生端：首页 / 资讯(含活动) / 课表 / 广场 / 我的
  * 教师端：工作台 / 课表 / 作业 / 审批 / 我的
  * 未登录时显示 LoginPage；已登录后根据 userType 选择学生端或教师端 UI
  */
@@ -34,7 +34,7 @@ struct Index {
     { title: '首页', icon: IconConstants.HOME },
     { title: '资讯', icon: IconConstants.NEWS },
     { title: '课表', icon: IconConstants.CALENDAR },
-    { title: '活动', icon: IconConstants.ACTIVITY },
+    { title: '广场', icon: IconConstants.PLAZA },
     { title: '我的', icon: IconConstants.PERSON }
   ];
 
@@ -105,9 +105,9 @@ struct Index {
   }
 
   @Builder
-  ActivityTab() {
+  SquareTab() {
     Navigation() {
-      ActivityPage()
+      SquarePage({ isTabPage: true })
     }
     .hideTitleBar(true)
   }
@@ -161,7 +161,7 @@ struct Index {
         } else if (this.currentIndex === 2) {
           this.ScheduleTab();
         } else if (this.currentIndex === 3) {
-          this.ActivityTab();
+          this.SquareTab();
         } else {
           this.ProfileTab();
         }

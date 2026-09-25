@@ -591,7 +591,6 @@ export struct StudyPage {
           .fontColor(this.getTextPrimary())
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .layoutWeight(1)
           .width('100%');
 
         Row({ space: 4 }) {

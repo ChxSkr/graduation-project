@@ -6,10 +6,13 @@ import { Logger } from '@campus/common';
 import { NewsItem, NewsCategory } from '@campus/common';
 import { ApiPageResult } from '@campus/common';
 import { IconConstants } from '@campus/common';
+import { ActivityList } from '../components/ActivityList';
 
 /**
  * 校园资讯页面（Tab 页）
- * 展示资讯列表，支持分类筛选、关键词搜索、下拉刷新与上拉加载更多
+ * 校园资讯与校园活动合并展示：顶部「资讯 / 活动」分段切换
+ * 资讯分段：资讯列表，支持分类筛选、关键词搜索、下拉刷新与上拉加载更多
+ * 活动分段：校园活动列表，按分类筛选
  */
 @Component
 export struct NewsPage {
@@ -20,6 +23,8 @@ export struct NewsPage {
   @State isLoading: boolean = false;
   @State searchKeyword: string = '';
   @State searchInput: string = '';
+  // 当前展示分段：news 资讯 / activity 活动
+  @State currentSegment: string = 'news';
   // 分页相关状态
   @State isRefreshing: boolean = false;
   @State isLoadingMore: boolean = false;
@@ -126,6 +131,12 @@ export struct NewsPage {
   }
 
   // MARK: - 交互方法
+  private onSegmentChange(segment: string): void {
+    if (this.currentSegment !== segment) {
+      this.currentSegment = segment;
+    }
+  }
+
   private onCategoryChange(catId: string): void {
     if (this.currentCategory !== catId) {
       this.currentCategory = catId;
@@ -158,21 +169,55 @@ export struct NewsPage {
     return cat ? cat.name : catId;
   }
 
-  // MARK: - 顶部标题与搜索
+  // MARK: - 顶部标题与分段切换
   @Builder
   HeaderSection() {
-    Column({ space: 12 }) {
-      // 标题
-      Row() {
-        Text('校园资讯')
-          .fontSize(24)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(this.getTextPrimary())
-          .layoutWeight(1);
-      }
-      .width('100%');
+    Row() {
+      Text('校园资讯')
+        .fontSize(24)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(this.getTextPrimary())
+        .layoutWeight(1);
 
-      // 搜索框
+      // 「资讯 / 活动」分段切换器
+      Row() {
+        Text('资讯')
+          .fontSize(13)
+          .fontWeight(this.currentSegment === 'news' ? FontWeight.Medium : FontWeight.Regular)
+          .fontColor(this.currentSegment === 'news' ? ColorConstants.PRIMARY : this.getTextSecondary())
+          .textAlign(TextAlign.Center)
+          .height(28)
+          .layoutWeight(1)
+          .backgroundColor(this.currentSegment === 'news' ? this.getBgCard() : ColorConstants.TRANSPARENT)
+          .borderRadius(14)
+          .onClick(() => this.onSegmentChange('news'));
+
+        Text('活动')
+          .fontSize(13)
+          .fontWeight(this.currentSegment === 'activity' ? FontWeight.Medium : FontWeight.Regular)
+          .fontColor(this.currentSegment === 'activity' ? ColorConstants.PRIMARY : this.getTextSecondary())
+          .textAlign(TextAlign.Center)
+          .height(28)
+          .layoutWeight(1)
+          .backgroundColor(this.currentSegment === 'activity' ? this.getBgCard() : ColorConstants.TRANSPARENT)
+          .borderRadius(14)
+          .onClick(() => this.onSegmentChange('activity'));
+      }
+      .width(132)
+      .height(32)
+      .padding(2)
+      .borderRadius(16)
+      .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_SECONDARY : ColorConstants.BG_SECONDARY);
+    }
+    .width('100%')
+    .alignItems(VerticalAlign.Center)
+    .padding({ left: 16, right: 16, top: 12, bottom: 12 });
+  }
+
+  // MARK: - 搜索框（仅资讯分段）
+  @Builder
+  SearchBar() {
+    Column() {
       Row() {
         Image(IconConstants.SEARCH)
           .width(14)
@@ -195,7 +240,8 @@ export struct NewsPage {
       .borderRadius(20);
     }
     .width('100%')
-    .padding({ left: 16, right: 16, top: 12, bottom: 12 });
+    .padding({ left: 16, right: 16 })
+    .margin({ top: 12 });
   }
 
   // MARK: - 分类标签横向滚动
@@ -353,43 +399,52 @@ export struct NewsPage {
       // 顶部标题与搜索
       this.HeaderSection();
 
-      // 分类标签
-      this.CategoryTabs();
+      if (this.currentSegment === 'news') {
+        // 搜索框（仅资讯分段）
+        this.SearchBar();
 
-      // 分隔线
-      Divider()
-        .color(this.getDividerColor())
-        .strokeWidth(0.5);
+        // 分类标签
+        this.CategoryTabs();
 
-      // 列表区域（下拉刷新 + 上拉加载更多）
-      if (this.isLoading && this.newsList.length === 0) {
-        this.LoadingState();
-      } else {
-        Refresh({ refreshing: $$this.isRefreshing }) {
-          List({ space: 12 }) {
-            if (this.newsList.length === 0) {
-              ListItem() {
-                this.EmptyState();
-              }
-            } else {
-              ForEach(this.newsList, (item: NewsItem) => {
+        // 分隔线
+        Divider()
+          .color(this.getDividerColor())
+          .strokeWidth(0.5);
+
+        // 列表区域（下拉刷新 + 上拉加载更多）
+        if (this.isLoading && this.newsList.length === 0) {
+          this.LoadingState();
+        } else {
+          Refresh({ refreshing: $$this.isRefreshing }) {
+            List({ space: 12 }) {
+              if (this.newsList.length === 0) {
                 ListItem() {
-                  this.NewsCard(item);
+                  this.EmptyState();
                 }
-              }, (item: NewsItem) => item.id)
+              } else {
+                ForEach(this.newsList, (item: NewsItem) => {
+                  ListItem() {
+                    this.NewsCard(item);
+                  }
+                }, (item: NewsItem) => item.id)
+              }
+              // 底部加载状态
+              ListItem() {
+                this.LoadMoreFooter();
+              }
             }
-            // 底部加载状态
-            ListItem() {
-              this.LoadMoreFooter();
-            }
+            .width('100%')
+            .padding({ left: 16, right: 16, top: 12, bottom: 108 })
+            .scrollBar(BarState.Off)
+            .onReachEnd(() => this.loadMore());
           }
-          .width('100%')
-          .padding({ left: 16, right: 16, top: 12, bottom: 108 })
-          .scrollBar(BarState.Off)
-          .onReachEnd(() => this.loadMore());
+          .onRefreshing(() => this.refreshNews())
+          .layoutWeight(1);
         }
-        .onRefreshing(() => this.refreshNews())
-        .layoutWeight(1);
+      } else {
+        // 校园活动列表（与资讯合并展示）
+        ActivityList()
+          .layoutWeight(1);
       }
     }
     .width('100%')
