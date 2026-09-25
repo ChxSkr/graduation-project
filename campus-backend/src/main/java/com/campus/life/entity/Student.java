@@ -23,4 +23,7 @@ public class Student extends IdentityBase {
 
     /** 年级 */
     private String grade;
+
+    /** 所属班级ID（class_info.id，为空表示尚未分班） */
+    private Long classId;
 }

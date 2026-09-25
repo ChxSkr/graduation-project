@@ -66,29 +66,34 @@ public class AdminController {
 
     /**
      * 分页查询用户列表（支持账号/姓名搜索，按角色与状态筛选）
-     * GET /api/admin/users?current=1&size=10&keyword=xxx&userType=STUDENT&status=1
+     * GET /api/admin/users?current=1&size=10&keyword=xxx&userType=STUDENT&status=1&college=计算机学院&major=软件工程
      * userType 可选，为空时跨三张身份表合并分页；status 可选（0-禁用 1-正常）
+     * college / major 可选，仅对学生的学院、专业字段生效
      */
     @GetMapping("/users")
     public Result<IPage<UserInfoVO>> pageUsers(@RequestParam(defaultValue = "1") long current,
                                               @RequestParam(defaultValue = "10") long size,
                                               @RequestParam(required = false) String keyword,
                                               @RequestParam(required = false) String userType,
-                                              @RequestParam(required = false) Integer status) {
-        return Result.success(userService.pageUsers(current, size, keyword, userType, status));
+                                              @RequestParam(required = false) Integer status,
+                                              @RequestParam(required = false) String college,
+                                              @RequestParam(required = false) String major) {
+        return Result.success(userService.pageUsers(current, size, keyword, userType, status, college, major));
     }
 
     /**
      * 导出用户列表为 CSV
-     * GET /api/admin/users/export?keyword=xxx&userType=STUDENT&status=1
+     * GET /api/admin/users/export?keyword=xxx&userType=STUDENT&status=1&college=计算机学院&major=软件工程
      * Spring 路径匹配对字面量片段优先于路径变量，故本映射与 /users/{id} 不冲突
      */
     @GetMapping("/users/export")
     @AdminOperation(module = "用户管理", desc = "导出用户列表")
     public ResponseEntity<byte[]> exportUsers(@RequestParam(required = false) String keyword,
                                               @RequestParam(required = false) String userType,
-                                              @RequestParam(required = false) Integer status) {
-        List<UserInfoVO> users = userService.listUsersForExport(keyword, userType, status);
+                                              @RequestParam(required = false) Integer status,
+                                              @RequestParam(required = false) String college,
+                                              @RequestParam(required = false) String major) {
+        List<UserInfoVO> users = userService.listUsersForExport(keyword, userType, status, college, major);
         StringBuilder csv = new StringBuilder();
         csv.append('\ufeff'); // UTF-8 BOM，保证 Excel 打开不乱码
         csv.append("账号/学号/工号,姓名,角色,学院,专业,年级,职称,手机号,邮箱,状态,待改密,创建时间\r\n");

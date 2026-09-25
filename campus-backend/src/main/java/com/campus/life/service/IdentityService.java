@@ -74,14 +74,35 @@ public interface IdentityService {
     /**
      * 分页查询用户（typeFilter 为空时跨三表合并分页）
      *
-     * @param statusFilter 状态筛选：0-禁用 1-正常；为空表示不筛选
+     * @param statusFilter  状态筛选：0-禁用 1-正常；为空表示不筛选
+     * @param collegeFilter 学院筛选，仅对学生的 college 字段生效；为空表示不筛选
+     * @param majorFilter   专业筛选，仅对学生的 major 字段生效；为空表示不筛选
      */
-    IPage<IdentityUser> pageUsers(long current, long size, String keyword, UserType typeFilter, Integer statusFilter);
+    IPage<IdentityUser> pageUsers(long current, long size, String keyword, UserType typeFilter, Integer statusFilter,
+                                  String collegeFilter, String majorFilter);
 
     /**
-     * 按条件查询用户全量列表（不分页，供导出使用）
+     * 按条件查询用户全量列表（不分页，供导出使用）；筛选口径与 pageUsers 一致
      */
-    List<IdentityUser> listUsers(String keyword, UserType typeFilter, Integer statusFilter);
+    List<IdentityUser> listUsers(String keyword, UserType typeFilter, Integer statusFilter,
+                                 String collegeFilter, String majorFilter);
+
+    /**
+     * 按「年级 + 专业」列出学生（管理员导入课表时按班级定位目标学生）
+     * grade / major 任一为空时该条件不参与筛选
+     */
+    List<IdentityUser> listStudentsByClass(String grade, String major);
+
+    /**
+     * 按姓名精确匹配教师（管理员导入课表时按授课教师姓名匹配教师身份）
+     */
+    List<IdentityUser> listTeachersByName(String name);
+
+    /**
+     * 按关键字模糊匹配教师（姓名/工号），最多返回 20 条
+     * 供学生创建社团时搜索并选择指导教师
+     */
+    List<IdentityUser> listTeachersByKeyword(String keyword);
 
     /**
      * 指定类型身份表的用户数；type 为空时返回三表总数

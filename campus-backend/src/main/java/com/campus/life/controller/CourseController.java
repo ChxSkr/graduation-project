@@ -1,10 +1,8 @@
 package com.campus.life.controller;
 
 import com.campus.life.common.Result;
-import com.campus.life.dto.CourseRequest;
 import com.campus.life.entity.Course;
 import com.campus.life.service.CourseService;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,6 +11,8 @@ import java.util.List;
 /**
  * 课程表 Controller
  * 路径前缀：/course
+ * 说明：课表由管理员按班级统一导入（见 AdminCourseController），学生只读、教师如需调整
+ * 上课时间/地点须提交调课申请（见 CourseChangeController）；因此本控制器仅提供查询接口。
  */
 @RestController
 @RequestMapping("/course")
@@ -56,33 +56,5 @@ public class CourseController {
     @GetMapping("/{id}")
     public Result<Course> detail(@PathVariable Long id) {
         return Result.success(courseService.getCourseDetail(id));
-    }
-
-    /**
-     * 新增课程
-     * POST /api/course
-     */
-    @PostMapping
-    public Result<Course> add(@Valid @RequestBody CourseRequest request) {
-        return Result.success(courseService.addCourse(request), "添加成功");
-    }
-
-    /**
-     * 修改课程
-     * PUT /api/course/{id}
-     */
-    @PutMapping("/{id}")
-    public Result<Course> update(@PathVariable Long id, @Valid @RequestBody CourseRequest request) {
-        return Result.success(courseService.updateCourse(id, request), "修改成功");
-    }
-
-    /**
-     * 删除课程
-     * DELETE /api/course/{id}
-     */
-    @DeleteMapping("/{id}")
-    public Result<Void> delete(@PathVariable Long id) {
-        courseService.deleteCourse(id);
-        return Result.success(null, "删除成功");
     }
 }

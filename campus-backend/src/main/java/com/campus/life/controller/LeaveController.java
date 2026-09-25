@@ -54,4 +54,13 @@ public class LeaveController {
         leaveService.reviewLeave(teacherId, id, request.getApproved(), request.getRemark());
         return Result.success(null, "审批完成");
     }
+
+    /**
+     * 教师端请假列表（可筛状态）
+     * GET /api/leave/teacher/list?status=pending
+     */
+    @GetMapping("/teacher/list")
+    public Result<List<LeaveVO>> listLeaves(@RequestParam(required = false) String status) {
+        return Result.success(leaveService.listLeaves(status));
+    }
 }

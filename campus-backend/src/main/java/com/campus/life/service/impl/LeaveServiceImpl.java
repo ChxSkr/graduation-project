@@ -69,6 +69,23 @@ public class LeaveServiceImpl extends ServiceImpl<LeaveApplicationMapper, LeaveA
     }
 
     @Override
+    public List<LeaveVO> listLeaves(String status) {
+        LambdaQueryWrapper<LeaveApplication> wrapper = new LambdaQueryWrapper<LeaveApplication>()
+                .orderByDesc(LeaveApplication::getCreateTime);
+        if (status != null && !status.isEmpty()) {
+            wrapper.eq(LeaveApplication::getStatus, status);
+        }
+        List<LeaveApplication> list = list(wrapper);
+        return list.stream()
+                .map(l -> {
+                    IdentityUser user = identityService.findById(l.getUserId(), null);
+                    String userName = user != null ? user.getName() : null;
+                    return toVO(l, userName);
+                })
+                .collect(Collectors.toList());
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public void reviewLeave(Long teacherId, Long leaveId, boolean approved, String remark) {
         LeaveApplication leave = getById(leaveId);

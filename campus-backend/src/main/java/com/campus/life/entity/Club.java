@@ -29,6 +29,10 @@ public class Club extends BaseEntity {
     @TableField("leader_id")
     private Long presidentId;
 
+    /** 指导教师ID */
+    @TableField("teacher_id")
+    private Long teacherId;
+
     /** 社长姓名 */
     @TableField(exist = false)
     private String presidentName;
@@ -37,6 +41,6 @@ public class Club extends BaseEntity {
     @TableField("member_count")
     private Integer members;
 
-    /** 状态：active-活跃/inactive-不活跃 */
-    private String status;
+    /** 状态：1-正常（已成立）/ 0-停用 */
+    private Integer status;
 }

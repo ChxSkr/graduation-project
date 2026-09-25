@@ -38,11 +38,17 @@ public class ClubVO {
     /** 成员数量 */
     private Integer members;
 
-    /** 状态：active/inactive */
-    private String status;
+    /** 状态：1-正常（已成立）/ 0-停用 */
+    private Integer status;
 
     /** 社长姓名 */
     private String presidentName;
+
+    /** 指导教师ID */
+    private Long teacherId;
+
+    /** 指导教师姓名 */
+    private String teacherName;
 
     /** 成员数 */
     private Integer memberCount;

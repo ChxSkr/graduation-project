@@ -13,6 +13,7 @@ import com.campus.life.dto.UserImportRequest;
 import com.campus.life.dto.UserImportResultVO;
 import com.campus.life.dto.UserInfoVO;
 import com.campus.life.dto.UserStatsVO;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -38,6 +39,11 @@ public interface SysUserService {
     UserInfoVO updateCurrentUserInfo(UpdateUserRequest request);
 
     /**
+     * 上传并更新当前用户头像（上传成功即落库，同时清理旧头像文件）
+     */
+    UserInfoVO updateAvatar(MultipartFile file);
+
+    /**
      * 修改密码（成功后清除首次登录改密标记）
      */
     void changePassword(ChangePasswordRequest request);
@@ -56,9 +62,12 @@ public interface SysUserService {
     /**
      * 管理员分页查询用户列表（userType 为空时跨三表合并）
      *
-     * @param status 状态筛选：0-禁用 1-正常；为空表示不筛选
+     * @param status  状态筛选：0-禁用 1-正常；为空表示不筛选
+     * @param college 学院筛选，仅对学生的 college 字段生效；为空表示不筛选
+     * @param major   专业筛选，仅对学生的 major 字段生效；为空表示不筛选
      */
-    IPage<UserInfoVO> pageUsers(long current, long size, String keyword, String userType, Integer status);
+    IPage<UserInfoVO> pageUsers(long current, long size, String keyword, String userType, Integer status,
+                                String college, String major);
 
     /**
      * 管理员查询用户详情
@@ -82,9 +91,9 @@ public interface SysUserService {
     void batchUpdateStatus(BatchStatusRequest request);
 
     /**
-     * 按条件导出用户全量列表（不分页）
+     * 按条件导出用户全量列表（不分页）；筛选口径与 pageUsers 一致
      */
-    List<UserInfoVO> listUsersForExport(String keyword, String userType, Integer status);
+    List<UserInfoVO> listUsersForExport(String keyword, String userType, Integer status, String college, String major);
 
     /**
      * 管理员启用/禁用账号

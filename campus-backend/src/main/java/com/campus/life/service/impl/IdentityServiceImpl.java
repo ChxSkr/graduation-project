@@ -23,6 +23,7 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * 身份服务实现：按 UserType 在三张身份表之间派发
@@ -275,8 +276,8 @@ public class IdentityServiceImpl implements IdentityService {
 
     @Override
     public IPage<IdentityUser> pageUsers(long current, long size, String keyword, UserType typeFilter,
-                                        Integer statusFilter) {
-        List<IdentityUser> all = collectUsers(keyword, typeFilter, statusFilter);
+                                        Integer statusFilter, String collegeFilter, String majorFilter) {
+        List<IdentityUser> all = collectUsers(keyword, typeFilter, statusFilter, collegeFilter, majorFilter);
         long total = all.size();
         int from = (int) Math.min(Math.max((current - 1) * size, 0), total);
         int to = (int) Math.min(from + size, total);
@@ -287,20 +288,29 @@ public class IdentityServiceImpl implements IdentityService {
     }
 
     @Override
-    public List<IdentityUser> listUsers(String keyword, UserType typeFilter, Integer statusFilter) {
-        return collectUsers(keyword, typeFilter, statusFilter);
+    public List<IdentityUser> listUsers(String keyword, UserType typeFilter, Integer statusFilter,
+                                        String collegeFilter, String majorFilter) {
+        return collectUsers(keyword, typeFilter, statusFilter, collegeFilter, majorFilter);
     }
 
     /**
      * 跨三张身份表按条件收集用户，统一按主键倒序（新账号在前）
+     * collegeFilter / majorFilter 仅作用于学生表（教师、管理员无专业维度）
      */
-    private List<IdentityUser> collectUsers(String keyword, UserType typeFilter, Integer statusFilter) {
+    private List<IdentityUser> collectUsers(String keyword, UserType typeFilter, Integer statusFilter,
+                                           String collegeFilter, String majorFilter) {
         List<IdentityUser> all = new ArrayList<>();
         if (typeFilter == null || typeFilter == UserType.STUDENT) {
             LambdaQueryWrapper<Student> wrapper = keywordWrapper(new LambdaQueryWrapper<Student>(), keyword,
                     Student::getStudentId, Student::getName);
             if (statusFilter != null) {
                 wrapper.eq(Student::getStatus, statusFilter);
+            }
+            if (StringUtils.hasText(collegeFilter)) {
+                wrapper.eq(Student::getCollege, collegeFilter.trim());
+            }
+            if (StringUtils.hasText(majorFilter)) {
+                wrapper.eq(Student::getMajor, majorFilter.trim());
             }
             for (Student student : studentMapper.selectList(wrapper)) {
                 all.add(toIdentity(student));
@@ -337,6 +347,43 @@ public class IdentityServiceImpl implements IdentityService {
             wrapper.and(w -> w.like(accountColumn, keyword).or().like(nameColumn, keyword));
         }
         return wrapper;
+    }
+
+    @Override
+    public List<IdentityUser> listStudentsByClass(String grade, String major) {
+        LambdaQueryWrapper<Student> wrapper = new LambdaQueryWrapper<Student>()
+                .eq(StringUtils.hasText(grade), Student::getGrade, grade)
+                .eq(StringUtils.hasText(major), Student::getMajor, major)
+                .orderByAsc(Student::getStudentId);
+        return studentMapper.selectList(wrapper).stream()
+                .map(this::toIdentity)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<IdentityUser> listTeachersByName(String name) {
+        if (!StringUtils.hasText(name)) {
+            return new ArrayList<>();
+        }
+        return teacherMapper.selectList(new LambdaQueryWrapper<Teacher>()
+                        .eq(Teacher::getName, name.trim()))
+                .stream()
+                .map(this::toIdentity)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<IdentityUser> listTeachersByKeyword(String keyword) {
+        LambdaQueryWrapper<Teacher> wrapper = new LambdaQueryWrapper<Teacher>()
+                .eq(Teacher::getStatus, 1);
+        if (StringUtils.hasText(keyword)) {
+            String key = keyword.trim();
+            wrapper.and(w -> w.like(Teacher::getName, key).or().like(Teacher::getEmployeeId, key));
+        }
+        wrapper.orderByAsc(Teacher::getEmployeeId).last("LIMIT 20");
+        return teacherMapper.selectList(wrapper).stream()
+                .map(this::toIdentity)
+                .collect(Collectors.toList());
     }
 
     @Override

@@ -38,4 +38,12 @@ public interface LeaveService extends IService<LeaveApplication> {
      * @param remark    审批备注
      */
     void reviewLeave(Long teacherId, Long leaveId, boolean approved, String remark);
+
+    /**
+     * 教师端获取请假列表（可筛状态）
+     *
+     * @param status 可选状态：pending/approved/rejected，为空返回全部
+     * @return 请假VO列表
+     */
+    List<LeaveVO> listLeaves(String status);
 }

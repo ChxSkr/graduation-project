@@ -23,6 +23,7 @@ import com.campus.life.entity.Teacher;
 import com.campus.life.mapper.AdminStatsMapper;
 import com.campus.life.service.AdminGuard;
 import com.campus.life.service.CampusCardService;
+import com.campus.life.service.FileStorageService;
 import com.campus.life.service.IdentityService;
 import com.campus.life.service.SysUserService;
 import com.campus.life.utils.JwtUtils;
@@ -33,6 +34,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -58,6 +60,7 @@ public class SysUserServiceImpl implements SysUserService {
     private final IdentityService identityService;
     private final AdminGuard adminGuard;
     private final AdminStatsMapper adminStatsMapper;
+    private final FileStorageService fileStorageService;
 
     @Override
     public LoginResponse login(LoginRequest request) {
@@ -116,6 +119,30 @@ public class SysUserServiceImpl implements SysUserService {
             patch.setEmail(request.getEmail().trim());
         }
         identityService.updateProfile(patch);
+        return UserInfoVO.of(identityService.getRequired(current.getId(), current.getUserType()));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserInfoVO updateAvatar(MultipartFile file) {
+        IdentityUser current = requireCurrentUser();
+        String previousAvatar = current.getAvatar();
+
+        // 先落盘拿到新 URL，再写库；写库失败时新文件不会被引用（可由后续清理任务回收）
+        String newAvatarUrl = fileStorageService.saveAvatar(file, current.getUserType(), current.getId());
+
+        IdentityUser patch = new IdentityUser();
+        patch.setId(current.getId());
+        patch.setUserType(current.getUserType());
+        patch.setAvatar(newAvatarUrl);
+        identityService.updateProfile(patch);
+
+        // 新头像已生效，旧文件成为垃圾数据：失败只记日志，不影响本次上传结果
+        if (previousAvatar != null && !previousAvatar.equals(newAvatarUrl)) {
+            fileStorageService.deleteAvatar(previousAvatar);
+        }
+
+        log.info("头像更新成功 | userId={} | userType={} | url={}", current.getId(), current.getUserType(), newAvatarUrl);
         return UserInfoVO.of(identityService.getRequired(current.getId(), current.getUserType()));
     }
 
@@ -238,9 +265,10 @@ public class SysUserServiceImpl implements SysUserService {
     }
 
     @Override
-    public IPage<UserInfoVO> pageUsers(long current, long size, String keyword, String userType, Integer status) {
+    public IPage<UserInfoVO> pageUsers(long current, long size, String keyword, String userType, Integer status,
+                                       String college, String major) {
         checkAdmin();
-        return identityService.pageUsers(current, size, keyword, UserType.from(userType), status)
+        return identityService.pageUsers(current, size, keyword, UserType.from(userType), status, college, major)
                 .convert(UserInfoVO::of);
     }
 
@@ -328,10 +356,11 @@ public class SysUserServiceImpl implements SysUserService {
     }
 
     @Override
-    public List<UserInfoVO> listUsersForExport(String keyword, String userType, Integer status) {
+    public List<UserInfoVO> listUsersForExport(String keyword, String userType, Integer status,
+                                               String college, String major) {
         checkAdmin();
         List<UserInfoVO> list = new ArrayList<>();
-        for (IdentityUser user : identityService.listUsers(keyword, UserType.from(userType), status)) {
+        for (IdentityUser user : identityService.listUsers(keyword, UserType.from(userType), status, college, major)) {
             list.add(UserInfoVO.of(user));
         }
         return list;

@@ -11,7 +11,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.stream.Collectors;
 
@@ -82,11 +84,32 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 404
+     * 上传文件超过大小限制
+     * Spring 在 multipart 解析阶段即抛出，早于 Controller，因此需单独兜底，
+     * 否则会落到通用 Exception 分支返回 500「服务器内部错误」。
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public Result<Void> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException e) {
+        log.warn("上传文件超过大小限制: {}", e.getMessage());
+        return Result.error(ResultCode.AVATAR_TOO_LARGE);
+    }
+
+    /**
+     * 404：未匹配到处理器
      */
     @ExceptionHandler(NoHandlerFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public Result<Void> handleNotFoundException(NoHandlerFoundException e) {
+        return Result.error(ResultCode.NOT_FOUND);
+    }
+
+    /**
+     * 404：静态资源不存在（如已被清理的历史头像文件）
+     * 若不单独处理，会被通用 Exception 分支兜成 500，语义不正确。
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public Result<Void> handleNoResourceFoundException(NoResourceFoundException e) {
         return Result.error(ResultCode.NOT_FOUND);
     }
 

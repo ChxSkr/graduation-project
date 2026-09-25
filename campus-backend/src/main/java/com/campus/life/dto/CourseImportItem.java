@@ -6,19 +6,20 @@ import lombok.Data;
 import java.math.BigDecimal;
 
 /**
- * 课程请求
+ * 课表导入的单条课程（管理员按班级导入）
  */
 @Data
-public class CourseRequest {
+public class CourseImportItem {
 
     @NotBlank(message = "课程名称不能为空")
     @Size(max = 100, message = "课程名称过长")
     private String name;
 
-    @Size(max = 50)
+    /** 授课教师姓名（用于匹配教师身份，生成教师课表） */
+    @Size(max = 50, message = "教师姓名过长")
     private String teacher;
 
-    @Size(max = 100)
+    @Size(max = 100, message = "教室名称过长")
     private String classroom;
 
     @NotNull(message = "星期不能为空")
@@ -37,18 +38,19 @@ public class CourseRequest {
     private Integer endSection;
 
     @NotNull(message = "起始周不能为空")
-    @Min(value = 1)
-    @Max(value = 30)
+    @Min(value = 1, message = "周次取值1-30")
+    @Max(value = 30, message = "周次取值1-30")
     private Integer weekStart;
 
     @NotNull(message = "结束周不能为空")
-    @Min(value = 1)
-    @Max(value = 30)
+    @Min(value = 1, message = "周次取值1-30")
+    @Max(value = 30, message = "周次取值1-30")
     private Integer weekEnd;
 
-    private String color = "#1890FF";
+    private String color;
 
-    private BigDecimal credit = BigDecimal.ZERO;
+    private BigDecimal credit;
 
+    @Size(max = 255, message = "备注过长")
     private String remark;
 }
