@@ -1,0 +1,8 @@
+{
+  "module": {
+    "name": "feature_class",
+    "type": "har",
+    "description": "$string:module_feature_class_desc",
+    "deviceTypes": ["phone", "tablet"]
+  }
+}

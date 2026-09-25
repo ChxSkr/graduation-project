@@ -10,6 +10,7 @@ import { CardInfo } from '@campus/common';
 import { Course } from '@campus/common';
 import { NewsItem } from '@campus/common';
 import { ApiError } from '@campus/common';
+import { DateUtil } from '@campus/common';
 
 /**
  * 首页（Tab 页面）
@@ -88,25 +89,8 @@ export struct HomePage {
     const now = new Date();
     const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
     this.todayDate = `${now.getMonth() + 1}月${now.getDate()}日 ${weekDays[now.getDay()]}`;
-    this.currentWeek = this.calcCurrentWeek(now);
-  }
-
-  // 根据当前日期推算学期周次（春季学期 2 月起 / 秋季学期 8 月起，1-20 周）
-  private calcCurrentWeek(now: Date): number {
-    const year = now.getFullYear();
-    const month = now.getMonth() + 1;
-    let semesterStart: Date;
-    if (month >= 8 || month === 1) {
-      semesterStart = new Date(year, 7, 1); // 秋季 8 月 1 日
-    } else {
-      semesterStart = new Date(year, 1, 15); // 春季 2 月 15 日
-    }
-    const diffMs = now.getTime() - semesterStart.getTime();
-    const weekMs = 7 * 24 * 60 * 60 * 1000;
-    const week = Math.floor(diffMs / weekMs) + 1;
-    if (week < 1) return 1;
-    if (week > 20) return 20;
-    return week;
+    // 周次统一由 DateUtil 计算（春/秋季学期自动切换），避免各处口径不一致
+    this.currentWeek = DateUtil.getCurrentWeek();
   }
 
   private async loadCardInfo(): Promise<void> {
@@ -572,7 +556,8 @@ export struct HomePage {
     .scrollBar(BarState.Off)
     .width('100%')
     .height('100%')
-    .backgroundColor(this.getBgPage());
+    .backgroundColor(this.getBgPage())
+    .align(Alignment.Top);
   }
 }
 

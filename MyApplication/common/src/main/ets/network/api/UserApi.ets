@@ -23,6 +23,14 @@ export class UserApi {
     return HttpClient.put<UserInfo>('/user/info', body);
   }
 
+  /**
+   * 上传并更新头像（上传成功即落库，返回带新头像地址的用户信息）
+   * @param filePath 相册选择返回的 uri 或应用沙箱内的图片路径
+   */
+  static uploadAvatar(filePath: string): Promise<UserInfo> {
+    return HttpClient.uploadFile<UserInfo>('/user/avatar', filePath, { fieldName: 'file' });
+  }
+
   /** 修改密码 */
   static changePassword(oldPassword: string, newPassword: string): Promise<void> {
     const params: Record<string, Object> = {

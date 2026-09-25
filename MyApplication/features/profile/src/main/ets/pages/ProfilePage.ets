@@ -8,6 +8,7 @@ import { PreferencesUtil } from '@campus/common';
 import { PrefKeys } from '@campus/common';
 import { UserApi } from '@campus/common';
 import { UserInfo } from '@campus/common';
+import { AvatarUtil } from '@campus/common';
 
 @Entry
 @Component
@@ -16,11 +17,28 @@ export struct ProfilePage {
   @StorageLink('userName') userName: string = '';
   @StorageLink('studentId') studentId: string = '';
   @StorageLink('isLoggedIn') isLoggedIn: boolean = false;
+  // 头像相对地址，由 EditProfilePage 上传成功后写入全局状态
+  @StorageLink('userAvatar') userAvatar: string = '';
   // 用户详细信息
   @State college: string = '';
   @State major: string = '';
   @State grade: string = '';
   @State isLoading: boolean = false;
+
+  // 个人信息副标题：学院 · 专业 · 年级
+  private getProfileSubtitle(): string {
+    const parts: string[] = [];
+    if (this.college) {
+      parts.push(this.college);
+    }
+    if (this.major) {
+      parts.push(this.major);
+    }
+    if (this.grade) {
+      parts.push(this.grade);
+    }
+    return parts.join(' · ');
+  }
 
   // 颜色辅助方法
   private getTextPrimary(): string {
@@ -73,9 +91,13 @@ export struct ProfilePage {
         AppStorage.setOrCreate('userName', userInfo.name);
         PreferencesUtil.putString(PrefKeys.USER_NAME, userInfo.name);
       }
-      if (userInfo.studentId) {
-        AppStorage.setOrCreate('studentId', userInfo.studentId);
-        PreferencesUtil.putString(PrefKeys.STUDENT_ID, userInfo.studentId);
+      // 头像以服务端为准（AppStorage 双向绑定 + Preferences 持久化）
+      AvatarUtil.apply(userInfo.avatar || '');
+      // 学生取学号、教师取工号（account）；均缺失时保留原值
+      const account: string = userInfo.studentId || userInfo.account || '';
+      if (account) {
+        AppStorage.setOrCreate('studentId', account);
+        PreferencesUtil.putString(PrefKeys.STUDENT_ID, account);
       }
       Logger.info('ProfilePage: 用户信息加载成功 ' + userInfo.name);
     } catch (e) {
@@ -90,9 +112,12 @@ export struct ProfilePage {
     ApiConfig.clearToken();
     PreferencesUtil.remove(PrefKeys.STUDENT_ID);
     PreferencesUtil.remove(PrefKeys.USER_NAME);
+    PreferencesUtil.remove(PrefKeys.USER_TYPE);
     AppStorage.setOrCreate('isLoggedIn', false);
     AppStorage.setOrCreate('userName', '');
     AppStorage.setOrCreate('studentId', '');
+    AppStorage.setOrCreate('userType', '');
+    AvatarUtil.clear();
     this.college = '';
     this.major = '';
     this.grade = '';
@@ -152,16 +177,25 @@ export struct ProfilePage {
       // 顶部用户信息区（蓝青渐变背景）
       Column() {
         Row() {
-          // 头像（首字母圆形）
-          Text(this.userName ? this.userName.charAt(0).toUpperCase() : 'U')
-            .fontSize(36)
-            .fontWeight(FontWeight.Bold)
-            .fontColor('#FFFFFF')
-            .width(72)
-            .height(72)
-            .borderRadius(36)
-            .backgroundColor('rgba(255, 255, 255, 0.25)')
-            .textAlign(TextAlign.Center)
+          // 头像：已设置显示图片，未设置回退姓名首字母圆形
+          if (AvatarUtil.hasAvatar(this.userAvatar)) {
+            Image(AvatarUtil.resolveUrl(this.userAvatar))
+              .width(72)
+              .height(72)
+              .borderRadius(36)
+              .objectFit(ImageFit.Cover)
+              .border({ width: 2, color: 'rgba(255, 255, 255, 0.6)' })
+          } else {
+            Text(this.userName ? this.userName.charAt(0).toUpperCase() : 'U')
+              .fontSize(36)
+              .fontWeight(FontWeight.Bold)
+              .fontColor('#FFFFFF')
+              .width(72)
+              .height(72)
+              .borderRadius(36)
+              .backgroundColor('rgba(255, 255, 255, 0.25)')
+              .textAlign(TextAlign.Center)
+          }
 
           // 姓名、学号、学院专业
           Column() {
@@ -175,8 +209,8 @@ export struct ProfilePage {
               .fontColor('rgba(255, 255, 255, 0.85)')
               .margin({ top: 6 })
 
-            if (this.college || this.major) {
-              Text(this.college + ' · ' + this.major)
+            if (this.getProfileSubtitle().length > 0) {
+              Text(this.getProfileSubtitle())
                 .fontSize(13)
                 .fontColor('rgba(255, 255, 255, 0.7)')
                 .margin({ top: 2 })
@@ -233,11 +267,17 @@ export struct ProfilePage {
           .clip(true)
           .margin({ left: 16, right: 16 })
 
-          // 第二组：社团列表、校历查询、考试安排
+          // 第二组：我的班级、社团列表、我的社团、校历查询、考试安排
           this.GroupHeader('校园服务')
           Column() {
+            this.MenuRow(IconConstants.CLASSES, '我的班级', false, () => {
+              this.navigateTo('pages/class/MyClassPage');
+            })
             this.MenuRow(IconConstants.CLUB, '社团列表', false, () => {
               this.navigateTo('pages/club/ClubPage');
+            })
+            this.MenuRow(IconConstants.CHECK_CIRCLE, '我的社团', false, () => {
+              this.navigateTo('pages/club/MyClubPage');
             })
             this.MenuRow(IconConstants.CALENDAR, '校历查询', false, () => {
               this.navigateTo('pages/calendar/CalendarPage');

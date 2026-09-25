@@ -207,6 +207,7 @@ export struct ExamPage {
       }
       .layoutWeight(1)
       .backgroundColor(this.getBgPage())
+      .align(Alignment.Top)
     }
     .width('100%')
     .height('100%')

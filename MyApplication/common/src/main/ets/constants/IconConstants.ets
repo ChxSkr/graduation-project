@@ -31,6 +31,8 @@ export class IconConstants {
   static readonly TEACHER: Resource = $r('app.media.ic_teacher');
   static readonly SEAT: Resource = $r('app.media.ic_seat');
   static readonly NEW: Resource = $r('app.media.ic_new');
+  /** 班级（人员群组语义，复用 ic_club 资源） */
+  static readonly CLASSES: Resource = $r('app.media.ic_club');
 
   // MARK: - 校园生活
   static readonly CARD: Resource = $r('app.media.ic_card');
@@ -57,6 +59,7 @@ export class IconConstants {
   static readonly WECHAT: Resource = $r('app.media.ic_wechat');
   static readonly ALIPAY: Resource = $r('app.media.ic_alipay');
   static readonly BANK_CARD: Resource = $r('app.media.ic_bank_card');
+  static readonly QRCODE: Resource = $r('app.media.ic_qrcode');
 
   // MARK: - 操作与状态
   static readonly SEARCH: Resource = $r('app.media.ic_search');

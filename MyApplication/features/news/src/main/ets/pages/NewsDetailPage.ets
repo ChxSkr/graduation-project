@@ -333,7 +333,8 @@ export struct NewsDetailPage {
         }
         .scrollable(ScrollDirection.Vertical)
         .scrollBar(BarState.Off)
-        .layoutWeight(1);
+        .layoutWeight(1)
+        .align(Alignment.Top);
 
         // 底部互动栏
         Divider()

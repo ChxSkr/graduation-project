@@ -5,10 +5,13 @@ import { PreferencesUtil } from '../database/PreferencesUtil';
  */
 export class ApiConfig {
   /** 后端服务器基础地址（实际部署时修改为真实 IP） */
-  static readonly BASE_URL: string = 'http://172.25.9.22:8080/api';
+  static readonly BASE_URL: string = 'http://172.16.3.238:8080/api';
 
   /** 请求超时时间（毫秒） */
   static readonly TIMEOUT: number = 15000;
+
+  /** 文件上传超时时间（毫秒）：上传体积远大于普通请求，单独放宽 */
+  static readonly UPLOAD_TIMEOUT: number = 60000;
 
   /** Token 相关存储 key */
   static readonly TOKEN_KEY: string = 'auth_token';
@@ -21,6 +24,14 @@ export class ApiConfig {
       return path;
     }
     return ApiConfig.BASE_URL + (path.startsWith('/') ? path : '/' + path);
+  }
+
+  /**
+   * 将后端返回的相对文件地址（如 /uploads/avatar/xxx.jpg）转为完整可访问 URL
+   * 说明：后端 context-path 为 /api，静态资源同样挂在 /api 下，故与接口地址拼接方式一致
+   */
+  static buildFileUrl(path: string): string {
+    return ApiConfig.buildUrl(path);
   }
 
   /**

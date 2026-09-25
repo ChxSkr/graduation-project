@@ -35,6 +35,7 @@ export class ColorConstants {
   static readonly SKY = '#3FB6FF';
   static readonly ROSE = '#FF8FB1';
   static readonly AMBER = '#FFB454';
+  static readonly ORANGE_BRIGHT = '#FFA940';
   static readonly CORAL = '#FF6B6B';
   static readonly LEAF = '#27C49A';
 

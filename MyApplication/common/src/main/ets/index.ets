@@ -14,16 +14,37 @@ export { IconConstants } from './constants/IconConstants';
 export { RouteName } from './constants/RouteConstants';
 export { PreferencesUtil } from './database/PreferencesUtil';
 export { CardInfo, ConsumptionRecord } from './models/CampusCard';
+export { ClassInfo, ClassMember } from './models/ClassInfo';
+export {
+  ClubVO,
+  ClubDetailVO,
+  ClubCreationApplyRequest,
+  ClubCreationVO,
+  ClubJoinVO,
+  JoinRequestVO,
+  PresidedClubVO,
+  MyClubBundleVO,
+  ClubReviewRequest,
+  TeacherOption
+} from './models/Club';
 export { Course } from './models/Course';
+export { CourseChangeApplyRequest, CourseChangeVO } from './models/CourseChange';
+export { HomeworkCreateRequest, HomeworkVO } from './models/Homework';
+export { LeaveReviewRequest, LeaveVO } from './models/Leave';
 export { ItemType, LostFoundItem } from './models/LostFound';
 export { NewsCategory, NewsItem } from './models/News';
 export { QuickEntry } from './models/QuickEntry';
 export { UserInfo } from './models/User';
 export { ApiConfig, ApiPageResult, ApiResult } from './network/ApiConfig';
-export { ApiError, HttpClient, RequestOptions } from './network/HttpClient';
+export { ApiError, HttpClient, RequestOptions, UploadOptions } from './network/HttpClient';
 export { AuthApi, LoginResponse } from './network/api/AuthApi';
 export { CardApi, MonthlySummary } from './network/api/CardApi';
-export { CourseApi, CourseParams } from './network/api/CourseApi';
+export { ClassApi } from './network/api/ClassApi';
+export { ClubApi } from './network/api/ClubApi';
+export { CourseApi } from './network/api/CourseApi';
+export { CourseChangeApi } from './network/api/CourseChangeApi';
+export { HomeworkApi } from './network/api/HomeworkApi';
+export { LeaveApi } from './network/api/LeaveApi';
 export { ListParams, LostFoundApi, MyListParams, PublishParams } from './network/api/LostFoundApi';
 export { NewsApi, PageParams } from './network/api/NewsApi';
 export { PaymentApi, PaymentVO } from './network/api/PaymentApi';
@@ -35,6 +56,7 @@ export { MockCourses } from './services/mock/MockCourses';
 export { MockLostFound } from './services/mock/MockLostFound';
 export { MockNews } from './services/mock/MockNews';
 export { MockUser } from './services/mock/MockUser';
+export { AvatarUtil } from './utils/AvatarUtil';
 export { CommonUtil } from './utils/CommonUtil';
 export { DateUtil } from './utils/DateUtil';
 export { DebounceUtil } from './utils/DebounceUtil';

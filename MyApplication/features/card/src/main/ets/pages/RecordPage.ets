@@ -76,15 +76,15 @@ export struct RecordPage {
   }
 
   // 按月分组，返回 [{ month, records }] 按月份降序
+  // ⚠️ 时间字段缺失的记录归入「未知月份」分组，绝不 continue 丢弃（曾因字段名不匹配静默丢光全部记录）
   private getGroupedRecords(): MonthGroup[] {
     const filtered = this.getFilteredRecords();
     const monthMap = new Map<string, ConsumptionRecord[]>();
 
     for (const record of filtered) {
-      if (!record.time || record.time.length < 7) {
-        continue;
-      }
-      const month = record.time.substring(0, 7); // YYYY-MM
+      const month = (record.time && record.time.length >= 7)
+        ? record.time.substring(0, 7) // YYYY-MM
+        : UNKNOWN_MONTH;
       if (!monthMap.has(month)) {
         monthMap.set(month, []);
       }
@@ -95,8 +95,16 @@ export struct RecordPage {
     monthMap.forEach((records: ConsumptionRecord[], month: string) => {
       groups.push({ month: month, records: records });
     });
-    // 按月份降序排序
-    groups.sort((a: MonthGroup, b: MonthGroup) => b.month.localeCompare(a.month));
+    // 按月份降序排序；未知月份固定排在最后
+    groups.sort((a: MonthGroup, b: MonthGroup) => {
+      if (a.month === UNKNOWN_MONTH) {
+        return 1;
+      }
+      if (b.month === UNKNOWN_MONTH) {
+        return -1;
+      }
+      return b.month.localeCompare(a.month);
+    });
     return groups;
   }
 
@@ -109,6 +117,12 @@ export struct RecordPage {
     const sorted = this.monthlySummaries.slice().sort((a: MonthlySummary, b: MonthlySummary) =>
       b.month.localeCompare(a.month));
     return sorted[0];
+  }
+
+  // 概览标题的月份前缀：取最近有记录的月份，无数据时回退「本月」
+  private getSummaryMonthPrefix(): string {
+    const summary = this.getCurrentMonthSummary();
+    return summary ? summary.month + ' ' : '本月';
   }
 
   // MARK: - 筛选切换
@@ -189,7 +203,7 @@ export struct RecordPage {
   SummarySection() {
     Row() {
       Column({ space: 4 }) {
-        Text('本月充值')
+        Text(this.getSummaryMonthPrefix() + '充值')
           .fontSize(12)
           .fontColor(this.getTextTertiary());
         Text('¥' + CommonUtil.formatMoney(this.getCurrentMonthSummary()?.totalRecharge ?? 0))
@@ -206,7 +220,7 @@ export struct RecordPage {
         .color(this.getDividerColor());
 
       Column({ space: 4 }) {
-        Text('本月消费')
+        Text(this.getSummaryMonthPrefix() + '消费')
           .fontSize(12)
           .fontColor(this.getTextTertiary());
         Text('¥' + CommonUtil.formatMoney(this.getCurrentMonthSummary()?.totalConsume ?? 0))
@@ -371,7 +385,8 @@ export struct RecordPage {
         }
         .scrollable(ScrollDirection.Vertical)
         .scrollBar(BarState.Off)
-        .layoutWeight(1);
+        .layoutWeight(1)
+        .align(Alignment.Top);
       }
     }
     .width('100%')
@@ -379,6 +394,11 @@ export struct RecordPage {
     .backgroundColor(this.getBgPage());
   }
 }
+
+/**
+ * 时间字段缺失时的兜底分组名
+ */
+const UNKNOWN_MONTH: string = '未知月份';
 
 /**
  * 筛选项（内部类型）

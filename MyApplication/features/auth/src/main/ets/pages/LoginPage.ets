@@ -99,10 +99,14 @@ export struct LoginPage {
       const userInfo: UserInfo = resp.userInfo;
       const userName = userInfo?.name ?? '';
       const sid = userInfo?.account ?? userInfo?.studentId ?? this.account.trim();
+      // 以服务端返回的身份为准，兜底用所选身份；供教师端 UI 分流
+      const effectiveUserType: string = userInfo?.userType ?? userType;
       PreferencesUtil.putString(PrefKeys.STUDENT_ID, sid);
       PreferencesUtil.putString(PrefKeys.USER_NAME, userName);
+      PreferencesUtil.putString(PrefKeys.USER_TYPE, effectiveUserType);
       AppStorage.setOrCreate('studentId', sid);
       AppStorage.setOrCreate('userName', userName);
+      AppStorage.setOrCreate('userType', effectiveUserType);
 
       if (resp.mustChangePassword === true) {
         CommonUtil.showToast('首次登录，请先修改初始密码');

@@ -5,13 +5,27 @@ export class DateUtil {
     return day === 0 ? 7 : day;
   }
 
-  // 学期开始日期（2026年3月1日周一 - 春季学期）
-  private static readonly SEMESTER_START_DATE: Date = new Date(2026, 2, 1);
+  /**
+   * 学期开始日期（1 月视为上一年秋季学期的延续）
+   * 春季学期：3 月 1 日开学 ｜ 秋季学期：9 月 1 日开学
+   */
+  static getSemesterStartDate(base?: Date): Date {
+    const now: Date = base ? new Date(base) : new Date();
+    const year: number = now.getFullYear();
+    const month: number = now.getMonth() + 1;
+    if (month >= 2 && month <= 7) {
+      return new Date(year, 2, 1);
+    }
+    if (month >= 8) {
+      return new Date(year, 8, 1);
+    }
+    return new Date(year - 1, 8, 1);
+  }
 
-  // 获取当前周次（基于学期开始日期，1-20）
+  // 获取当前周次（基于当前学期的开学日期，1-20）
   static getCurrentWeek(): number {
     const now = new Date();
-    const start = new Date(DateUtil.SEMESTER_START_DATE);
+    const start = DateUtil.getSemesterStartDate(now);
     // 计算天数差（去掉时分秒影响）
     start.setHours(0, 0, 0, 0);
     now.setHours(0, 0, 0, 0);
@@ -37,9 +51,9 @@ export class DateUtil {
   }
 
   // 根据周次获取该周的日期数组（周一到周日）
-  // 周次基于学期开始日期计算：第1周 = 学期开始那一周
+  // 周次基于当前学期开学日期计算：第1周 = 开学那一周
   static getWeekDatesByWeek(week: number): Date[] {
-    const start = new Date(DateUtil.SEMESTER_START_DATE);
+    const start = DateUtil.getSemesterStartDate();
     const currentDay = start.getDay() === 0 ? 7 : start.getDay();
     const monday = new Date(start);
     monday.setDate(start.getDate() - currentDay + 1);

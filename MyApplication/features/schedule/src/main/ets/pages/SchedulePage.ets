@@ -17,11 +17,12 @@ interface DayRenderItem {
 
 /**
  * 课表页面（Tab页）
- * 展示周课表网格，支持周次切换、点击课程查看详情、添加课程
+ * 课表由系统管理员统一导入：学生仅可查看，教师可对上课时间 / 上课地点发起调课申请
  */
 @Component
 export struct SchedulePage {
   @StorageLink('darkMode') isDarkMode: boolean = false;
+  @StorageLink('userType') userType: string = '';
   @State currentWeek: number = 1;
   @State courses: Course[] = [];
   @State isLoading: boolean = false;
@@ -127,6 +128,11 @@ export struct SchedulePage {
     return items;
   }
 
+  // 是否为教师端
+  private isTeacher(): boolean {
+    return this.userType === 'TEACHER';
+  }
+
   private onCourseClick(course: Course): void {
     router.pushUrl({
       url: 'pages/schedule/CourseDetailPage',
@@ -134,8 +140,8 @@ export struct SchedulePage {
     });
   }
 
-  private goAddCourse(): void {
-    router.pushUrl({ url: 'pages/schedule/AddCoursePage' });
+  private goMyChangeRequests(): void {
+    router.pushUrl({ url: 'pages/schedule/CourseChangeListPage' });
   }
 
   // MARK: - 构建器
@@ -248,7 +254,7 @@ export struct SchedulePage {
         } else {
           this.EmptyCell()
         }
-      }, (item: DayRenderItem) => `${day}_${item.section}`)
+      }, (item: DayRenderItem) => `${day}_${item.section}_${item.hasCourse ? item.course.id : 'empty'}`)
     }
     .width('100%')
     .height(AppConstants.DEFAULT_DAILY_SECTIONS * this.sectionHeight)
@@ -298,10 +304,17 @@ export struct SchedulePage {
             .backgroundColor(this.getBgCard())
 
             // 7天课程列
+            // 注意：此处不使用 ForEach 遍历 dayList —— dayList 为常量数组，ForEach 数据源恒定，
+            // 状态 courses 异步回填后其子节点会被复用而不重新渲染，导致课表课程块不显示。
+            // 直接调用 @Builder 可保证组件重渲染时重新读取 courses。
             Row() {
-              ForEach(this.dayList, (day: number) => {
-                this.DayColumn(day)
-              }, (day: number) => day.toString())
+              this.DayColumn(1)
+              this.DayColumn(2)
+              this.DayColumn(3)
+              this.DayColumn(4)
+              this.DayColumn(5)
+              this.DayColumn(6)
+              this.DayColumn(7)
             }
             .layoutWeight(1)
           }
@@ -310,22 +323,25 @@ export struct SchedulePage {
         }
         .layoutWeight(1)
         .backgroundColor(this.getBgPage())
+        .align(Alignment.Top)
       }
       .width('100%')
       .height('100%')
       .backgroundColor(this.getBgPage())
 
-      // 底部加课按钮
-      Button('加课')
-        .width(120)
-        .height(44)
-        .borderRadius(22)
-        .backgroundColor(ColorConstants.PRIMARY)
-        .fontColor('#FFFFFF')
-        .fontSize(16)
-        .fontWeight(FontWeight.Medium)
-        .margin({ bottom: 88 })
-        .onClick(() => this.goAddCourse())
+      // 教师端：查看调课申请记录入口（学生端为纯只读，无底部操作）
+      if (this.isTeacher()) {
+        Button('我的调课申请')
+          .width(140)
+          .height(44)
+          .borderRadius(22)
+          .backgroundColor(ColorConstants.PRIMARY)
+          .fontColor('#FFFFFF')
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .margin({ bottom: 88 })
+          .onClick(() => this.goMyChangeRequests())
+      }
     }
     .width('100%')
     .height('100%')

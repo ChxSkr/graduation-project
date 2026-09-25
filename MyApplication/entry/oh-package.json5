@@ -16,6 +16,7 @@
     "@campus/feature-profile": "file:../features/profile",
     "@campus/feature-settings": "file:../features/settings",
     "@campus/feature-academics": "file:../features/academics",
-    "@campus/feature-campus": "file:../features/campus"
+    "@campus/feature-campus": "file:../features/campus",
+    "@campus/feature-class": "file:../features/class"
   }
 }

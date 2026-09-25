@@ -1,9 +1,13 @@
 import { Course } from '@campus/common';
 import { Logger } from '@campus/common';
 import { DateUtil } from '@campus/common';
-import { CourseApi, CourseParams } from '@campus/common';
+import { CourseApi } from '@campus/common';
 import { ApiError } from '@campus/common';
 
+/**
+ * 课表视图模型（只读）
+ * 课表由管理员统一导入，学生只读；教师调整上课时间/地点走调课申请，不在此处理。
+ */
 @Observed
 export class ScheduleViewModel {
   courseList: Course[] = [];
@@ -55,97 +59,10 @@ export class ScheduleViewModel {
   }
 
   /**
-   * 根据 ID 获取课程（优先从内存找，找不到则请求后端）
+   * 根据 ID 获取课程（优先从内存找）
    */
   getCourseById(id: string): Course | undefined {
     return this.courseList.find(c => String(c.id) === String(id));
-  }
-
-  /**
-   * 新增课程（调用后端）
-   * @returns 成功返回 true；失败返回 false
-   */
-  async addCourse(course: Course): Promise<boolean> {
-    try {
-      const params: CourseParams = {
-        name: course.name,
-        teacher: course.teacher,
-        classroom: course.classroom,
-        dayOfWeek: course.dayOfWeek,
-        startSection: course.startSection,
-        endSection: course.endSection,
-        weekStart: course.weekStart,
-        weekEnd: course.weekEnd,
-        color: course.color,
-        credit: course.credit,
-        remark: course.remark
-      };
-      const created = await CourseApi.add(params);
-      this.courseList.push(created);
-      Logger.info('Course added: ' + course.name);
-      return true;
-    } catch (e) {
-      this.handleApiError(e, 'addCourse');
-      return false;
-    }
-  }
-
-  /**
-   * 删除课程
-   */
-  async deleteCourse(courseId: string): Promise<boolean> {
-    try {
-      const idNum = Number(courseId);
-      if (Number.isNaN(idNum)) {
-        Logger.error('Invalid courseId: ' + courseId);
-        return false;
-      }
-      await CourseApi.remove(idNum);
-      const index = this.courseList.findIndex(c => String(c.id) === String(courseId));
-      if (index > -1) {
-        this.courseList.splice(index, 1);
-      }
-      Logger.info('Course deleted: ' + courseId);
-      return true;
-    } catch (e) {
-      this.handleApiError(e, 'deleteCourse');
-      return false;
-    }
-  }
-
-  /**
-   * 修改课程
-   */
-  async updateCourse(course: Course): Promise<boolean> {
-    try {
-      const idNum = Number(course.id);
-      if (Number.isNaN(idNum)) {
-        Logger.error('Invalid courseId: ' + course.id);
-        return false;
-      }
-      const params: CourseParams = {
-        name: course.name,
-        teacher: course.teacher,
-        classroom: course.classroom,
-        dayOfWeek: course.dayOfWeek,
-        startSection: course.startSection,
-        endSection: course.endSection,
-        weekStart: course.weekStart,
-        weekEnd: course.weekEnd,
-        color: course.color,
-        credit: course.credit,
-        remark: course.remark
-      };
-      await CourseApi.update(idNum, params);
-      const index = this.courseList.findIndex(c => String(c.id) === String(course.id));
-      if (index > -1) {
-        this.courseList[index] = course;
-      }
-      return true;
-    } catch (e) {
-      this.handleApiError(e, 'updateCourse');
-      return false;
-    }
   }
 
   setCurrentWeek(week: number): void {

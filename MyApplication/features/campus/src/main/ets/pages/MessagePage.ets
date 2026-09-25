@@ -286,6 +286,7 @@ export struct MessagePage {
           .scrollBar(BarState.Off)
           .width('100%')
           .margin({ top: 12, bottom: 8 })
+          .align(Alignment.Start)
 
           // 消息列表
           if (this.filteredList.length > 0) {

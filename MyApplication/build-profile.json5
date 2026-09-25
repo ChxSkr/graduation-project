@@ -141,6 +141,18 @@
       ]
     },
     {
+      "name": "feature_class",
+      "srcPath": "./features/class",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    },
+    {
       "name": "common",
       "srcPath": "./common",
       "targets": [

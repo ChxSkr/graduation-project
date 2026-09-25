@@ -6,27 +6,43 @@ import { PreferencesUtil } from '@campus/common';
 import { PrefKeys } from '@campus/common';
 import { LoginPage } from '@campus/feature-auth';
 import { HomePage } from '@campus/feature-home';
+import { TeacherHomePage } from '@campus/feature-home';
+import { HomeworkPage } from '@campus/feature-home';
+import { LeaveApprovalPage } from '@campus/feature-home';
 import { NewsPage } from '@campus/feature-news';
 import { SchedulePage } from '@campus/feature-schedule';
 import { ActivityPage } from '@campus/feature-campus';
 import { ProfilePage } from '@campus/feature-profile';
+import { TeacherProfilePage } from '@campus/feature-profile';
 
 /**
  * 应用入口页面
- * 包含 5 个 Tab：首页 / 资讯 / 课表 / 活动 / 我的
- * 未登录时显示 LoginPage，已登录后显示分段 TabBar + 各 Tab 内容
+ * 学生端：首页 / 资讯 / 课表 / 活动 / 我的
+ * 教师端：工作台 / 课表 / 作业 / 审批 / 我的
+ * 未登录时显示 LoginPage；已登录后根据 userType 选择学生端或教师端 UI
  */
 @Entry
 @Component
 struct Index {
   @StorageLink('isLoggedIn') isLoggedIn: boolean = false;
+  @StorageLink('userType') userType: string = '';
   @State currentIndex: number = 0;
+  // 教师工作台快捷入口跳转指令（由 TeacherHomePage 写入，Index 监听后切换对应 Tab）
+  @StorageLink('teacherTargetTab') @Watch('onTeacherTabTarget') teacherTargetTab: number = -1;
 
-  private tabs: SegTabItem[] = [
+  private readonly studentTabs: SegTabItem[] = [
     { title: '首页', icon: IconConstants.HOME },
     { title: '资讯', icon: IconConstants.NEWS },
     { title: '课表', icon: IconConstants.CALENDAR },
     { title: '活动', icon: IconConstants.ACTIVITY },
+    { title: '我的', icon: IconConstants.PERSON }
+  ];
+
+  private readonly teacherTabs: SegTabItem[] = [
+    { title: '工作台', icon: IconConstants.HOME },
+    { title: '课表', icon: IconConstants.CALENDAR },
+    { title: '作业', icon: IconConstants.DOCUMENT },
+    { title: '审批', icon: IconConstants.CHECK_CIRCLE },
     { title: '我的', icon: IconConstants.PERSON }
   ];
 
@@ -38,12 +54,32 @@ struct Index {
       // 恢复本地缓存的用户信息
       const userName = PreferencesUtil.getString(PrefKeys.USER_NAME, '');
       const studentId = PreferencesUtil.getString(PrefKeys.STUDENT_ID, '');
+      const userType = PreferencesUtil.getString(PrefKeys.USER_TYPE, '');
+      // 头像先取本地缓存，页面 @StorageLink('userAvatar') 可在接口返回前先渲染
+      const userAvatar = PreferencesUtil.getString(PrefKeys.USER_AVATAR, '');
       AppStorage.setOrCreate('userName', userName);
       AppStorage.setOrCreate('studentId', studentId);
+      AppStorage.setOrCreate('userType', userType);
+      AppStorage.setOrCreate('userAvatar', userAvatar);
+    } else {
+      AppStorage.setOrCreate('userAvatar', '');
     }
   }
 
-  // MARK: - 各 Tab 内容构建器（使用 Navigation 包裹并隐藏标题栏）
+  // 是否为教师端
+  private isTeacherMode(): boolean {
+    return this.userType === 'TEACHER';
+  }
+
+  // 教师工作台快捷入口跳转
+  private onTeacherTabTarget(): void {
+    if (this.isTeacherMode() && this.teacherTargetTab >= 0 && this.teacherTargetTab < 5) {
+      this.currentIndex = this.teacherTargetTab;
+      AppStorage.setOrCreate('teacherTargetTab', -1);
+    }
+  }
+
+  // MARK: - 学生端 Tab 内容构建器
   @Builder
   HomeTab() {
     Navigation() {
@@ -79,18 +115,44 @@ struct Index {
   @Builder
   ProfileTab() {
     Navigation() {
-      ProfilePage()
+      if (this.isTeacherMode()) {
+        TeacherProfilePage()
+      } else {
+        ProfilePage()
+      }
     }
     .hideTitleBar(true)
   }
 
-  // MARK: - 当前 Tab 内容
+  // MARK: - 教师端 Tab 内容构建器
   @Builder
-  ContentArea() {
-    // 使用 Stack 叠加：内容铺满全屏并可延伸至悬浮导航栏之下，
-    // 导航栏作为浮层叠加在内容之上（毛玻璃透出下方内容）
+  TeacherHomeTab() {
+    Navigation() {
+      TeacherHomePage()
+    }
+    .hideTitleBar(true)
+  }
+
+  @Builder
+  HomeworkTab() {
+    Navigation() {
+      HomeworkPage()
+    }
+    .hideTitleBar(true)
+  }
+
+  @Builder
+  LeaveApprovalTab() {
+    Navigation() {
+      LeaveApprovalPage()
+    }
+    .hideTitleBar(true)
+  }
+
+  // MARK: - 学生端内容区
+  @Builder
+  StudentContentArea() {
     Stack({ alignContent: Alignment.Bottom }) {
-      // 内容区域
       Stack() {
         if (this.currentIndex === 0) {
           this.HomeTab();
@@ -107,9 +169,41 @@ struct Index {
       .width('100%')
       .height('100%')
 
-      // 悬浮玻璃导航栏
       SegmentedTabBar({
-        tabs: this.tabs,
+        tabs: this.studentTabs,
+        currentIndex: $currentIndex,
+        onTabChange: (index: number) => {
+          this.currentIndex = index;
+        }
+      })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(ColorConstants.BG_PAGE)
+  }
+
+  // MARK: - 教师端内容区
+  @Builder
+  TeacherContentArea() {
+    Stack({ alignContent: Alignment.Bottom }) {
+      Stack() {
+        if (this.currentIndex === 0) {
+          this.TeacherHomeTab();
+        } else if (this.currentIndex === 1) {
+          this.ScheduleTab();
+        } else if (this.currentIndex === 2) {
+          this.HomeworkTab();
+        } else if (this.currentIndex === 3) {
+          this.LeaveApprovalTab();
+        } else {
+          this.ProfileTab();
+        }
+      }
+      .width('100%')
+      .height('100%')
+
+      SegmentedTabBar({
+        tabs: this.teacherTabs,
         currentIndex: $currentIndex,
         onTabChange: (index: number) => {
           this.currentIndex = index;
@@ -123,7 +217,11 @@ struct Index {
 
   build() {
     if (this.isLoggedIn) {
-      this.ContentArea();
+      if (this.isTeacherMode()) {
+        this.TeacherContentArea();
+      } else {
+        this.StudentContentArea();
+      }
     } else {
       // 未登录显示登录页
       Navigation() {

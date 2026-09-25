@@ -1,0 +1,11 @@
+{
+  "name": "@campus/feature-class",
+  "version": "1.0.0",
+  "description": "班级模块：我的班级 / 同班同学 / 我的教学班级 / 班级学生名单",
+  "main": "src/main/ets/index.ets",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    "@campus/common": "file:../../common"
+  }
+}

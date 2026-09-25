@@ -8,7 +8,13 @@ export class RouteName {
 
   // 课程表二级页面
   static readonly COURSE_DETAIL = 'CourseDetailPage';
-  static readonly ADD_COURSE = 'AddCoursePage';
+  static readonly COURSE_CHANGE_APPLY = 'CourseChangeApplyPage';
+  static readonly COURSE_CHANGE_LIST = 'CourseChangeListPage';
+
+  // 班级二级页面
+  static readonly MY_CLASS = 'MyClassPage';
+  static readonly TEACHER_CLASS = 'TeacherClassPage';
+  static readonly CLASS_DETAIL = 'ClassDetailPage';
 
   // 校园卡二级页面
   static readonly RECHARGE = 'RechargePage';

@@ -174,6 +174,7 @@ export struct GradePage {
     .scrollable(ScrollDirection.Horizontal)
     .scrollBar(BarState.Off)
     .backgroundColor(this.getBgCard())
+    .align(Alignment.Start)
   }
 
   @Builder
@@ -348,6 +349,7 @@ export struct GradePage {
       }
       .layoutWeight(1)
       .backgroundColor(this.getBgPage())
+      .align(Alignment.Top)
     }
     .width('100%')
     .height('100%')

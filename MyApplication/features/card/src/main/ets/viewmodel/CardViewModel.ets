@@ -3,6 +3,9 @@ import { Logger } from '@campus/common';
 import { CardApi } from '@campus/common';
 import { ApiError } from '@campus/common';
 
+/** 时间字段缺失时的兜底分组名 */
+const UNKNOWN_MONTH: string = '未知月份';
+
 export interface MonthlySummary {
   totalRecharge: number;
   totalConsume: number;
@@ -75,11 +78,10 @@ export class CardViewModel {
     const filtered = this.getFilteredRecords();
 
     for (const record of filtered) {
-      // Skip records with undefined or empty time
-      if (!record.time || record.time.length < 7) {
-        continue;
-      }
-      const month = record.time.substring(0, 7); // YYYY-MM
+      // 时间字段缺失时归入「未知月份」，不丢弃记录
+      const month = (record.time && record.time.length >= 7)
+        ? record.time.substring(0, 7) // YYYY-MM
+        : UNKNOWN_MONTH;
       if (!monthMap.has(month)) {
         monthMap.set(month, []);
       }

@@ -9,6 +9,9 @@ export interface Course {
   weekStart: number;
   weekEnd: number;
   color: string;
-  credit: number;
+  /** 学分：仅学生课表（student_course）返回，教师课表（teacher_course）无此字段 */
+  credit?: number;
   remark?: string;
+  /** 授课班级：仅教师课表（teacher_course）返回 */
+  className?: string;
 }

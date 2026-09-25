@@ -6,5 +6,8 @@
 
 export { ActivityPage } from './pages/ActivityPage';
 export { ClubPage } from './pages/ClubPage';
+export { ClubDetailPage } from './pages/ClubDetailPage';
+export { ClubCreatePage } from './pages/ClubCreatePage';
+export { MyClubPage } from './pages/MyClubPage';
 export { MessagePage } from './pages/MessagePage';
 export { SquarePage } from './pages/SquarePage';

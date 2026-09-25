@@ -7,6 +7,7 @@ export interface UserInfo {
   college: string;
   major: string;
   grade: string;
+  title?: string;
   avatar?: string;
   phone: string;
   email: string;

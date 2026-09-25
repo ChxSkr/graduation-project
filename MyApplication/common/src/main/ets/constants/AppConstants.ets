@@ -15,6 +15,10 @@ export class PrefKeys {
   // 登录状态相关
   static readonly STUDENT_ID = 'student_id';
   static readonly USER_NAME = 'user_name';
+  // 用户身份（STUDENT / TEACHER / ADMIN），用于教师端 UI 分流
+  static readonly USER_TYPE = 'user_type';
+  // 用户头像（后端返回的相对地址，如 /uploads/avatar/av_s12_xxx.jpg）
+  static readonly USER_AVATAR = 'user_avatar';
   // 校园卡余额预警
   static readonly CARD_WARN_ENABLED = 'card_warn_enabled';
   static readonly CARD_WARN_THRESHOLD = 'card_warn_threshold';

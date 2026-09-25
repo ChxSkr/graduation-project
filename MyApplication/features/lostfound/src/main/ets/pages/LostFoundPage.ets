@@ -187,7 +187,8 @@ export struct LostFoundPage {
     }
     .scrollable(ScrollDirection.Horizontal)
     .scrollBar(BarState.Off)
-    .width('100%');
+    .width('100%')
+    .align(Alignment.Start);
   }
 
   // MARK: - 搜索框
@@ -369,7 +370,8 @@ export struct LostFoundPage {
           }
           .scrollable(ScrollDirection.Vertical)
           .scrollBar(BarState.Off)
-          .layoutWeight(1);
+          .layoutWeight(1)
+          .align(Alignment.Top);
         }
       }
       .width('100%')

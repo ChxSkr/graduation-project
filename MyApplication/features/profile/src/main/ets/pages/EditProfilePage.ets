@@ -8,10 +8,28 @@ import { Logger } from '@campus/common';
 import { PreferencesUtil } from '@campus/common';
 import { PrefKeys } from '@campus/common';
 import { UserInfo } from '@campus/common';
+import { AvatarUtil } from '@campus/common';
+import { ApiError } from '@campus/common';
+
+/**
+ * 表单行参数
+ * 注意：必须整体作为一个对象「按引用」传入 @Builder，
+ * 否则 ArkUI 对 @Builder 的按值传参不会随状态变量变化刷新 UI，
+ * 会导致异步加载的资料无法回填到输入框。
+ */
+interface EditFormRowOptions {
+  label: string;
+  value: string;
+  placeholder: string;
+  editable: boolean;
+  isLast: boolean;
+  onValueChange: (value: string) => void;
+}
 
 @Component
 export struct EditProfilePage {
   @StorageLink('darkMode') isDarkMode: boolean = false;
+  @StorageLink('userType') userType: string = '';
   // 表单字段
   @State name: string = '';
   @State studentId: string = '';
@@ -20,6 +38,9 @@ export struct EditProfilePage {
   @State grade: string = '';
   @State phone: string = '';
   @State email: string = '';
+  // 头像（后端返回的相对地址，如 /uploads/avatar/av_s12_xxx.jpg）
+  @State avatar: string = '';
+  @State isUploadingAvatar: boolean = false;
   // 原始数据（用于变更检测）
   @State originalName: string = '';
   @State originalCollege: string = '';
@@ -73,12 +94,16 @@ export struct EditProfilePage {
     try {
       const userInfo: UserInfo = await UserApi.getInfo();
       this.name = userInfo.name || '';
-      this.studentId = userInfo.studentId || '';
+      // 学生取学号、教师取工号（account）
+      this.studentId = userInfo.studentId || userInfo.account || '';
       this.college = userInfo.college || '';
       this.major = userInfo.major || '';
       this.grade = userInfo.grade || '';
       this.phone = userInfo.phone || '';
       this.email = userInfo.email || '';
+      // 头像以服务端为准，并同步到全局状态与本地缓存
+      this.avatar = userInfo.avatar || '';
+      AvatarUtil.apply(this.avatar);
       // 保存原始数据用于变更检测
       this.originalName = this.name;
       this.originalCollege = this.college;
@@ -161,6 +186,36 @@ export struct EditProfilePage {
     }
   }
 
+  /**
+   * 更换头像：选图 → 上传 → 即时生效
+   *
+   * 上传接口在服务端完成「落盘 + 写库 + 清理旧文件」，因此选图成功后无需再点保存；
+   * 用户取消选择时静默返回，不打断编辑流程。
+   */
+  private async changeAvatar(): Promise<void> {
+    if (this.isUploadingAvatar) {
+      return;
+    }
+    const localUri: string = await AvatarUtil.pickImage();
+    if (!localUri) {
+      return;
+    }
+    this.isUploadingAvatar = true;
+    try {
+      const updatedUser: UserInfo = await UserApi.uploadAvatar(localUri);
+      this.avatar = updatedUser.avatar || '';
+      AvatarUtil.apply(this.avatar);
+      Logger.info('EditProfilePage: 头像更新成功 ' + this.avatar);
+      CommonUtil.showToast('头像已更新');
+    } catch (e) {
+      const err = e as ApiError;
+      Logger.error('EditProfilePage: 头像上传失败 ' + JSON.stringify(e));
+      CommonUtil.showToast(err.message || '头像上传失败，请重试');
+    } finally {
+      this.isUploadingAvatar = false;
+    }
+  }
+
   @Builder
   GroupHeader(title: string) {
     Text(title)
@@ -170,26 +225,26 @@ export struct EditProfilePage {
   }
 
   @Builder
-  FormRow(label: string, isLast: boolean, value: string, placeholder: string, editable: boolean, onChange: (value: string) => void) {
+  FormRow(opts: EditFormRowOptions) {
     Column() {
       Row() {
-        Text(label)
+        Text(opts.label)
           .fontSize(15)
           .fontColor(this.getTextPrimary())
           .width(80)
 
-        if (editable) {
-          TextInput({ text: value, placeholder: placeholder })
+        if (opts.editable) {
+          TextInput({ text: opts.value, placeholder: opts.placeholder })
             .fontSize(15)
             .fontColor(this.getTextPrimary())
             .backgroundColor(ColorConstants.TRANSPARENT)
             .layoutWeight(1)
             .textAlign(TextAlign.End)
             .onChange((val: string) => {
-              onChange(val);
+              opts.onValueChange(val);
             })
         } else {
-          Text(value)
+          Text(opts.value || '—')
             .fontSize(15)
             .fontColor(this.getTextTertiary())
             .layoutWeight(1)
@@ -199,7 +254,7 @@ export struct EditProfilePage {
       .width('100%')
       .padding({ left: 16, right: 16, top: 12, bottom: 12 })
 
-      if (!isLast) {
+      if (!opts.isLast) {
         Divider()
           .color(this.getDividerColor())
           .margin({ left: 16 })
@@ -259,23 +314,50 @@ export struct EditProfilePage {
       // 内容区域
       Scroll() {
         Column() {
-          // 头像区域
+          // 头像区域：已设置头像时显示图片，未设置时回退姓名首字母渐变
           Column() {
-            // 蓝青渐变圆形头像
-            Text(this.name ? this.name.charAt(0).toUpperCase() : 'U')
-              .fontSize(48)
-              .fontWeight(FontWeight.Bold)
-              .fontColor('#FFFFFF')
-              .width(96)
-              .height(96)
-              .borderRadius(48)
-              .textAlign(TextAlign.Center)
-              .linearGradient({
-                direction: GradientDirection.Right,
-                colors: [[ColorConstants.PRIMARY_GRADIENT_START, 0], [ColorConstants.PRIMARY_GRADIENT_END, 1]]
-              })
+            Stack() {
+              if (AvatarUtil.hasAvatar(this.avatar)) {
+                Image(AvatarUtil.resolveUrl(this.avatar))
+                  .width(96)
+                  .height(96)
+                  .borderRadius(48)
+                  .objectFit(ImageFit.Cover)
+                  .backgroundColor(this.getDividerColor())
+              } else {
+                Text(this.name ? this.name.charAt(0).toUpperCase() : 'U')
+                  .fontSize(48)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor('#FFFFFF')
+                  .width(96)
+                  .height(96)
+                  .borderRadius(48)
+                  .textAlign(TextAlign.Center)
+                  .linearGradient({
+                    direction: GradientDirection.Right,
+                    colors: [[ColorConstants.PRIMARY_GRADIENT_START, 0], [ColorConstants.PRIMARY_GRADIENT_END, 1]]
+                  })
+              }
 
-            Text('点击修改头像')
+              // 上传中遮罩：同时起到防重复点击的视觉反馈作用
+              if (this.isUploadingAvatar) {
+                Column() {
+                  LoadingProgress()
+                    .width(30)
+                    .height(30)
+                    .color('#FFFFFF')
+                }
+                .width(96)
+                .height(96)
+                .borderRadius(48)
+                .justifyContent(FlexAlign.Center)
+                .backgroundColor('rgba(0, 0, 0, 0.45)')
+              }
+            }
+            .width(96)
+            .height(96)
+
+            Text(this.isUploadingAvatar ? '上传中…' : '点击修改头像')
               .fontSize(13)
               .fontColor(this.getTextTertiary())
               .margin({ top: 8 })
@@ -283,17 +365,31 @@ export struct EditProfilePage {
           .width('100%')
           .padding({ top: 24, bottom: 8 })
           .onClick(() => {
-            CommonUtil.showToast('头像修改功能开发中');
+            this.changeAvatar();
           })
 
           // 基本信息：姓名（可编辑）、学号（只读）
           this.GroupHeader('基本信息')
           Column() {
-            this.FormRow('姓名', false, this.name, '请输入姓名', true, (value: string) => {
-              this.name = value;
-              this.checkChanges();
+            this.FormRow({
+              label: '姓名',
+              value: this.name,
+              placeholder: '请输入姓名',
+              editable: true,
+              isLast: false,
+              onValueChange: (value: string) => {
+                this.name = value;
+                this.checkChanges();
+              }
             })
-            this.FormRow('学号', true, this.studentId, '', false, (value: string) => {})
+            this.FormRow({
+              label: this.userType === 'TEACHER' ? '工号' : '学号',
+              value: this.studentId,
+              placeholder: '',
+              editable: false,
+              isLast: true,
+              onValueChange: (value: string) => {}
+            })
           }
           .width('100%')
           .backgroundColor(this.getBgCard())
@@ -301,21 +397,44 @@ export struct EditProfilePage {
           .clip(true)
           .margin({ left: 16, right: 16 })
 
-          // 院系信息：学院、专业、年级
+          // 院系信息：学院、专业、年级（教师无专业/年级，仅展示学院）
           this.GroupHeader('院系信息')
           Column() {
-            this.FormRow('学院', false, this.college, '请输入学院', true, (value: string) => {
-              this.college = value;
-              this.checkChanges();
+            this.FormRow({
+              label: '学院',
+              value: this.college,
+              placeholder: '请输入学院',
+              editable: true,
+              isLast: this.userType === 'TEACHER',
+              onValueChange: (value: string) => {
+                this.college = value;
+                this.checkChanges();
+              }
             })
-            this.FormRow('专业', false, this.major, '请输入专业', true, (value: string) => {
-              this.major = value;
-              this.checkChanges();
-            })
-            this.FormRow('年级', true, this.grade, '请输入年级', true, (value: string) => {
-              this.grade = value;
-              this.checkChanges();
-            })
+            if (this.userType !== 'TEACHER') {
+              this.FormRow({
+                label: '专业',
+                value: this.major,
+                placeholder: '请输入专业',
+                editable: true,
+                isLast: false,
+                onValueChange: (value: string) => {
+                  this.major = value;
+                  this.checkChanges();
+                }
+              })
+              this.FormRow({
+                label: '年级',
+                value: this.grade,
+                placeholder: '请输入年级',
+                editable: true,
+                isLast: true,
+                onValueChange: (value: string) => {
+                  this.grade = value;
+                  this.checkChanges();
+                }
+              })
+            }
           }
           .width('100%')
           .backgroundColor(this.getBgCard())
@@ -326,13 +445,27 @@ export struct EditProfilePage {
           // 联系方式：手机号、邮箱
           this.GroupHeader('联系方式')
           Column() {
-            this.FormRow('手机号', false, this.phone, '请输入手机号', true, (value: string) => {
-              this.phone = value;
-              this.checkChanges();
+            this.FormRow({
+              label: '手机号',
+              value: this.phone,
+              placeholder: '请输入手机号',
+              editable: true,
+              isLast: false,
+              onValueChange: (value: string) => {
+                this.phone = value;
+                this.checkChanges();
+              }
             })
-            this.FormRow('邮箱', true, this.email, '请输入邮箱', true, (value: string) => {
-              this.email = value;
-              this.checkChanges();
+            this.FormRow({
+              label: '邮箱',
+              value: this.email,
+              placeholder: '请输入邮箱',
+              editable: true,
+              isLast: true,
+              onValueChange: (value: string) => {
+                this.email = value;
+                this.checkChanges();
+              }
             })
           }
           .width('100%')

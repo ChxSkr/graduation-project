@@ -2,7 +2,8 @@ import { HttpClient } from '../HttpClient';
 import { Course } from '../../models/Course';
 
 /**
- * 课程表相关 API
+ * 课程表相关 API（只读）
+ * 课表由管理员统一导入，学生只读；教师如需调整上课时间/地点须提交调课申请（见 CourseChangeApi）。
  */
 export class CourseApi {
   /** 获取所有课程 */
@@ -31,33 +32,4 @@ export class CourseApi {
   static detail(id: number): Promise<Course> {
     return HttpClient.get<Course>(`/course/${id}`);
   }
-
-  /** 新增 */
-  static add(params: CourseParams): Promise<Course> {
-    return HttpClient.post<Course>('/course', JSON.parse(JSON.stringify(params)));
-  }
-
-  /** 修改 */
-  static update(id: number, params: CourseParams): Promise<Course> {
-    return HttpClient.put<Course>(`/course/${id}`, JSON.parse(JSON.stringify(params)));
-  }
-
-  /** 删除 */
-  static remove(id: number): Promise<void> {
-    return HttpClient.delete<void>(`/course/${id}`);
-  }
-}
-
-export interface CourseParams {
-  name: string;
-  teacher?: string;
-  classroom?: string;
-  dayOfWeek: number;
-  startSection: number;
-  endSection: number;
-  weekStart: number;
-  weekEnd: number;
-  color?: string;
-  credit?: number;
-  remark?: string;
 }

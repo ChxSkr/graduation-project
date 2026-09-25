@@ -3,6 +3,11 @@ import { ColorConstants, GradientColor } from '@campus/common';
 import { CommonUtil } from '@campus/common';
 import { BackButton } from '@campus/common';
 import { IconConstants } from '@campus/common';
+import { CourseApi } from '@campus/common';
+import { Course } from '@campus/common';
+import { DateUtil } from '@campus/common';
+import { Logger } from '@campus/common';
+import { ApiError } from '@campus/common';
 
 /**
  * 功能入口项数据结构
@@ -15,14 +20,21 @@ interface StudyEntry {
 }
 
 /**
- * 课程数据结构
+ * 课程展示数据结构
+ * 由真实课表（GET /course/list 返回的 Course[]）按课程名聚合而来
  */
 interface CourseInfo {
   name: string;
   teacher: string;
   classroom: string;
+  /** 教学进度 0-100：已进行周次 / 课程总周次 */
   progress: number;
-  colorIndex: number;
+  /** 课程色值，取自课表 color 字段 */
+  color: string;
+  /** 学分 */
+  credit: number;
+  /** 上课时间描述，如「周一 第1-2节 · 第1-16周」 */
+  scheduleText: string;
 }
 
 /**
@@ -42,6 +54,13 @@ interface TodoItem {
 export struct StudyPage {
   @StorageLink('darkMode') isDarkMode: boolean = false;
 
+  /** 我的课程：来自真实课表接口 */
+  @State courses: CourseInfo[] = [];
+  @State loadingCourses: boolean = true;
+  @State courseLoadFailed: boolean = false;
+  /** 当前教学周（用于计算教学进度） */
+  @State currentWeek: number = 1;
+
   // 功能入口数据（2行4列，带 badge）
   private readonly entries: StudyEntry[] = [
     { icon: IconConstants.BOOK, name: '我的课程', colorIndex: 0, badge: '' },
@@ -54,13 +73,98 @@ export struct StudyPage {
     { icon: IconConstants.FOLDER, name: '资料', colorIndex: 7, badge: '' }
   ];
 
-  // 我的课程 mock 数据
-  private readonly courses: CourseInfo[] = [
-    { name: '高等数学', teacher: '王教授', classroom: '教学楼A301', progress: 68, colorIndex: 0 },
-    { name: '大学英语', teacher: '李老师', classroom: '外语楼B205', progress: 75, colorIndex: 1 },
-    { name: '数据结构', teacher: '张教授', classroom: '信息楼C108', progress: 52, colorIndex: 2 },
-    { name: '计算机网络', teacher: '刘老师', classroom: '实验楼D402', progress: 85, colorIndex: 3 }
-  ];
+  // MARK: - 生命周期
+  aboutToAppear(): void {
+    this.loadCourses();
+  }
+
+  // MARK: - 数据加载
+
+  /**
+   * 加载真实课表课程
+   * 数据源：GET /api/course/list —— 学生返回 student_course，教师返回 teacher_course
+   */
+  private async loadCourses(): Promise<void> {
+    this.loadingCourses = true;
+    this.courseLoadFailed = false;
+    try {
+      this.currentWeek = DateUtil.getCurrentWeek();
+      const list: Course[] = await CourseApi.list();
+      this.courses = this.buildCourseList(list, this.currentWeek);
+    } catch (e) {
+      const err = e as ApiError;
+      Logger.error('StudyPage loadCourses failed: ' + (err?.message ?? JSON.stringify(e)));
+      this.courses = [];
+      this.courseLoadFailed = true;
+    } finally {
+      this.loadingCourses = false;
+    }
+  }
+
+  /**
+   * 将课表原始数据按课程名聚合为展示结构
+   * 同一门课一周多次上课时只保留一条（取首次排课信息）
+   */
+  private buildCourseList(list: Course[], week: number): CourseInfo[] {
+    const result: CourseInfo[] = [];
+    const seenNames: string[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const item: Course = list[i];
+      if (seenNames.indexOf(item.name) >= 0) {
+        continue;
+      }
+      seenNames.push(item.name);
+      const creditValue: number = item.credit ? item.credit : 0;
+      const palette: string[] = ColorConstants.COURSE_COLORS;
+      const colorValue: string = item.color ? item.color : palette[result.length % palette.length];
+      const info: CourseInfo = {
+        name: item.name,
+        teacher: item.teacher ? item.teacher : '',
+        classroom: item.classroom ? item.classroom : '',
+        progress: this.calcProgress(item, week),
+        color: colorValue,
+        credit: creditValue,
+        scheduleText: this.buildScheduleText(item)
+      };
+      result.push(info);
+    }
+    return result;
+  }
+
+  /** 教学进度 0-100：已进行周次 / 课程总周次 */
+  private calcProgress(course: Course, week: number): number {
+    const totalWeeks: number = course.weekEnd - course.weekStart + 1;
+    if (totalWeeks <= 0) {
+      return 0;
+    }
+    let elapsed: number = week - course.weekStart + 1;
+    if (elapsed < 0) {
+      elapsed = 0;
+    }
+    if (elapsed > totalWeeks) {
+      elapsed = totalWeeks;
+    }
+    return Math.round(elapsed * 100 / totalWeeks);
+  }
+
+  /** 上课时间描述，如「周一 第1-2节 · 第1-16周」 */
+  private buildScheduleText(course: Course): string {
+    const dayNames: string[] = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+    let dayText: string = '';
+    if (course.dayOfWeek >= 1 && course.dayOfWeek <= 7) {
+      dayText = dayNames[course.dayOfWeek];
+    }
+    return dayText + ' 第' + course.startSection + '-' + course.endSection
+      + '节 · 第' + course.weekStart + '-' + course.weekEnd + '周';
+  }
+
+  /** 标题右侧的课程摘要，如「第12周 · 共9门」 */
+  private courseSummaryText(): string {
+    if (this.loadingCourses || this.courses.length === 0) {
+      return '';
+    }
+    return '第' + this.currentWeek + '周 · 共' + this.courses.length + '门';
+  }
 
   // 待办事项 mock 数据
   private readonly todos: TodoItem[] = [
@@ -250,7 +354,7 @@ export struct StudyPage {
   @Builder
   CourseCard(course: CourseInfo) {
     Row() {
-      // 左侧课程图标
+      // 左侧课程色块（取自课表真实 color）
       Stack() {
         Image(IconConstants.BOOK)
           .width(22)
@@ -261,25 +365,39 @@ export struct StudyPage {
       .width(48)
       .height(48)
       .borderRadius(12)
-      .linearGradient({
-        direction: GradientDirection.RightBottom,
-        colors: [
-          [this.getGradient(course.colorIndex).start, 0],
-          [this.getGradient(course.colorIndex).end, 1]
-        ]
+      .backgroundColor(course.color)
+      .shadow({
+        radius: 8,
+        color: 'rgba(20, 40, 90, 0.18)',
+        offsetX: 0,
+        offsetY: 3
       })
       .margin({ right: 12 });
 
       // 右侧课程信息
       Column({ space: 6 }) {
-        // 课程名
-        Text(course.name)
-          .fontSize(15)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.getTextPrimary())
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .width('100%');
+        // 课程名 + 学分
+        Row() {
+          Text(course.name)
+            .fontSize(15)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.getTextPrimary())
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .layoutWeight(1);
+
+          if (course.credit > 0) {
+            Text(course.credit + '学分')
+              .fontSize(10.5)
+              .fontColor(course.color)
+              .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+              .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_SECONDARY : ColorConstants.BG_SECONDARY)
+              .borderRadius(6)
+              .margin({ left: 6 });
+          }
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center);
 
         // 教师 + 教室
         Row() {
@@ -290,7 +408,7 @@ export struct StudyPage {
               .objectFit(ImageFit.Contain)
               .fillColor(this.getTextSecondary());
 
-            Text(course.teacher)
+            Text(course.teacher.length > 0 ? course.teacher : '待定')
               .fontSize(12)
               .fontColor(this.getTextSecondary());
           }
@@ -308,7 +426,7 @@ export struct StudyPage {
               .objectFit(ImageFit.Contain)
               .fillColor(this.getTextSecondary());
 
-            Text(course.classroom)
+            Text(course.classroom.length > 0 ? course.classroom : '未排教室')
               .fontSize(12)
               .fontColor(this.getTextSecondary())
               .maxLines(1)
@@ -320,7 +438,15 @@ export struct StudyPage {
         }
         .width('100%');
 
-        // 进度条
+        // 上课时间
+        Text(course.scheduleText)
+          .fontSize(11.5)
+          .fontColor(this.getTextTertiary())
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%');
+
+        // 教学进度条
         Row() {
           // 进度条背景
           Stack({ alignContent: Alignment.Start }) {
@@ -334,13 +460,7 @@ export struct StudyPage {
             Column()
               .width(course.progress + '%')
               .height(6)
-              .linearGradient({
-                direction: GradientDirection.Right,
-                colors: [
-                  [this.getGradient(course.colorIndex).start, 0],
-                  [this.getGradient(course.colorIndex).end, 1]
-                ]
-              })
+              .backgroundColor(course.color)
               .borderRadius(3);
           }
           .layoutWeight(1)
@@ -374,8 +494,16 @@ export struct StudyPage {
         Text('我的课程')
           .fontSize(16)
           .fontWeight(FontWeight.Bold)
-          .fontColor(this.getTextPrimary())
-          .layoutWeight(1);
+          .fontColor(this.getTextPrimary());
+
+        Text(this.courseSummaryText())
+          .fontSize(11.5)
+          .fontColor(this.getTextTertiary())
+          .margin({ left: 8 })
+          .layoutWeight(1)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis });
+
         Row({ space: 2 }) {
           Text('全部')
             .fontSize(13)
@@ -390,15 +518,50 @@ export struct StudyPage {
         .alignItems(VerticalAlign.Center)
         .onClick(() => this.onEntryClick('我的课程'));
       }
-      .width('100%');
+      .width('100%')
+      .alignItems(VerticalAlign.Center);
 
-      // 课程列表
-      Column({ space: 8 }) {
-        ForEach(this.courses, (course: CourseInfo) => {
-          this.CourseCard(course);
-        }, (course: CourseInfo) => course.name)
+      if (this.loadingCourses) {
+        // 加载中
+        Column({ space: 8 }) {
+          LoadingProgress()
+            .width(26)
+            .height(26)
+            .color(ColorConstants.PRIMARY);
+
+          Text('课表加载中...')
+            .fontSize(13)
+            .fontColor(this.getTextTertiary());
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Center)
+        .padding({ top: 14, bottom: 18 });
+      } else if (this.courses.length === 0) {
+        // 空状态 / 失败
+        Column({ space: 6 }) {
+          Image(IconConstants.BOOK)
+            .width(34)
+            .height(34)
+            .objectFit(ImageFit.Contain)
+            .fillColor(this.getTextTertiary())
+            .margin({ top: 10, bottom: 4 });
+
+          Text(this.courseLoadFailed ? '课表加载失败，请稍后重试' : '暂无课程，请联系教务导入课表')
+            .fontSize(13)
+            .fontColor(this.getTextTertiary());
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Center)
+        .padding({ top: 14, bottom: 20 });
+      } else {
+        // 真实课表课程列表
+        Column({ space: 8 }) {
+          ForEach(this.courses, (course: CourseInfo) => {
+            this.CourseCard(course);
+          }, (course: CourseInfo) => course.name)
+        }
+        .width('100%');
       }
-      .width('100%');
     }
     .width('100%')
     .padding(16)
@@ -512,7 +675,8 @@ export struct StudyPage {
       }
       .scrollable(ScrollDirection.Vertical)
       .scrollBar(BarState.Off)
-      .layoutWeight(1);
+      .layoutWeight(1)
+      .align(Alignment.Top);
     }
     .width('100%')
     .height('100%')

@@ -271,7 +271,8 @@ export struct PublishPage {
       }
       .scrollable(ScrollDirection.Horizontal)
       .scrollBar(BarState.Off)
-      .width('100%');
+      .width('100%')
+      .align(Alignment.Start);
     }
     .width('100%');
   }
@@ -488,7 +489,8 @@ export struct PublishPage {
       }
       .scrollable(ScrollDirection.Vertical)
       .scrollBar(BarState.Off)
-      .layoutWeight(1);
+      .layoutWeight(1)
+      .align(Alignment.Top);
     }
     .width('100%')
     .height('100%')

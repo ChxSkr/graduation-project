@@ -478,12 +478,13 @@ export struct CardPage {
       Image(IconConstants.WARNING)
         .width(18)
         .height(18)
-        .objectFit(ImageFit.Contain);
+        .objectFit(ImageFit.Contain)
+        .fillColor(ColorConstants.ORANGE_BRIGHT);
       Column({ space: 2 }) {
         Text('余额不足提醒')
           .fontSize(13)
           .fontWeight(FontWeight.Medium)
-          .fontColor(ColorConstants.IOS_ORANGE);
+          .fontColor(ColorConstants.ORANGE_BRIGHT);
         Text('当前余额 ¥' + (this.cardInfo ? CommonUtil.formatMoney(this.cardInfo.balance) : '0.00')
           + '，已低于预警阈值 ¥' + CommonUtil.formatMoney(this.warnThreshold))
           .fontSize(11)
@@ -498,9 +499,8 @@ export struct CardPage {
     }
     .width('100%')
     .padding({ left: 14, right: 14, top: 10, bottom: 10 })
-    .backgroundColor(ColorConstants.IOS_ORANGE + '1A')
-    .borderRadius(12)
-    .border({ width: 1, color: ColorConstants.IOS_ORANGE + '40' });
+    .backgroundColor('#FFFFFF')
+    .borderRadius(12);
   }
 
   // MARK: - 概览统计项
@@ -570,8 +570,9 @@ export struct CardPage {
   }
 
   // MARK: - 支付方式项
+  // 图标块统一「白底 + 淡描边」（与下方快捷功能保持一致），per-item 配色参数随之取消
   @Builder
-  PaymentItem(icon: ResourceStr, name: string, desc: string, color: string, action: () => void) {
+  PaymentItem(icon: ResourceStr, name: string, desc: string, action: () => void) {
     Column({ space: 6 }) {
       Stack() {
         Image(icon)
@@ -582,13 +583,8 @@ export struct CardPage {
       .width(50)
       .height(50)
       .borderRadius(16)
-      .linearGradient({
-        direction: GradientDirection.RightBottom,
-        colors: [
-          [color + '2E', 0],
-          [color + '14', 1]
-        ]
-      });
+      .backgroundColor('#FFFFFF')
+      .border({ width: 1, color: ColorConstants.DIVIDER });
       Text(name)
         .fontSize(13)
         .fontWeight(FontWeight.Medium)
@@ -615,9 +611,9 @@ export struct CardPage {
         .padding({ left: 16, right: 16, top: 14, bottom: 6 });
 
       Row() {
-        this.PaymentItem(IconConstants.MOBILE, 'NFC刷卡', '贴近感应区支付', ColorConstants.IOS_BLUE,
+        this.PaymentItem(IconConstants.MOBILE, 'NFC刷卡', '贴近感应区支付',
           () => CommonUtil.showToast('NFC 刷卡功能开发中'));
-        this.PaymentItem(IconConstants.SQUARE, '二维码付款', '出示给收银员', ColorConstants.IOS_GREEN,
+        this.PaymentItem(IconConstants.QRCODE, '二维码付款', '出示给收银员',
           () => this.openPayCode());
       }
       .width('100%')
@@ -635,24 +631,27 @@ export struct CardPage {
   }
 
   // MARK: - 快捷功能项
+  // 图标块统一「白底 + 淡描边」（与上方支付方式一致），故底色/描边不再作为形参
   @Builder
-  QuickFunctionItem(icon: ResourceStr, name: string, color: string, action: () => void) {
+  QuickFunctionItem(icon: ResourceStr, name: string, action: () => void, iconColor: string) {
     Column({ space: 6 }) {
       Stack() {
         Image(icon)
           .width(22)
           .height(22)
-          .objectFit(ImageFit.Contain);
+          .objectFit(ImageFit.Contain)
+          .fillColor(iconColor);
       }
       .width(46)
       .height(46)
       .borderRadius(15)
-      .backgroundColor(color + '22');
+      .backgroundColor('#FFFFFF')
+      .border({ width: 1, color: ColorConstants.DIVIDER });
       Text(name)
         .fontSize(12)
         .fontColor(this.getTextSecondary());
     }
-    .width('100%')
+    .layoutWeight(1)
     .padding({ top: 12, bottom: 12 })
     .justifyContent(FlexAlign.Center)
     .alignItems(HorizontalAlign.Center)
@@ -671,10 +670,12 @@ export struct CardPage {
         .padding({ left: 16, right: 16, top: 14, bottom: 10 });
 
       Row() {
-        this.QuickFunctionItem(IconConstants.MONEY, '充值', ColorConstants.IOS_GREEN, () => this.goToRecharge());
-        this.QuickFunctionItem(IconConstants.CHART, '消费记录', ColorConstants.IOS_BLUE, () => this.goToRecords());
-        this.QuickFunctionItem(IconConstants.WARNING, '余额预警', ColorConstants.IOS_ORANGE, () => { this.showWarnSetting = true; });
-        this.QuickFunctionItem(IconConstants.IDEA, '水电缴费', ColorConstants.TEAL, () => { this.showBillPay = true; });
+        this.QuickFunctionItem(IconConstants.MONEY, '充值', () => this.goToRecharge(), this.getTextPrimary());
+        this.QuickFunctionItem(IconConstants.CHART, '消费记录', () => this.goToRecords(), this.getTextPrimary());
+        // 余额预警：图标保持亮橙，底色与其他项统一为白底 + 淡描边
+        this.QuickFunctionItem(IconConstants.WARNING, '余额预警', () => { this.showWarnSetting = true; },
+          ColorConstants.ORANGE_BRIGHT);
+        this.QuickFunctionItem(IconConstants.IDEA, '水电缴费', () => { this.showBillPay = true; }, this.getTextPrimary());
       }
       .width('100%')
       .padding({ left: 8, right: 8, bottom: 10 });
@@ -802,7 +803,7 @@ export struct CardPage {
           QRCode(this.payCodeValue)
             .width(190)
             .height(190)
-            .color('#000000')
+            .color('#ff000000')
             .backgroundColor('#FFFFFF');
         }
         .width(212)
@@ -1106,7 +1107,8 @@ export struct CardPage {
     }
     .scrollable(ScrollDirection.Vertical)
     .scrollBar(BarState.Off)
-    .layoutWeight(1);
+    .layoutWeight(1)
+    .align(Alignment.Top);
   }
 
   // MARK: - 未激活内容区
@@ -1121,7 +1123,8 @@ export struct CardPage {
     }
     .scrollable(ScrollDirection.Vertical)
     .scrollBar(BarState.Off)
-    .layoutWeight(1);
+    .layoutWeight(1)
+    .align(Alignment.Top);
   }
 
   build() {

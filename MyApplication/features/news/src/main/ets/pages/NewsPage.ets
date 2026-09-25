@@ -219,7 +219,8 @@ export struct NewsPage {
     .scrollable(ScrollDirection.Horizontal)
     .scrollBar(BarState.Off)
     .width('100%')
-    .padding({ top: 4, bottom: 8 });
+    .padding({ top: 4, bottom: 8 })
+    .align(Alignment.Start);
   }
 
   // MARK: - 资讯列表项卡片

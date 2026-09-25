@@ -457,7 +457,8 @@ export struct CalendarPage {
       }
       .scrollable(ScrollDirection.Vertical)
       .scrollBar(BarState.Off)
-      .layoutWeight(1);
+      .layoutWeight(1)
+      .align(Alignment.Top);
     }
     .width('100%')
     .height('100%')
