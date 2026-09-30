@@ -28,6 +28,8 @@ struct Index {
   @StorageLink('userType') userType: string = '';
   // 沉浸式：底部手势条高度（由 EntryAbility 量取写入），用于让悬浮 TabBar 上移
   @StorageProp('bottomAvoidHeight') bottomAvoidHeight: number = 0;
+  // 内容区兜底底色需跟随主题（原为固定 BG_PAGE，深色模式下会露出浅色底）
+  @StorageLink('darkMode') isDarkMode: boolean = false;
   @State currentIndex: number = 0;
   // 教师工作台快捷入口跳转指令（由 TeacherHomePage 写入，Index 监听后切换对应 Tab）
   @StorageLink('teacherTargetTab') @Watch('onTeacherTabTarget') teacherTargetTab: number = -1;
@@ -203,19 +205,23 @@ struct Index {
       .width('100%')
       .height('100%')
 
-      SegmentedTabBar({
-        tabs: this.studentTabs,
-        currentIndex: $currentIndex,
-        onTabChange: (index: number) => {
-          this.currentIndex = index;
-        }
-      })
+      // 沉浸式：只让悬浮 TabBar 底部避让手势条，内容区保持铺满到屏幕底边 ——
+      // 若把避让加在内容区上，页面背景就到不了底边，TabBar 与底边之间会露出一条外层底色横带
+      Column() {
+        SegmentedTabBar({
+          tabs: this.studentTabs,
+          currentIndex: $currentIndex,
+          onTabChange: (index: number) => {
+            this.currentIndex = index;
+          }
+        })
+      }
+      .width('100%')
+      .padding({ bottom: this.bottomAvoidHeight })
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(ColorConstants.BG_PAGE)
-    // 沉浸式：底部让开手势条，悬浮 TabBar 随之上移（Tab 页各自负责顶部避让）
-    .padding({ bottom: this.bottomAvoidHeight })
+    .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_PAGE : ColorConstants.BG_PAGE)
   }
 
   // MARK: - 教师端内容区
@@ -238,19 +244,22 @@ struct Index {
       .width('100%')
       .height('100%')
 
-      SegmentedTabBar({
-        tabs: this.teacherTabs,
-        currentIndex: $currentIndex,
-        onTabChange: (index: number) => {
-          this.currentIndex = index;
-        }
-      })
+      // 沉浸式：只让悬浮 TabBar 底部避让手势条，内容区保持铺满到屏幕底边（同学生端）
+      Column() {
+        SegmentedTabBar({
+          tabs: this.teacherTabs,
+          currentIndex: $currentIndex,
+          onTabChange: (index: number) => {
+            this.currentIndex = index;
+          }
+        })
+      }
+      .width('100%')
+      .padding({ bottom: this.bottomAvoidHeight })
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(ColorConstants.BG_PAGE)
-    // 沉浸式：底部让开手势条，悬浮 TabBar 随之上移（Tab 页各自负责顶部避让）
-    .padding({ bottom: this.bottomAvoidHeight })
+    .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_PAGE : ColorConstants.BG_PAGE)
   }
 
   build() {
