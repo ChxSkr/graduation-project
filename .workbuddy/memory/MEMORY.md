@@ -5,9 +5,9 @@
 
 ## 项目与规范
 「校园智慧生活平台」毕设：`MyApplication`(HarmonyOS NEXT API24，学生端+教师端) / `campus-backend`(Spring Boot 3.2.5) / `admin-web`(Vue3)。
-- **必维护 `开发日志.md`**：追加 `### 会话 #编号 | 日期 时间`（目标/步骤/文件变更/验证/下一步）。⚠️ 并行会话会撞号 → 写前
+- **必维护 `开发日志.md`**：追加 `### 会话 #编号 | 日期 时间`。⚠️ 并行会话会撞号 → 写前
   `grep -n "^### 会话"` 取「最大编号+1」。>500 行或 50KB → 归档 `log/开发日志_<日期>[_#起-止].md`（只读），顶部写索引+统计。
-- 输出偏好：结构化、低冗余、命令式；报告带表格与 `file:line` 证据。
+- 输出偏好：结构化、低冗余、命令式；报告带 `file:line` 证据。
 
 ## ArkTS / 前端高危约束
 - 严格模式：禁对象字面量作类型（先定义 interface）、禁 `any`/`unknown`/元组；`.map()` 不返回字面量，改 for 显式声明。
@@ -27,6 +27,8 @@
   **别拼字符串半透明色**，用 `withAlpha(hex,a)`；`'rgba(...)'` 写法正确。**6 处待收口**（#045）。
 - ⚠️ 白色/近白元素落在白卡片上**必须补 `border`/`shadow`**（#044）。写死 `'#FFFFFF'` 深色模式也纯白；主题走
   `this.isDarkMode ? … : …`（静态常量不随主题切换）。
+- ⚠️ `Navigation()` **必须显式 `.mode(NavigationMode.Stack)`**：默认 `Auto` 在 ≥600vp（折叠屏/平板）自动分栏 →
+  左侧 240vp 内容 + 右侧 `NavDestination` 区永久空白（#071）。跳转走 `@ohos.router`，`AppRouter` 是死代码。
 - `HttpClient.request` 默认 `Content-Type: application/json`，multipart 靠 `RequestOptions.headers` 覆盖。静态资源用 `Image` 加载
   **无法带 Token** → 免鉴权路径必须进拦截器白名单。
 - `spring.jackson.default-property-inclusion: non_null` → 空值字段不下发，App 读可选字段要 `|| ''` 兜底。
@@ -34,10 +36,10 @@
 ## 数据库 `campus_life`（61 表）
 - 身份三表隔离：`student`(**120**) / `teacher`(**21**) / `admin`(1)，**`sys_user` 已不存在**；业务表拆 `student_*`/`teacher_*`；唯一索引
   `uk_student_id`/`uk_employee_id`/`uk_account`。**三表主键各自自增会撞号 → 涉 id 接口必须带 `userType` 消歧。**
-- 学号 = `2021`+专业码(3)+序号(3)（见 #036）；工号 `t001` 起顺延。
+- 学号 = `2021`+专业码(3)+序号(3)；工号 `t001` 起顺延。
 - `class_info`（#038）：`student.class_id` 归属、`teacher_course.class_id` 授课班（旧 `class_name` 兜底）。**`class_name` 不建唯一索引**
   （逻辑删除占名），唯一性由 `existsClassName()` 保证；⚠️ 删测试班级要**物理删除**。8 班 120 人、未分班 0。
-- `teacher` 表**无 `subject`**；字段不一致用 `@TableField`；业务表带 `deleted`（`*_post*` 六表例外，见模块契约）。
+- `teacher` 表**无 `subject`**；字段不一致用 `@TableField`；业务表带 `deleted`（`*_post*` 六表例外）。
 
 ## 后端：鉴权与约定
 - `SysUserServiceImpl#login:63`：`UserType.from`→`IdentityService.findByAccount`(STUDENT→TEACHER→ADMIN)→BCrypt→`status==0`禁用→JWT→
@@ -56,7 +58,7 @@
 
 ## 既有模块契约（细节见对应归档会话）
 - **admin-web**（#017+）：Vue3+Vite5+Element Plus 2.14.5，**无图表库 → 图表零依赖 SVG/CSS 手写**；前缀 `/api/admin` 均经 `AdminGuard`；
-  `batch/status` 必带 userType、`export` CSV+BOM；样式 scoped 各 view 重复定义。
+  `batch/status` 必带 userType、`export` CSV+BOM。
 - **校园卡**（#047）：`/card` 的 info/activate/recharge/consume/toggleLost/records/monthlySummary；按 `getUserTypeEnum()` 双表派发。
   ⚠️ **`/card/records` 返回 `recordTime`(ISO)，前端模型字段是 `time`** → 由 `CardApi#listRecords()` 归一化，**调用方勿直接解析**；
   分组**禁止 `continue` 丢弃无时间记录**（缺失归「未知月份」）；`monthlySummary` 只产出有记录的月份。
@@ -84,13 +86,14 @@
 - **PowerShell 工具本机不可用**；`cmd.exe /c` 被拦截 → Git Bash 直调 exe。⚠️ Git Bash 吞 `/PID` → `MSYS_NO_PATHCONV=1 taskkill.exe "/PID" $pid "/F"`。
   写文件用 Write/Edit；Node 脚本别用 `/tmp`（与 Git Bash 不同路径）→ 用脚本同目录。
 - **curl 必须 `--noproxy '*'`**；**启动后端前 MUST `unset SERVER__PORT`**（注入 39528 覆盖 `server.port`）；中文 query 用 `-G --data-urlencode`。
-  :5174/:8080 常驻；长驻服务用 `run_in_background=true`，PID 现查 netstat。
+  :5174/:8080 常驻；长驻服务用 `run_in_background=true`。
 - **后端常由 IDEA 直接运行**（`jcmd … VM.command_line` 见 `CampusLifeApplication`、classpath 指 `target/classes`）→ **改后端代码必须重启**；
   kill 前确认为 java；重建 jar 前先停 8080（否则 `Unable to rename campus-life.jar`）；启 jar 时 cwd 须为 `campus-backend`（`./uploads` 才正确）。
 - 前端产物 **unsigned hap（无 signingConfigs）→ 装不了真机**；验新代码入包须解包 HAP 数 `ets/modules.abc` 里的符号（UTF-8 计数）。
 - **App 构建须显式 `export DEVECO_SDK_HOME="D:/develop Application/huawei/DevEco Studio/sdk"`**（内置 all-in-one，API 24）；指向
-  `OpenHarmony/SDK`（最高 23）会报 `00303312`，别改 `local.properties`。cmd：`hvigorw --mode project -p product=default assembleApp
-  -p buildMode=debug --no-daemon`（cwd=`MyApplication`，约 30s）。
+  `OpenHarmony/SDK`（最高 23）会报 `00303312`，别改 `local.properties`。⚠️ `hvigorw` **不在非交互 shell 的 PATH**，须用绝对路径
+  `"D:/develop Application/huawei/DevEco Studio/tools/hvigor/bin/hvigorw"`，参数 `--mode project -p product=default assembleApp
+  -p buildMode=debug --no-daemon`（cwd=`MyApplication`，实测 40s）。
 - **判断后端是否含新代码**：`tools/jdk-21.0.9/bin/jcmd.exe <pid> VM.class_hierarchy <全类名>`（比探 HTTP 可靠，未映射路径也返 401）。
 - 口令：`admin`/`123456`（弱口令，交付前改）；MySQL root/123456；客户端 `/c/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe`（库
   `campus_life`，中文乱码加 `-N`）。真机改 `ApiConfig.ets#BASE_URL`（现 `http://172.16.3.238:8080/api`）。
@@ -98,7 +101,7 @@
 
 ## 版本控制（#019 起）
 - 主干/唯一推送分支 = 本地 `develop` → **`gitee`**（`gitee.com/C-HaoXuan/graduation_-project_-workspace`，凭据已缓存）；`origin`(GitHub `ChxSkr/…`) **不是**推送目标。
-- 远端分析 `git fetch --prune`；推送前 `git ls-remote --heads gitee`。
+- 远端分析 `git fetch --prune`。
 - **禁止在 gitee 网页端编辑/删除文件**（曾致分叉）；`操作记录.txt`、`开发日志.md` 属跟踪文件，**不要**加 .gitignore；`git merge` 前工作区须干净；
   `.gitignore` 须覆盖 `tools/jdk*/`、`tools/apache-maven-*/`、`uploads/`。
 - **未处理风险**：`application.yml`（DB 口令 + JWT 密钥）、`reset_pwd.sql`、`db-backup/*.sql`（BCrypt 哈希）已推远端 → 公开前须转私有或改环境变量注入并清理历史。
