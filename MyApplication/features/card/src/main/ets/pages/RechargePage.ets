@@ -14,6 +14,7 @@ import { Logger } from '@campus/common';
  */
 @Component
 export struct RechargePage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
 
   @State cardInfo: CardInfo | null = null;
@@ -144,8 +145,8 @@ export struct RechargePage {
       Blank().width(40);
     }
     .width('100%')
-    .height(56)
-    .padding({ left: 16, right: 16 })
+    .height(56 + this.statusBarHeight)
+    .padding({ left: 16, right: 16, top: this.statusBarHeight })
     .backgroundColor(this.getBgPage());
   }
 

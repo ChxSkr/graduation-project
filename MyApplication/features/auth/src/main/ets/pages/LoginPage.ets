@@ -9,6 +9,7 @@ import { PreferencesUtil } from '@campus/common';
 import { PrefKeys } from '@campus/common';
 import { AuthApi, LoginResponse } from '@campus/common';
 import { UserInfo } from '@campus/common';
+import { WindowUtil } from '@campus/common';
 
 /**
  * 登录页面（双身份切换版）
@@ -19,6 +20,17 @@ import { UserInfo } from '@campus/common';
  */
 @Component
 export struct LoginPage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
+
+  // MARK: - 沉浸式系统栏（本页为深色全屏渐变底，状态栏图标需用浅色/白）
+  aboutToAppear(): void {
+    WindowUtil.setStatusBarContentColor(true);
+  }
+
+  aboutToDisappear(): void {
+    WindowUtil.setStatusBarContentColor(false);
+  }
+
   // MARK: - 身份状态
   @State isTeacher: boolean = false;
   @State glideOffset: number = 0;
@@ -502,6 +514,7 @@ export struct LoginPage {
       }
       .width('100%')
       .height('100%')
+      .padding({ top: this.statusBarHeight })
       .justifyContent(FlexAlign.SpaceBetween)
       .alignItems(HorizontalAlign.Center)
     }

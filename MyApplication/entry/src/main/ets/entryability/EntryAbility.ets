@@ -4,6 +4,7 @@ import { PreferencesUtil } from '@campus/common';
 import { MockDataInitializer } from '@campus/common';
 import { Logger } from '@campus/common';
 import { PrefKeys } from '@campus/common';
+import { WindowUtil } from '@campus/common';
 
 export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
@@ -20,6 +21,10 @@ export default class EntryAbility extends UIAbility {
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
     Logger.info('onWindowStageCreate');
+    // 沉浸式全屏：窗口铺满屏幕 + 系统栏透明，并把量到的安全区高度写入 AppStorage，
+    // 供各页面 @StorageProp('statusBarHeight') / ('bottomAvoidHeight') 自行避让。
+    // 必须在 loadContent 之前调用，避免首帧按非全屏布局排版后跳动。
+    WindowUtil.setupImmersive(windowStage);
     // 首次启动（未展示过欢迎页）加载 WelcomePage，否则直接进入 Index
     const welcomeShown = PreferencesUtil.getBoolean(PrefKeys.WELCOME_SHOWN, false);
     const entryPage = welcomeShown ? 'pages/Index' : 'pages/welcome/WelcomePage';

@@ -13,6 +13,7 @@ import { LostFoundItem, ItemType } from '@campus/common';
  */
 @Component
 export struct LostFoundPage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
   @State viewModel: LostFoundViewModel = new LostFoundViewModel();
   @State searchInput: string = '';
@@ -122,8 +123,8 @@ export struct LostFoundPage {
         });
     }
     .width('100%')
-    .height(56)
-    .padding({ left: 16, right: 16 })
+    .height(56 + this.statusBarHeight)
+    .padding({ left: 16, right: 16, top: this.statusBarHeight })
     .backgroundColor(this.getBgCard());
   }
 

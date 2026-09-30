@@ -26,6 +26,7 @@ import { Logger } from '@campus/common';
  */
 @Component
 export struct SquarePage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
   // Tab 页形态标记：底部 Tab 直挂时传 true，路由跳转（更多服务 / 个人中心入口）保持 false
   @Prop isTabPage: boolean = false;
@@ -418,8 +419,8 @@ export struct SquarePage {
           this.SearchPill();
         }
         .width('100%')
-        .height(56)
-        .padding({ left: 16, right: 16 })
+        .height(56 + this.statusBarHeight)
+        .padding({ left: 16, right: 16, top: this.statusBarHeight })
         .backgroundColor(this.getBgCard());
       }
 

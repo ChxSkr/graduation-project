@@ -25,6 +25,7 @@ interface TimelineNode {
  */
 @Component
 export struct CalendarPage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
   @State currentYear: number = 2025;
   @State currentMonth: number = 1;
@@ -139,8 +140,8 @@ export struct CalendarPage {
       Blank().width(40);
     }
     .width('100%')
-    .height(56)
-    .padding({ left: 16, right: 16 })
+    .height(56 + this.statusBarHeight)
+    .padding({ left: 16, right: 16, top: this.statusBarHeight })
     .backgroundColor(this.getBgCard());
   }
 

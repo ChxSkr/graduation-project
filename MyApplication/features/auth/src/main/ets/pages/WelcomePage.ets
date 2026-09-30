@@ -3,6 +3,7 @@ import { ColorConstants } from '@campus/common';
 import { IconConstants } from '@campus/common';
 import { PreferencesUtil } from '@campus/common';
 import { PrefKeys } from '@campus/common';
+import { WindowUtil } from '@campus/common';
 
 /**
  * 欢迎页（首次安装/启动时展示）
@@ -11,6 +12,17 @@ import { PrefKeys } from '@campus/common';
  */
 @Component
 export struct WelcomePage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
+
+  // MARK: - 沉浸式系统栏（本页为深色全屏渐变底，状态栏图标需用浅色/白）
+  aboutToAppear(): void {
+    WindowUtil.setStatusBarContentColor(true);
+  }
+
+  aboutToDisappear(): void {
+    WindowUtil.setStatusBarContentColor(false);
+  }
+
   // MARK: - 进入应用
   private enterApp(): void {
     PreferencesUtil.putBoolean(PrefKeys.WELCOME_SHOWN, true);

@@ -10,6 +10,7 @@ import { UserApi } from '@campus/common';
 import { UserInfo } from '@campus/common';
 import { LeaveApi } from '@campus/common';
 import { AvatarUtil } from '@campus/common';
+import { WindowUtil } from '@campus/common';
 
 /**
  * 教师端「我的」个人中心页
@@ -21,6 +22,7 @@ import { AvatarUtil } from '@campus/common';
  */
 @Component
 export struct TeacherProfilePage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
   @StorageLink('userName') userName: string = '';
   @StorageLink('studentId') studentId: string = '';
@@ -75,9 +77,15 @@ export struct TeacherProfilePage {
     return parts.join(' · ');
   }
 
+  // 顶部为深色紫色渐变头，状态栏图标需用浅色（白）
   aboutToAppear() {
+    WindowUtil.setStatusBarContentColor(true);
     this.loadUserInfo();
     this.loadPendingLeave();
+  }
+
+  aboutToDisappear() {
+    WindowUtil.setStatusBarContentColor(false);
   }
 
   // 加载教师资料
@@ -280,6 +288,7 @@ export struct TeacherProfilePage {
           CommonUtil.showToast('请先登录');
         }
       })
+      .padding({ top: this.statusBarHeight })
 
       // 可滚动内容区
       Scroll() {

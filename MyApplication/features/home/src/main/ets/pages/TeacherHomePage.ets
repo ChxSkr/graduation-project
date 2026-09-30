@@ -6,6 +6,7 @@ import { CourseApi } from '@campus/common';
 import { LeaveApi } from '@campus/common';
 import { Course } from '@campus/common';
 import { DateUtil } from '@campus/common';
+import { WindowUtil } from '@campus/common';
 
 /**
  * 教师工作台（教师端 Tab1）
@@ -16,6 +17,7 @@ export struct TeacherHomePage {
   @StorageLink('darkMode') isDarkMode: boolean = false;
   @StorageLink('userName') userName: string = '';
   @StorageLink('studentId') studentId: string = '';
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
 
   @State todayCourses: Course[] = [];
   @State pendingLeaveCount: number = 0;
@@ -37,10 +39,16 @@ export struct TeacherHomePage {
     '16:45', '17:40', '19:45', '20:40', '21:35', '22:30'
   ];
 
+  // MARK: - 沉浸式系统栏（本页顶部为深紫渐变底，状态栏图标需用浅色/白）
   aboutToAppear(): void {
+    WindowUtil.setStatusBarContentColor(true);
     this.refreshDate();
     this.loadTodayCourses();
     this.loadPendingLeave();
+  }
+
+  aboutToDisappear(): void {
+    WindowUtil.setStatusBarContentColor(false);
   }
 
   // MARK: - 颜色辅助
@@ -155,7 +163,7 @@ export struct TeacherHomePage {
       .width('100%')
     }
     .width('100%')
-    .padding({ left: 20, right: 20, top: 48, bottom: 20 })
+    .padding({ left: 20, right: 20, top: 48 + this.statusBarHeight, bottom: 20 })
     .linearGradient({
       direction: GradientDirection.Bottom,
       colors: [

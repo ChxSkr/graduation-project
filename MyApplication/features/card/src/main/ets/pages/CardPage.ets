@@ -17,6 +17,7 @@ import { Logger } from '@campus/common';
  */
 @Component
 export struct CardPage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
   @State cardInfo: CardInfo | null = null;
   @State monthlyStats: MonthlySummary | null = null;
@@ -339,8 +340,8 @@ export struct CardPage {
       }
     }
     .width('100%')
-    .height(56)
-    .padding({ left: 16, right: 16 })
+    .height(56 + this.statusBarHeight)
+    .padding({ left: 16, right: 16, top: this.statusBarHeight })
     .backgroundColor(this.getBgPage());
   }
 

@@ -28,6 +28,7 @@ interface EditFormRowOptions {
 
 @Component
 export struct EditProfilePage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
   @StorageLink('userType') userType: string = '';
   // 表单字段
@@ -307,8 +308,8 @@ export struct EditProfilePage {
           })
       }
       .width('100%')
-      .height(56)
-      .padding({ left: 16, right: 16 })
+      .height(56 + this.statusBarHeight)
+      .padding({ left: 16, right: 16, top: this.statusBarHeight })
       .backgroundColor(this.getBgPage())
 
       // 内容区域

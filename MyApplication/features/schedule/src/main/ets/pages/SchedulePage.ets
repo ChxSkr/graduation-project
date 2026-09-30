@@ -23,6 +23,7 @@ interface DayRenderItem {
 export struct SchedulePage {
   @StorageLink('darkMode') isDarkMode: boolean = false;
   @StorageLink('userType') userType: string = '';
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @State currentWeek: number = 1;
   @State courses: Course[] = [];
   @State isLoading: boolean = false;
@@ -328,6 +329,7 @@ export struct SchedulePage {
       .width('100%')
       .height('100%')
       .backgroundColor(this.getBgPage())
+      .padding({ top: this.statusBarHeight })
 
       // 教师端：查看调课申请记录入口（学生端为纯只读，无底部操作）
       if (this.isTeacher()) {

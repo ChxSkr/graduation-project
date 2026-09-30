@@ -17,6 +17,7 @@ interface ChangeFilterItem {
  */
 @Component
 export struct CourseChangeListPage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
 
   @State changes: CourseChangeVO[] = [];
@@ -113,8 +114,8 @@ export struct CourseChangeListPage {
         .width(60)
     }
     .width('100%')
-    .height(56)
-    .padding({ left: 8, right: 16 })
+    .height(56 + this.statusBarHeight)
+    .padding({ left: 8, right: 16, top: this.statusBarHeight })
     .backgroundColor(this.getBgCard())
   }
 

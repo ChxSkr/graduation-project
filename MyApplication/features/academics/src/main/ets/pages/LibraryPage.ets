@@ -37,6 +37,7 @@ interface DueReminder {
  */
 @Component
 export struct LibraryPage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
   @State searchInput: string = '';
 
@@ -141,8 +142,8 @@ export struct LibraryPage {
       Blank().width(40);
     }
     .width('100%')
-    .height(56)
-    .padding({ left: 16, right: 16 })
+    .height(56 + this.statusBarHeight)
+    .padding({ left: 16, right: 16, top: this.statusBarHeight })
     .backgroundColor(this.getBgCard());
   }
 

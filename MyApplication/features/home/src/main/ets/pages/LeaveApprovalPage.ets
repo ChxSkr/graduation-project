@@ -17,6 +17,7 @@ interface FilterItem {
  */
 @Component
 export struct LeaveApprovalPage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
 
   @State leaves: LeaveVO[] = [];
@@ -241,6 +242,7 @@ export struct LeaveApprovalPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(this.getBgPage());
+    .backgroundColor(this.getBgPage())
+    .padding({ top: this.statusBarHeight });
   }
 }

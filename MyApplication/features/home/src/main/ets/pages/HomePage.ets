@@ -11,6 +11,7 @@ import { Course } from '@campus/common';
 import { NewsItem } from '@campus/common';
 import { ApiError } from '@campus/common';
 import { DateUtil } from '@campus/common';
+import { WindowUtil } from '@campus/common';
 
 /**
  * 首页（Tab 页面）
@@ -21,6 +22,7 @@ import { DateUtil } from '@campus/common';
 export struct HomePage {
   @StorageLink('darkMode') isDarkMode: boolean = false;
   @StorageLink('userName') userName: string = '';
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
 
   @State cardInfo: CardInfo | null = null;
   @State todayCourses: Course[] = [];
@@ -52,11 +54,18 @@ export struct HomePage {
     '16:45', '17:40', '19:45', '20:40', '21:35', '22:30'
   ];
 
+  // MARK: - 沉浸式系统栏（本页顶部为深色内容底，状态栏图标需用浅色/白）
   aboutToAppear(): void {
+    // 本页顶部是页面底色（无渐变头），图标明暗跟随主题：浅色模式深色图标、深色模式白色图标
+    WindowUtil.setStatusBarContentColor(this.isDarkMode);
     this.refreshDate();
     this.loadCardInfo();
     this.loadTodayCourses();
     this.loadNewsPreview();
+  }
+
+  aboutToDisappear(): void {
+    WindowUtil.setStatusBarContentColor(false);
   }
 
   // MARK: - 颜色辅助方法
@@ -210,7 +219,7 @@ export struct HomePage {
         .borderRadius(24);
     }
     .width('100%')
-    .padding({ left: 20, right: 20, top: 48, bottom: 20 });
+    .padding({ left: 20, right: 20, top: 48 + this.statusBarHeight, bottom: 20 });
   }
 
   // MARK: - 校园卡余额卡片（主视觉锚点）

@@ -5,6 +5,7 @@ import { CommonUtil } from '@campus/common';
 import { ApiError } from '@campus/common';
 import { Logger } from '@campus/common';
 import { UserApi } from '@campus/common';
+import { WindowUtil } from '@campus/common';
 
 /**
  * 首次登录强制修改密码页
@@ -13,6 +14,17 @@ import { UserApi } from '@campus/common';
  */
 @Component
 export struct ChangeFirstPasswordPage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
+
+  // MARK: - 沉浸式系统栏（本页顶部为深色渐变底，状态栏图标需用浅色/白）
+  aboutToAppear(): void {
+    WindowUtil.setStatusBarContentColor(true);
+  }
+
+  aboutToDisappear(): void {
+    WindowUtil.setStatusBarContentColor(false);
+  }
+
   @State loading: boolean = false;
 
   // 表单字段
@@ -89,7 +101,7 @@ export struct ChangeFirstPasswordPage {
         .textAlign(TextAlign.Center);
     }
     .width('100%')
-    .padding({ top: 56, bottom: 36 })
+    .padding({ top: 56 + this.statusBarHeight, bottom: 36 })
     .justifyContent(FlexAlign.Center)
     .alignItems(HorizontalAlign.Center)
     .linearGradient({

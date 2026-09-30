@@ -15,6 +15,7 @@ import { PostApi, PostCommentCreateRequest, PostCommentItem } from '@campus/comm
  */
 @Component
 export struct PostCommentPage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
   @StorageLink('postRefreshTick') refreshTick: number = 0;
   @State comments: PostCommentItem[] = [];
@@ -136,8 +137,8 @@ export struct PostCommentPage {
         .height(40);
     }
     .width('100%')
-    .height(56)
-    .padding({ left: 16, right: 16 })
+    .height(56 + this.statusBarHeight)
+    .padding({ left: 16, right: 16, top: this.statusBarHeight })
     .backgroundColor(this.getBgCard());
   }
 

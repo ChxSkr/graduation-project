@@ -17,6 +17,7 @@ interface MessageItem {
 
 @Component
 export struct MessagePage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
   // 当前选中的分类
   @State currentCategory: string = 'all';
@@ -265,8 +266,8 @@ export struct MessagePage {
           })
       }
       .width('100%')
-      .height(56)
-      .padding({ left: 16, right: 16 })
+      .height(56 + this.statusBarHeight)
+      .padding({ left: 16, right: 16, top: this.statusBarHeight })
       .backgroundColor(this.getBgPage())
 
       // 内容区域

@@ -26,6 +26,8 @@ import { TeacherProfilePage } from '@campus/feature-profile';
 struct Index {
   @StorageLink('isLoggedIn') isLoggedIn: boolean = false;
   @StorageLink('userType') userType: string = '';
+  // 沉浸式：底部手势条高度（由 EntryAbility 量取写入），用于让悬浮 TabBar 上移
+  @StorageProp('bottomAvoidHeight') bottomAvoidHeight: number = 0;
   @State currentIndex: number = 0;
   // 教师工作台快捷入口跳转指令（由 TeacherHomePage 写入，Index 监听后切换对应 Tab）
   @StorageLink('teacherTargetTab') @Watch('onTeacherTabTarget') teacherTargetTab: number = -1;
@@ -86,6 +88,10 @@ struct Index {
       HomePage()
     }
     .hideTitleBar(true)
+    // 强制单栏：本工程用 @ohos.router 做页面跳转，从未接 NavPathStack / push NavDestination，
+    // 若保留默认的 NavigationMode.Auto，窗口宽度 ≥600vp（折叠屏展开/平板）时会自动切成
+    // 分栏模式 —— 左侧仅 240vp 显示内容，右侧 NavDestination 区永远空白（#071）。
+    .mode(NavigationMode.Stack)
   }
 
   @Builder
@@ -94,6 +100,10 @@ struct Index {
       NewsPage()
     }
     .hideTitleBar(true)
+    // 强制单栏：本工程用 @ohos.router 做页面跳转，从未接 NavPathStack / push NavDestination，
+    // 若保留默认的 NavigationMode.Auto，窗口宽度 ≥600vp（折叠屏展开/平板）时会自动切成
+    // 分栏模式 —— 左侧仅 240vp 显示内容，右侧 NavDestination 区永远空白（#071）。
+    .mode(NavigationMode.Stack)
   }
 
   @Builder
@@ -102,6 +112,10 @@ struct Index {
       SchedulePage()
     }
     .hideTitleBar(true)
+    // 强制单栏：本工程用 @ohos.router 做页面跳转，从未接 NavPathStack / push NavDestination，
+    // 若保留默认的 NavigationMode.Auto，窗口宽度 ≥600vp（折叠屏展开/平板）时会自动切成
+    // 分栏模式 —— 左侧仅 240vp 显示内容，右侧 NavDestination 区永远空白（#071）。
+    .mode(NavigationMode.Stack)
   }
 
   @Builder
@@ -110,6 +124,10 @@ struct Index {
       SquarePage({ isTabPage: true })
     }
     .hideTitleBar(true)
+    // 强制单栏：本工程用 @ohos.router 做页面跳转，从未接 NavPathStack / push NavDestination，
+    // 若保留默认的 NavigationMode.Auto，窗口宽度 ≥600vp（折叠屏展开/平板）时会自动切成
+    // 分栏模式 —— 左侧仅 240vp 显示内容，右侧 NavDestination 区永远空白（#071）。
+    .mode(NavigationMode.Stack)
   }
 
   @Builder
@@ -122,6 +140,10 @@ struct Index {
       }
     }
     .hideTitleBar(true)
+    // 强制单栏：本工程用 @ohos.router 做页面跳转，从未接 NavPathStack / push NavDestination，
+    // 若保留默认的 NavigationMode.Auto，窗口宽度 ≥600vp（折叠屏展开/平板）时会自动切成
+    // 分栏模式 —— 左侧仅 240vp 显示内容，右侧 NavDestination 区永远空白（#071）。
+    .mode(NavigationMode.Stack)
   }
 
   // MARK: - 教师端 Tab 内容构建器
@@ -131,6 +153,10 @@ struct Index {
       TeacherHomePage()
     }
     .hideTitleBar(true)
+    // 强制单栏：本工程用 @ohos.router 做页面跳转，从未接 NavPathStack / push NavDestination，
+    // 若保留默认的 NavigationMode.Auto，窗口宽度 ≥600vp（折叠屏展开/平板）时会自动切成
+    // 分栏模式 —— 左侧仅 240vp 显示内容，右侧 NavDestination 区永远空白（#071）。
+    .mode(NavigationMode.Stack)
   }
 
   @Builder
@@ -139,6 +165,10 @@ struct Index {
       HomeworkPage()
     }
     .hideTitleBar(true)
+    // 强制单栏：本工程用 @ohos.router 做页面跳转，从未接 NavPathStack / push NavDestination，
+    // 若保留默认的 NavigationMode.Auto，窗口宽度 ≥600vp（折叠屏展开/平板）时会自动切成
+    // 分栏模式 —— 左侧仅 240vp 显示内容，右侧 NavDestination 区永远空白（#071）。
+    .mode(NavigationMode.Stack)
   }
 
   @Builder
@@ -147,6 +177,10 @@ struct Index {
       LeaveApprovalPage()
     }
     .hideTitleBar(true)
+    // 强制单栏：本工程用 @ohos.router 做页面跳转，从未接 NavPathStack / push NavDestination，
+    // 若保留默认的 NavigationMode.Auto，窗口宽度 ≥600vp（折叠屏展开/平板）时会自动切成
+    // 分栏模式 —— 左侧仅 240vp 显示内容，右侧 NavDestination 区永远空白（#071）。
+    .mode(NavigationMode.Stack)
   }
 
   // MARK: - 学生端内容区
@@ -180,6 +214,8 @@ struct Index {
     .width('100%')
     .height('100%')
     .backgroundColor(ColorConstants.BG_PAGE)
+    // 沉浸式：底部让开手势条，悬浮 TabBar 随之上移（Tab 页各自负责顶部避让）
+    .padding({ bottom: this.bottomAvoidHeight })
   }
 
   // MARK: - 教师端内容区
@@ -213,6 +249,8 @@ struct Index {
     .width('100%')
     .height('100%')
     .backgroundColor(ColorConstants.BG_PAGE)
+    // 沉浸式：底部让开手势条，悬浮 TabBar 随之上移（Tab 页各自负责顶部避让）
+    .padding({ bottom: this.bottomAvoidHeight })
   }
 
   build() {
@@ -228,6 +266,7 @@ struct Index {
         LoginPage()
       }
       .hideTitleBar(true)
+      .mode(NavigationMode.Stack)
     }
   }
 }

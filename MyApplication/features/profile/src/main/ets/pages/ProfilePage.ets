@@ -9,10 +9,12 @@ import { PrefKeys } from '@campus/common';
 import { UserApi } from '@campus/common';
 import { UserInfo } from '@campus/common';
 import { AvatarUtil } from '@campus/common';
+import { WindowUtil } from '@campus/common';
 
 @Entry
 @Component
 export struct ProfilePage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
   @StorageLink('userName') userName: string = '';
   @StorageLink('studentId') studentId: string = '';
@@ -65,8 +67,14 @@ export struct ProfilePage {
     return this.isDarkMode ? ColorConstants.DARK_DIVIDER : ColorConstants.DIVIDER;
   }
 
+  // 顶部为深色渐变头，状态栏图标需用浅色（白）
   aboutToAppear() {
+    WindowUtil.setStatusBarContentColor(true);
     this.loadUserInfo();
+  }
+
+  aboutToDisappear() {
+    WindowUtil.setStatusBarContentColor(false);
   }
 
   onPageShow() {
@@ -244,6 +252,7 @@ export struct ProfilePage {
           CommonUtil.showToast('请先登录');
         }
       })
+      .padding({ top: this.statusBarHeight })
 
       // 可滚动内容区
       Scroll() {

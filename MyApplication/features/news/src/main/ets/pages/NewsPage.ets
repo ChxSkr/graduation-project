@@ -17,6 +17,7 @@ import { ActivityList } from '../components/ActivityList';
 @Component
 export struct NewsPage {
   @StorageLink('darkMode') isDarkMode: boolean = false;
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @State newsList: NewsItem[] = [];
   @State categories: NewsCategory[] = [];
   @State currentCategory: string = 'all';
@@ -449,6 +450,7 @@ export struct NewsPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(this.getBgPage());
+    .backgroundColor(this.getBgPage())
+    .padding({ top: this.statusBarHeight });
   }
 }

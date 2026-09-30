@@ -12,6 +12,7 @@ import { Course } from '@campus/common';
  */
 @Component
 export struct CourseDetailPage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
   @StorageLink('userType') userType: string = '';
   @State course: Course | null = null;
@@ -107,8 +108,8 @@ export struct CourseDetailPage {
         .width(60)
     }
     .width('100%')
-    .height(56)
-    .padding({ left: 8, right: 16 })
+    .height(56 + this.statusBarHeight)
+    .padding({ left: 8, right: 16, top: this.statusBarHeight })
     .backgroundColor(this.getBgCard())
   }
 

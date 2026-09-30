@@ -11,6 +11,7 @@ import { PrefKeys } from '@campus/common';
 
 @Component
 export struct SettingsPage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
   @StorageLink('userName') userName: string = '';
   @StorageLink('studentId') studentId: string = '';
@@ -392,8 +393,8 @@ export struct SettingsPage {
           Blank().width(40)
         }
         .width('100%')
-        .height(56)
-        .padding({ left: 16, right: 16 })
+        .height(56 + this.statusBarHeight)
+        .padding({ left: 16, right: 16, top: this.statusBarHeight })
         .backgroundColor(this.getBgPage())
 
         // 可滚动内容

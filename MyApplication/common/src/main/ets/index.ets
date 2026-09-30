@@ -63,3 +63,4 @@ export { CommonUtil } from './utils/CommonUtil';
 export { DateUtil } from './utils/DateUtil';
 export { DebounceUtil } from './utils/DebounceUtil';
 export { Logger } from './utils/Logger';
+export { WindowUtil } from './utils/WindowUtil';

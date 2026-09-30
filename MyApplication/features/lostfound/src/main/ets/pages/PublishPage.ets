@@ -13,6 +13,7 @@ import { ItemType } from '@campus/common';
  */
 @Component
 export struct PublishPage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
   @State selectedType: ItemType = 'lost';
   @State title: string = '';
@@ -154,8 +155,8 @@ export struct PublishPage {
         .onClick(() => this.onSubmitClick());
     }
     .width('100%')
-    .height(56)
-    .padding({ left: 16, right: 16 })
+    .height(56 + this.statusBarHeight)
+    .padding({ left: 16, right: 16, top: this.statusBarHeight })
     .backgroundColor(this.getBgCard());
   }
 

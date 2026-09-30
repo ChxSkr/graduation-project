@@ -14,6 +14,7 @@ import { HomeworkCreateRequest } from '@campus/common';
  */
 @Component
 export struct HomeworkPage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
 
   @State courses: Course[] = [];
@@ -376,7 +377,8 @@ export struct HomeworkPage {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor(this.getBgPage());
+      .backgroundColor(this.getBgPage())
+      .padding({ top: this.statusBarHeight });
 
       // FAB 新建作业
       Row() {

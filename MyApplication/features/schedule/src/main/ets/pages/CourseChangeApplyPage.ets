@@ -14,6 +14,7 @@ import { Course } from '@campus/common';
  */
 @Component
 export struct CourseChangeApplyPage {
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
 
   @State course: Course | null = null;
@@ -156,8 +157,8 @@ export struct CourseChangeApplyPage {
         .onClick(() => this.submit())
     }
     .width('100%')
-    .height(56)
-    .padding({ left: 8, right: 16 })
+    .height(56 + this.statusBarHeight)
+    .padding({ left: 8, right: 16, top: this.statusBarHeight })
     .backgroundColor(this.getBgCard())
   }
 
