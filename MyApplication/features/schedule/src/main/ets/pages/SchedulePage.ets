@@ -6,6 +6,7 @@ import { Logger } from '@campus/common';
 import { Course } from '@campus/common';
 import { AppConstants } from '@campus/common';
 import { IconConstants } from '@campus/common';
+import { BackButton } from '@campus/common';
 
 // 单日渲染项（课程块或空格）
 interface DayRenderItem {
@@ -24,6 +25,11 @@ export struct SchedulePage {
   @StorageLink('darkMode') isDarkMode: boolean = false;
   @StorageLink('userType') userType: string = '';
   @StorageProp('statusBarHeight') statusBarHeight: number = 0;
+  // 沉浸式下手势条高度：底部 TabBar 叠在内容之上，其离屏高度 = 手势条 + TabBar 本体，
+  // 教师端底部悬浮按钮必须整体让开，否则会被 tab 栏压住（同 SquarePage#fabBottom）
+  @StorageProp('bottomAvoidHeight') bottomAvoidHeight: number = 0;
+  // 双形态：isTabPage=true 作为底部 Tab 页（大标题无返回键）；false 作为路由页（返回键 + 标题）
+  @Prop isTabPage: boolean = false;
   @State currentWeek: number = 1;
   @State courses: Course[] = [];
   @State isLoading: boolean = false;
@@ -32,6 +38,16 @@ export struct SchedulePage {
   private weekDays: string[] = ['一', '二', '三', '四', '五', '六', '日'];
   private sectionList: number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   private dayList: number[] = [1, 2, 3, 4, 5, 6, 7];
+  /**
+   * 底部 TabBar 对内容的实际占用高度（vp）：玻璃胶囊 46 + 上下内边距 6+6 + 底部外边距 4 = 62。
+   * ⚠️ 底部栏实际是 `SegmentedTabBar`，不是 50vp 的 `GlassTabBar`（后者是死代码）。
+   * ⚠️ 底部外边距 2026-10-01 由 12 收到 4（底栏整体下移 8vp）→ 须与 SquarePage 同步。
+   */
+  private readonly TAB_BAR_OCCUPY: number = 62;
+  /** 悬浮按钮与 TabBar 玻璃上缘之间保留的间隙（vp） */
+  private readonly ACTION_TAB_GAP: number = 20;
+  /** 路由页形态（无底部 TabBar）下悬浮按钮距屏底距离（vp） */
+  private readonly ACTION_BOTTOM_PAGE: number = 88;
 
   // 空课程占位
   private emptyCourse: Course = {
@@ -58,6 +74,17 @@ export struct SchedulePage {
   }
   private getDividerColor(): string {
     return this.isDarkMode ? ColorConstants.DARK_DIVIDER : ColorConstants.DIVIDER;
+  }
+
+  /**
+   * 教师端底部悬浮按钮距屏幕底部的距离。
+   * Tab 形态下底部栏叠加在内容之上（沉浸式），必须让开「手势条 + TabBar 本体」。
+   */
+  private actionBottom(): number {
+    if (this.isTabPage) {
+      return this.bottomAvoidHeight + this.TAB_BAR_OCCUPY + this.ACTION_TAB_GAP;
+    }
+    return this.ACTION_BOTTOM_PAGE;
   }
 
   // 获取今天是星期几 (1-7, 1=周一)
@@ -266,13 +293,35 @@ export struct SchedulePage {
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
-        // 标题
-        Text('我的课表')
-          .fontSize(22)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(this.getTextPrimary())
+        // 顶部栏（双形态）：
+        // Tab 页形态：大标题，状态栏避让并入标题上内边距，状态栏区域由页面底色填充；
+        // 路由页形态：返回键 + 标题 —— 本页同时是「首页-课表」快捷入口与「学习管理」的跳转目标，
+        //   被 router.pushUrl 推入时若不给返回键，用户将只能依赖系统手势返回（左上角无返回入口）。
+        if (this.isTabPage) {
+          Text('我的课表')
+            .fontSize(22)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(this.getTextPrimary())
+            .width('100%')
+            .padding({ left: 16, top: 12 + this.statusBarHeight, bottom: 4 })
+        } else {
+          Row() {
+            BackButton();
+
+            Text('我的课表')
+              .fontSize(18)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(this.getTextPrimary())
+              .layoutWeight(1)
+              .textAlign(TextAlign.Center);
+
+            Blank().width(40);
+          }
           .width('100%')
-          .padding({ left: 16, top: 12, bottom: 4 })
+          .height(56 + this.statusBarHeight)
+          .padding({ left: 16, right: 16, top: this.statusBarHeight })
+          .backgroundColor(this.getBgCard())
+        }
 
         // 周切换
         this.WeekSwitcher()
@@ -329,7 +378,8 @@ export struct SchedulePage {
       .width('100%')
       .height('100%')
       .backgroundColor(this.getBgPage())
-      .padding({ top: this.statusBarHeight })
+      // 沉浸式：状态栏避让改由顶部栏各自承担（见上），根容器不再补 padding ——
+      // 否则两种形态都会再下移一个状态栏高度、出现双倍留白
 
       // 教师端：查看调课申请记录入口（学生端为纯只读，无底部操作）
       if (this.isTeacher()) {
@@ -341,7 +391,7 @@ export struct SchedulePage {
           .fontColor('#FFFFFF')
           .fontSize(15)
           .fontWeight(FontWeight.Medium)
-          .margin({ bottom: 88 })
+          .margin({ bottom: this.actionBottom() })
           .onClick(() => this.goMyChangeRequests())
       }
     }

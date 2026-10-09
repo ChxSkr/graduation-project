@@ -5,7 +5,7 @@ import { PreferencesUtil } from '../database/PreferencesUtil';
  */
 export class ApiConfig {
   /** 后端服务器基础地址（实际部署时修改为真实 IP） */
-  static readonly BASE_URL: string = 'http://172.16.3.238:8080/api';
+  static readonly BASE_URL: string = 'http://172.25.9.77:8080/api';
 
   /** 请求超时时间（毫秒） */
   static readonly TIMEOUT: number = 15000;

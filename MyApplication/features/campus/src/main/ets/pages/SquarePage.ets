@@ -19,7 +19,10 @@ import { Logger } from '@campus/common';
  * 搜索历史持久化在 Preferences，仅在「回车提交 / 点击历史项」时记录 —— 防抖查询逐字触发，
  * 若也记录会把 h / ha / hap 这类半成品写进历史。
  *
- * 发布入口为右下角悬浮按钮；作为 Tab 页时必须让开 50vp 高的 GlassTabBar，否则会被 tab 栏盖住。
+ * 发布入口为右下角悬浮按钮；作为 Tab 页时必须让开底部 TabBar 的**全部**占用
+ * （`bottomAvoidHeight` + `TAB_BAR_OCCUPY`），否则会被 tab 栏盖住 —— 详见 `fabBottom()`。
+ *
+ * 顶栏须自行让开 `statusBarHeight`（沉浸式全屏下窗口铺到屏幕物理顶边），Tab 形态与路由形态一致。
  * 话题由用户在发布页自行填写，顶部固定话题仅作快捷筛选。
  *
  * 双形态：isTabPage=true 作为底部 Tab 页（大标题无返回键）；false 作为路由页（返回键 + 标题）
@@ -27,6 +30,9 @@ import { Logger } from '@campus/common';
 @Component
 export struct SquarePage {
   @StorageProp('statusBarHeight') statusBarHeight: number = 0;
+  // 沉浸式下手势条高度（EntryAbility 量取写入）。底部 TabBar 被压在内容之上，
+  // 其实际离屏高度 = 手势条 + TabBar 自身占用，FAB 必须整体让开，否则会被 tab 栏盖住。
+  @StorageProp('bottomAvoidHeight') bottomAvoidHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
   // Tab 页形态标记：底部 Tab 直挂时传 true，路由跳转（更多服务 / 个人中心入口）保持 false
   @Prop isTabPage: boolean = false;
@@ -64,15 +70,23 @@ export struct SquarePage {
   /** 右下角悬浮发布按钮直径（vp） */
   private readonly FAB_SIZE: number = 56;
   /**
-   * FAB 距屏幕底部距离：Tab 页形态必须让开 50vp 的 GlassTabBar
-   * （`Index.StudentContentArea` 用 `Stack(Alignment.Bottom)` 把 TabBar **叠加**在内容之上，
-   * 原先只留 24vp 导致按钮下半部分被 tab 栏盖住）。
+   * 底部 TabBar 对内容的实际占用高度（vp）。
+   *
+   * ⚠️ 底部栏的实际实现是 `SegmentedTabBar`（`common/components/SegmentedTabBar.ets`），
+   * 不是 `GlassTabBar`（后者在本工程是死代码，从未被挂载）。其占用为：
+   * 玻璃胶囊 46 + 上下内边距 6+6 + 底部外边距 **4** = **62**，
+   * 之外还要叠加 `bottomAvoidHeight`（手势条）。
+   * ⚠️ 底部外边距 2026-10-01 由 12 收到 4（底栏整体下移 8vp），改 `SegmentedTabBar` 的
+   * `margin.bottom` 时必须同步本常量，否则 FAB 与 tab 栏之间会多出 8vp 空隙。
+   * 曾把这里写成 72（按 50vp 的 GlassTabBar 估算）→ FAB 下半部分被 tab 栏压住约 49% 直径。
    */
-  private readonly FAB_BOTTOM_TAB: number = 72;
+  private readonly TAB_BAR_OCCUPY: number = 62;
+  /** FAB 底边与 TabBar 玻璃上缘之间保留的间隙（vp） */
+  private readonly FAB_TAB_GAP: number = 20;
+  /** 路由页形态（无底部 TabBar）下 FAB 距屏幕底距离（vp） */
   private readonly FAB_BOTTOM_PAGE: number = 28;
-  /** 列表底部留白：≥ FAB 距底 + 直径，保证最后一条卡片不被悬浮按钮压住 */
-  private readonly LIST_BOTTOM_TAB: number = 144;
-  private readonly LIST_BOTTOM_PAGE: number = 100;
+  /** 列表底部留白超出「FAB 顶边」的额外余量（vp） */
+  private readonly LIST_EXTRA_GAP: number = 16;
   /** 非搜索态下，顶部搜索横条占顶栏的宽度比例 */
   private readonly SEARCH_PILL_WIDTH: string = '46%';
   /** 搜索历史存储键与最多保留条数 */
@@ -164,6 +178,27 @@ export struct SquarePage {
   /** 主色的 12% 透明底（ArkUI 的 8 位 hex 是 #AARRGGBB，字符串拼 alpha 会出错，改用 rgba） */
   private getPrimarySoftBg(): string {
     return this.isDarkMode ? 'rgba(91, 155, 255, 0.18)' : 'rgba(10, 89, 247, 0.12)';
+  }
+
+  // MARK: - 尺寸计算
+  /**
+   * FAB 距屏幕底部的距离。
+   * Tab 页形态下底部栏是「叠加」在内容之上的（`Index.StudentContentArea` 用
+   * `Stack(Alignment.Bottom)`），且窗口是沉浸式的 —— 必须同时让开手势条与 TabBar 本体。
+   */
+  private fabBottom(): number {
+    if (this.isTabPage) {
+      return this.bottomAvoidHeight + this.TAB_BAR_OCCUPY + this.FAB_TAB_GAP;
+    }
+    return this.FAB_BOTTOM_PAGE;
+  }
+
+  /**
+   * 列表底部留白：≥ FAB 距底 + 直径 + 余量。
+   * 否则最后一条卡片会被右下角悬浮发布按钮（以及其下方的 TabBar）压住。
+   */
+  private listBottom(): number {
+    return this.fabBottom() + this.FAB_SIZE + this.LIST_EXTRA_GAP;
   }
 
   // MARK: - 交互方法
@@ -390,7 +425,9 @@ export struct SquarePage {
       // ---- 底层：常规顶栏（标题 + 搜索横条）。搜索态下被覆盖条盖住但保留渲染，
       //      避免收起时底层重建造成闪烁 ----
       if (this.isTabPage) {
-        // Tab 页形态：大标题 + 右侧搜索横条（与其他 Tab 页风格一致）
+        // Tab 页形态：大标题 + 右侧搜索横条（与其他 Tab 页风格一致）。
+        // ⚠️ 沉浸式全屏下窗口铺到屏幕物理顶边，页面必须自行让开 statusBarHeight，
+        //    否则系统时间 / 信号 / 电量会直接压在大标题与搜索横条之上。
         Row({ space: 12 }) {
           Text('校园广场')
             .fontSize(22)
@@ -402,8 +439,8 @@ export struct SquarePage {
           this.SearchPill();
         }
         .width('100%')
-        .height(56)
-        .padding({ left: 16, right: 16 });
+        .height(56 + this.statusBarHeight)
+        .padding({ left: 16, right: 16, top: this.statusBarHeight });
       } else {
         // 路由页形态：返回键 + 标题 + 搜索横条
         Row({ space: 8 }) {
@@ -430,7 +467,9 @@ export struct SquarePage {
       }
     }
     .width('100%')
-    .height(56);
+    // 外层高度必须与「最高分支」一致：路由形态分支自身已是 56+statusBarHeight，
+    // 若这里钉死 56 会把该分支截断 —— 顶栏被压扁、且与下方话题栏叠在一起。
+    .height(56 + this.statusBarHeight);
   }
 
   /** 非搜索态的搜索入口横条（点击后由覆盖条展开盖住整行） */
@@ -492,8 +531,9 @@ export struct SquarePage {
         .onClick(() => this.exitSearch());
     }
     .width('100%')
-    .height(56)
-    .padding({ left: 16, right: 16 })
+    // 与 NavBar 同高（含状态栏），保证搜索态下输入框与常规态标题行垂直位置一致
+    .height(56 + this.statusBarHeight)
+    .padding({ left: 16, right: 16, top: this.statusBarHeight })
     // 覆盖条必须不透明，否则会透出下层标题
     .backgroundColor(this.isTabPage ? this.getBgPage() : this.getBgCard())
     .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: -12 })));
@@ -833,7 +873,7 @@ export struct SquarePage {
       offsetX: 0,
       offsetY: 4
     })
-    .margin({ right: 20, bottom: this.isTabPage ? this.FAB_BOTTOM_TAB : this.FAB_BOTTOM_PAGE })
+    .margin({ right: 20, bottom: this.fabBottom() })
     .onClick(() => this.onPublishClick());
   }
 
@@ -854,12 +894,12 @@ export struct SquarePage {
           }
         }
         .width('100%')
-        // 底部留白 ≥ FAB 距底 + 直径，否则最后一条卡片会被悬浮按钮压住
+        // 底部留白 = FAB 距底 + 直径 + 余量，同时让开悬浮按钮与底部 TabBar
         .padding({
           left: 16,
           right: 16,
           top: 12,
-          bottom: this.isTabPage ? this.LIST_BOTTOM_TAB : this.LIST_BOTTOM_PAGE
+          bottom: this.listBottom()
         });
       }
       .scrollable(ScrollDirection.Vertical)

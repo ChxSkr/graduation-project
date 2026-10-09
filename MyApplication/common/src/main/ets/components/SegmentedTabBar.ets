@@ -180,7 +180,10 @@ export struct SegmentedTabBar {
     .width('100%')
     // Liquid Glass：脱离屏幕边缘悬浮 + 高饱和折射模糊 + 顶部高光 + 玻璃边缘描边 + 柔和投影
     .padding({ left: 6, right: 6, top: 6, bottom: 6 })
-    .margin({ left: 14, right: 14, top: 6, bottom: 12 })
+    // ⚠️ margin.bottom 直接决定「玻璃胶囊底边 → 手势条上缘」的悬浮间隙（调用方 Index.ets 的外层
+    // Column 只做 bottomAvoidHeight 避让，不再额外留白）。由 12 收到 4（整条栏下移 8vp）。
+    // 改动此值必须同步 SquarePage / SchedulePage 的 TAB_BAR_OCCUPY（当前 46+6+6+4 = 62）。
+    .margin({ left: 14, right: 14, top: 6, bottom: 4 })
     .backgroundEffect({
       radius: 36,
       saturation: 1.9,

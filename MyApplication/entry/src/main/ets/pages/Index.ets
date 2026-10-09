@@ -33,6 +33,8 @@ struct Index {
   @State currentIndex: number = 0;
   // 教师工作台快捷入口跳转指令（由 TeacherHomePage 写入，Index 监听后切换对应 Tab）
   @StorageLink('teacherTargetTab') @Watch('onTeacherTabTarget') teacherTargetTab: number = -1;
+  // 学生首页「更多资讯」跳转指令（由 HomePage 写入，Index 监听后切换到资讯 Tab）
+  @StorageLink('homeTargetTab') @Watch('onHomeTabTarget') homeTargetTab: number = -1;
 
   private readonly studentTabs: SegTabItem[] = [
     { title: '首页', icon: IconConstants.HOME },
@@ -83,6 +85,14 @@ struct Index {
     }
   }
 
+  // 学生首页「更多资讯」跳转（切到资讯 Tab）
+  private onHomeTabTarget(): void {
+    if (!this.isTeacherMode() && this.homeTargetTab >= 0 && this.homeTargetTab < 5) {
+      this.currentIndex = this.homeTargetTab;
+      AppStorage.setOrCreate('homeTargetTab', -1);
+    }
+  }
+
   // MARK: - 学生端 Tab 内容构建器
   @Builder
   HomeTab() {
@@ -111,7 +121,9 @@ struct Index {
   @Builder
   ScheduleTab() {
     Navigation() {
-      SchedulePage()
+      // isTabPage=true：作为底部 Tab 内容时用大标题形态（无返回键），
+      // 被 router.pushUrl 推入（首页快捷入口/学习管理）时用路由形态（返回键 + 标题）
+      SchedulePage({ isTabPage: true })
     }
     .hideTitleBar(true)
     // 强制单栏：本工程用 @ohos.router 做页面跳转，从未接 NavPathStack / push NavDestination，

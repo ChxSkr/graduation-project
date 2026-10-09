@@ -485,6 +485,8 @@ export struct HomePage {
             .fillColor(ColorConstants.PRIMARY)
         }
         .alignItems(VerticalAlign.Center)
+        // 放大点击热区，避免文字过小导致难以点中
+        .padding({ left: 10, right: 4, top: 6, bottom: 6 })
         .onClick(() => this.onNewsMoreClick());
       }
       .width('100%')
