@@ -15,6 +15,9 @@ import { HomeworkCreateRequest } from '@campus/common';
 @Component
 export struct HomeworkPage {
   @StorageProp('statusBarHeight') statusBarHeight: number = 0;
+  // 沉浸式下手势条高度：底部 TabBar 叠在内容之上，悬浮按钮必须整体让开，
+  // 否则会被 tab 栏压住（同 SquarePage#fabBottom / SchedulePage#actionBottom）
+  @StorageProp('bottomAvoidHeight') bottomAvoidHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
 
   @State courses: Course[] = [];
@@ -31,6 +34,19 @@ export struct HomeworkPage {
   @State creating: boolean = false;
 
   private readonly types: string[] = ['assignment', 'paper', 'report'];
+
+  /**
+   * 底部 TabBar 对内容的实际占用高度（vp）：玻璃胶囊 46 + 上下内边距 6+6 + 底部外边距 4 = 62。
+   * ⚠️ 底部栏实际是 `SegmentedTabBar`（不是 50vp 的 `GlassTabBar`），与 `SquarePage` / `SchedulePage`
+   * 保持同一口径；改 `SegmentedTabBar` 的 `margin.bottom` 时必须同步本常量。
+   */
+  private readonly TAB_BAR_OCCUPY: number = 62;
+  /** FAB 底边与 TabBar 玻璃上缘之间保留的间隙（vp） */
+  private readonly FAB_TAB_GAP: number = 20;
+  /** FAB 高度（vp），仅用于计算列表底部留白 */
+  private readonly FAB_HEIGHT: number = 46;
+  /** 列表底部留白超出「FAB 顶边」的额外余量（vp） */
+  private readonly LIST_EXTRA_GAP: number = 16;
 
   aboutToAppear(): void {
     this.loadCourses();
@@ -59,6 +75,22 @@ export struct HomeworkPage {
 
   private getDividerColor(): string {
     return this.isDarkMode ? ColorConstants.DARK_DIVIDER : ColorConstants.DIVIDER;
+  }
+
+  // MARK: - 尺寸计算
+  /**
+   * 悬浮按钮距屏幕底部的距离。
+   * 本页始终作为教师端底部 Tab 页（`Index.TeacherContentArea`），底部栏是「叠加」在内容之上的
+   * （沉浸式全屏），必须同时让开手势条与 TabBar 本体 —— 用百分比 `position` 会按整页高度取值、
+   * 直接落到 tab 栏下面。
+   */
+  private fabBottom(): number {
+    return this.bottomAvoidHeight + this.TAB_BAR_OCCUPY + this.FAB_TAB_GAP;
+  }
+
+  /** 列表底部留白：≥ FAB 距底 + 高度 + 余量，否则最后一条作业会被悬浮按钮压住 */
+  private listBottom(): number {
+    return this.fabBottom() + this.FAB_HEIGHT + this.LIST_EXTRA_GAP;
   }
 
   private typeName(t: string): string {
@@ -156,21 +188,27 @@ export struct HomeworkPage {
         .fontColor(this.getTextTertiary())
         .width('100%')
         .padding({ left: 4 });
-      Row() {
-        ForEach(this.courses, (course: Course, index: number) => {
-          Text(course.name)
-            .fontSize(13)
-            .fontColor(this.selectedCourseId === course.id ? '#FFFFFF' : this.getTextSecondary())
-            .fontWeight(this.selectedCourseId === course.id ? FontWeight.Medium : FontWeight.Normal)
-            .padding({ left: 14, right: 14, top: 8, bottom: 8 })
-            .backgroundColor(this.selectedCourseId === course.id ? ColorConstants.PRIMARY : this.getBgCard())
-            .borderRadius(16)
-            .margin({ right: 8 })
-            .onClick(() => this.selectCourse(course.id));
-        }, (course: Course) => course.id)
+      // 课程数超过一屏宽度时横向可滚动，否则末尾 chip 会被屏幕右边缘硬裁
+      Scroll() {
+        Row() {
+          ForEach(this.courses, (course: Course, index: number) => {
+            Text(course.name)
+              .fontSize(13)
+              .fontColor(this.selectedCourseId === course.id ? '#FFFFFF' : this.getTextSecondary())
+              .fontWeight(this.selectedCourseId === course.id ? FontWeight.Medium : FontWeight.Normal)
+              .padding({ left: 14, right: 14, top: 8, bottom: 8 })
+              .backgroundColor(this.selectedCourseId === course.id ? ColorConstants.PRIMARY : this.getBgCard())
+              .borderRadius(16)
+              .margin({ right: 8 })
+              .onClick(() => this.selectCourse(course.id));
+          }, (course: Course) => course.id)
+        }
+        .padding({ right: 4 })
       }
+      .scrollable(ScrollDirection.Horizontal)
+      .scrollBar(BarState.Off)
       .width('100%')
-      .padding({ right: 4 })
+      .align(Alignment.Start)
     }
     .width('100%')
     .padding({ left: 20, right: 20, top: 14, bottom: 4 });
@@ -339,7 +377,7 @@ export struct HomeworkPage {
   }
 
   build() {
-    Stack() {
+    Stack({ alignContent: Alignment.BottomEnd }) {
       Column() {
         Column() {
           Text('作业管理')
@@ -367,7 +405,7 @@ export struct HomeworkPage {
             this.HomeworkList();
           }
           .width('100%')
-          .padding({ left: 0, right: 0, top: 4, bottom: 108 })
+          .padding({ left: 0, right: 0, top: 4, bottom: this.listBottom() })
           .alignItems(HorizontalAlign.Center);
         }
         .scrollable(ScrollDirection.Vertical)
@@ -402,24 +440,28 @@ export struct HomeworkPage {
         offsetX: 0,
         offsetY: 6
       })
-      .position({ x: '55%', y: '86%' })
-      .translate({ x: 0, y: 0 })
+      // 右下角锚定：让开「手势条 + TabBar 本体」，不再用百分比 position（会被 tab 栏压住）
+      .margin({ right: 20, bottom: this.fabBottom() })
       .onClick(() => { this.showCreate = true; })
-      .enabled(true)
 
       // 新建作业浮层（半透明遮罩 + 表单）
       if (this.showCreate) {
         Column({ space: 0 }) {
+          // 遮罩必须用 layoutWeight 占据「表单之上的剩余空间」：
+          // 若写成 height('100%') 会把整屏高度吃光，把下方表单挤出可视区裁掉（只剩遮罩可见）
           Column()
             .width('100%')
-            .height('100%')
+            .layoutWeight(1)
             .backgroundColor('rgba(0, 0, 0, 0.35)')
             .onClick(() => { this.showCreate = false; });
           this.CreateSheet();
         }
         .width('100%')
         .height('100%')
-        .justifyContent(FlexAlign.End);
+        .justifyContent(FlexAlign.End)
+        // 底部 TabBar 层级在页面之上（遮罩盖不住它），浮层须抬到 tab 栏上缘，
+        // 否则表单底部的「取消 / 发布」会被 tab 栏压住
+        .padding({ bottom: this.bottomAvoidHeight + this.TAB_BAR_OCCUPY });
       }
     }
     .width('100%')
