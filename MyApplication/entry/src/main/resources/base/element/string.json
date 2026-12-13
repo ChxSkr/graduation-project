@@ -1,6 +1,11 @@
 {
   "string": [
     { "name": "app_name", "value": "校园智慧生活" },
-    { "name": "module_entry_desc", "value": "校园智慧生活入口" }
+    { "name": "module_entry_desc", "value": "校园智慧生活入口" },
+    { "name": "widget_course_display_name", "value": "今日课表" },
+    { "name": "widget_course_label", "value": "今日课表" },
+    { "name": "widget_course_desc", "value": "在桌面查看今天的课程安排" },
+    { "name": "widget_course_day_display_name", "value": "课表 · 日视图" },
+    { "name": "widget_course_day_desc", "value": "按天查看课程，可切换上一天 / 下一天" }
   ]
 }

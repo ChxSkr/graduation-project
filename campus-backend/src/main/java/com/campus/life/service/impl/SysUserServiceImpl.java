@@ -295,6 +295,9 @@ public class SysUserServiceImpl implements SysUserService {
         applyIfNotNull(request.getMajor(), v -> patch.setMajor(v.trim()));
         applyIfNotNull(request.getGrade(), v -> patch.setGrade(v.trim()));
         applyIfNotNull(request.getTitle(), v -> patch.setTitle(v.trim()));
+        if (request.getIsCounselor() != null) {
+            patch.setIsCounselor(request.getIsCounselor());
+        }
         applyIfNotNull(request.getPhone(), v -> patch.setPhone(v.trim()));
         applyIfNotNull(request.getEmail(), v -> patch.setEmail(v.trim()));
         identityService.updateProfile(patch);

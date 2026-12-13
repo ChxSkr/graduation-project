@@ -21,6 +21,18 @@
   },
   "modules": [
     {
+      "name": "feature_ai",
+      "srcPath": "./features/ai",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    },
+    {
       "name": "feature_auth",
       "srcPath": "./features/auth",
       "targets": [
@@ -35,6 +47,18 @@
     {
       "name": "feature_home",
       "srcPath": "./features/home",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "feature_health",
+      "srcPath": "./features/health",
       "targets": [
         {
           "name": "default",

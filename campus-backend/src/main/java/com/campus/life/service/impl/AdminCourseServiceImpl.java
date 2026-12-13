@@ -117,35 +117,43 @@ public class AdminCourseServiceImpl implements AdminCourseService {
             }
         }
 
-        // 生成学生课表
+        // 先生成教师课表，记录课程项对应的 teacher_course.id，供学生课表建立精确引用
+        Map<Integer, Long> courseRefIds = new LinkedHashMap<>();
+        int teacherCourseCount = 0;
+        for (int i = 0; i < courses.size(); i++) {
+            CourseImportItem item = courses.get(i);
+            String teacherName = item.getTeacher() == null ? null : item.getTeacher().trim();
+            IdentityUser teacher = teacherName == null ? null : teacherMap.get(teacherName);
+            if (teacher == null) {
+                continue;
+            }
+            TeacherCourse entity = new TeacherCourse();
+            applyCommon(item, entity);
+            entity.setUserId(teacher.getId());
+            entity.setClassName(className);
+            entity.setClassId(targetClass == null ? null : targetClass.getId());
+            teacherCourseMapper.insert(entity);
+            courseRefIds.put(i, entity.getId());
+            teacherCourseCount++;
+        }
+        result.setTeacherCourseCount(teacherCourseCount);
+
+        // 生成学生课表，并写入 course_ref_id（请假时据此精确同步授课教师）
         int studentCourseCount = 0;
         for (IdentityUser student : students) {
-            for (CourseImportItem item : courses) {
+            for (int i = 0; i < courses.size(); i++) {
+                CourseImportItem item = courses.get(i);
                 StudentCourse entity = new StudentCourse();
                 applyCommon(item, entity);
                 entity.setUserId(student.getId());
                 entity.setTeacher(item.getTeacher() == null ? null : item.getTeacher().trim());
                 entity.setCredit(item.getCredit() == null ? BigDecimal.ZERO : item.getCredit());
+                entity.setCourseRefId(courseRefIds.get(i));
                 studentCourseMapper.insert(entity);
                 studentCourseCount++;
             }
         }
         result.setStudentCourseCount(studentCourseCount);
-
-        // 生成教师课表
-        int teacherCourseCount = 0;
-        for (Map.Entry<String, IdentityUser> entry : teacherMap.entrySet()) {
-            for (CourseImportItem item : teacherCourses.get(entry.getKey())) {
-                TeacherCourse entity = new TeacherCourse();
-                applyCommon(item, entity);
-                entity.setUserId(entry.getValue().getId());
-                entity.setClassName(className);
-                entity.setClassId(targetClass == null ? null : targetClass.getId());
-                teacherCourseMapper.insert(entity);
-                teacherCourseCount++;
-            }
-        }
-        result.setTeacherCourseCount(teacherCourseCount);
 
         log.info("导入课表完成 | class={} | students={} | studentCourseRows={} | teacherCourseRows={}",
                 className, students.size(), studentCourseCount, teacherCourseCount);

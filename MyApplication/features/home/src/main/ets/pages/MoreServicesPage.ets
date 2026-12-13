@@ -16,6 +16,8 @@ export struct MoreServicesPage {
 
   // 功能入口配置
   private services: ServiceItem[] = [
+    { name: '校园助手', icon: IconConstants.ROBOT, route: 'pages/ai/AiChatPage' },
+    { name: '健康生活', icon: IconConstants.ACTIVITY, route: 'pages/health/HealthPage' },
     { name: '考试安排', icon: IconConstants.EXAM, route: 'pages/exam/ExamPage' },
     { name: '校历查询', icon: IconConstants.CALENDAR, route: 'pages/calendar/CalendarPage' },
     { name: '校园广场', icon: IconConstants.PLAZA, route: 'pages/square/SquarePage' },

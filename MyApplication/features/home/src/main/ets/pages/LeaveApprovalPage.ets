@@ -12,13 +12,14 @@ interface FilterItem {
 }
 
 /**
- * 请假审批（教师端 Tab4）
- * 筛选状态（全部/待审/通过/驳回），待审项支持通过/驳回
+ * 请假处理（教师端 Tab4）
+ * 辅导员：审批本班学生请假；课程教师：只读同步副本
  */
 @Component
 export struct LeaveApprovalPage {
   @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageLink('darkMode') isDarkMode: boolean = false;
+  @StorageProp('isCounselor') isCounselor: number = 0;
 
   @State leaves: LeaveVO[] = [];
   @State status: string = 'pending';
@@ -72,10 +73,17 @@ export struct LeaveApprovalPage {
     return '待审批';
   }
 
+  private canReview(): boolean {
+    return this.isCounselor === 1;
+  }
+
   private async loadLeaves(): Promise<void> {
     this.loading = true;
     try {
-      this.leaves = await LeaveApi.listTeacherLeaves(this.status === '' ? undefined : this.status);
+      const status = this.status === '' ? undefined : this.status;
+      this.leaves = this.canReview()
+        ? await LeaveApi.listCounselorLeaves(status)
+        : await LeaveApi.listTeacherLeaves(status);
     } catch (e) {
       Logger.error('LeaveApprovalPage loadLeaves failed: ' + JSON.stringify(e));
       this.leaves = [];
@@ -91,6 +99,10 @@ export struct LeaveApprovalPage {
   }
 
   private async review(id: number, approved: boolean): Promise<void> {
+    if (!this.canReview()) {
+      CommonUtil.showToast('仅辅导员可审批请假');
+      return;
+    }
     try {
       await LeaveApi.reviewLeave(id, approved, '');
       CommonUtil.showToast(approved ? '已通过该请假申请' : '已驳回该请假申请');
@@ -166,7 +178,7 @@ export struct LeaveApprovalPage {
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .width('100%');
 
-            if (item.status === 'pending') {
+            if (this.canReview() && item.status === 'pending') {
               Row({ space: 12 }) {
                 Text('驳回')
                   .fontSize(13)
@@ -198,7 +210,8 @@ export struct LeaveApprovalPage {
           .backgroundColor(this.getBgCard())
           .borderRadius(14)
           .margin({ top: 10 });
-        }, (item: LeaveVO, index: number) => item.id + index)
+        }, (item: LeaveVO, index: number) =>
+          item.id + '#' + item.status + '#' + (item.reviewRemark ?? '') + '#' + index)
       }
     }
     .width('100%')
@@ -207,11 +220,11 @@ export struct LeaveApprovalPage {
   build() {
     Column() {
       Column() {
-        Text('请假审批')
+        Text(this.canReview() ? '请假审批' : '请假同步')
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
           .fontColor('#FFFFFF')
-        Text('处理学生请假申请')
+        Text(this.canReview() ? '处理本班学生请假申请' : '课程教师只读副本')
           .fontSize(12)
           .fontColor('rgba(255, 255, 255, 0.85)')
           .margin({ top: 4 });

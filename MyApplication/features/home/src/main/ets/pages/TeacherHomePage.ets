@@ -1,3 +1,4 @@
+import router from '@ohos.router';
 import { Logger } from '@campus/common';
 import { ColorConstants } from '@campus/common';
 import { CommonUtil } from '@campus/common';
@@ -123,6 +124,13 @@ export struct TeacherHomePage {
     } else if (id === 'grade') {
       CommonUtil.showToast('成绩导入功能待开放');
     }
+  }
+
+  private onAiAssistantClick(): void {
+    router.pushUrl({ url: 'pages/ai/AiChatPage' }).catch((e: Object) => {
+      Logger.error('跳转 AI 助手页失败: ' + JSON.stringify(e));
+      CommonUtil.showToast('页面跳转失败');
+    });
   }
 
   private sectionToTime(start: number, end: number): string {
@@ -349,24 +357,66 @@ export struct TeacherHomePage {
   }
 
   build() {
-    Scroll() {
-      Column({ space: 0 }) {
-        this.HeaderArea();
-        Column({ space: 16 }) {
-          this.TodayCourseCard();
-          this.QuickEntrySection();
+    Stack({ alignContent: Alignment.BottomEnd }) {
+      Scroll() {
+        Column({ space: 0 }) {
+          this.HeaderArea();
+          Column({ space: 16 }) {
+            this.TodayCourseCard();
+            this.QuickEntrySection();
+          }
+          .width('100%')
+          .padding({ left: 20, right: 20, top: 16, bottom: 108 });
         }
         .width('100%')
-        .padding({ left: 20, right: 20, top: 16, bottom: 108 });
+        .alignItems(HorizontalAlign.Center);
       }
+      .scrollable(ScrollDirection.Vertical)
+      .scrollBar(BarState.Off)
       .width('100%')
-      .alignItems(HorizontalAlign.Center);
+      .height('100%')
+      .backgroundColor(this.getBgPage())
+      .align(Alignment.Top);
+
+      // AI 校园助手浮动入口
+      this.AiFab();
     }
-    .scrollable(ScrollDirection.Vertical)
-    .scrollBar(BarState.Off)
     .width('100%')
-    .height('100%')
-    .backgroundColor(this.getBgPage())
-    .align(Alignment.Top);
+    .height('100%');
+  }
+
+  // MARK: - AI 助手浮动入口（教师紫色主题）
+  @Builder
+  AiFab() {
+    Column({ space: 3 }) {
+      Image(IconConstants.ROBOT)
+        .width(22)
+        .height(22)
+        .objectFit(ImageFit.Contain)
+        .fillColor(Color.White);
+
+      Text('校园助手')
+        .fontSize(10)
+        .fontColor(Color.White);
+    }
+    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
+    .padding({ left: 12, right: 12, top: 10, bottom: 10 })
+    .linearGradient({
+      direction: GradientDirection.RightBottom,
+      colors: [
+        [this.themeStart, 0],
+        [this.themeAccent, 1]
+      ]
+    })
+    .borderRadius(24)
+    .shadow({
+      radius: 12,
+      color: 'rgba(78, 43, 155, 0.35)',
+      offsetX: 0,
+      offsetY: 4
+    })
+    .margin({ right: 16, bottom: 104 })
+    .onClick(() => this.onAiAssistantClick());
   }
 }

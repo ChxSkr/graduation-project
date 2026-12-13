@@ -5,6 +5,7 @@ import { MockDataInitializer } from '@campus/common';
 import { Logger } from '@campus/common';
 import { PrefKeys } from '@campus/common';
 import { WindowUtil } from '@campus/common';
+import { CourseWidgetUpdater } from '../widget/CourseWidgetUpdater';
 
 export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
@@ -47,5 +48,8 @@ export default class EntryAbility extends UIAbility {
 
   onBackground(): void {
     Logger.info('onBackground');
+    // 用户从应用退回桌面时，把桌面上已添加的课表卡片各刷一次，
+    // 避免刚在应用内看到的最新数据与卡片上停留的旧数据不一致。
+    CourseWidgetUpdater.updateAllForms();
   }
 }

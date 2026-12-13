@@ -1,0 +1,11 @@
+{
+  "name": "@campus/feature-health",
+  "version": "1.0.0",
+  "description": "健康生活模块：穿戴/生活数据接入 + 规则与 AI 双层分析建议",
+  "main": "src/main/ets/index.ets",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    "@campus/common": "file:../../common"
+  }
+}

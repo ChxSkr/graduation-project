@@ -238,7 +238,9 @@ export struct StudyPage {
     } else if (name === '统计') {
       route = 'pages/grade/GradePage';
     } else if (name === '资料') {
-      route = 'pages/library/LibraryPage';
+      // 图书馆页面已下线，入口保留但不再跳转
+      CommonUtil.showToast('功能未开放');
+      return;
     }
 
     if (route.length > 0) {

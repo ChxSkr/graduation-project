@@ -23,8 +23,14 @@ public class LeaveApplication extends BaseEntity {
     /** 课程名称 */
     private String courseName;
 
-    /** 教师ID */
+    /** 审批教师ID（辅导员） */
     private Long teacherId;
+
+    /** 辅导员教师ID（teacher.id） */
+    private Long counselorId;
+
+    /** 课程授课教师ID（teacher.id） */
+    private Long courseTeacherId;
 
     /** 请假类型：personal-事假，sick-病假，official-事假 */
     private String type;

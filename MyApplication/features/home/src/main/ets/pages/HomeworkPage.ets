@@ -47,6 +47,13 @@ export struct HomeworkPage {
   private readonly FAB_HEIGHT: number = 46;
   /** 列表底部留白超出「FAB 顶边」的额外余量（vp） */
   private readonly LIST_EXTRA_GAP: number = 16;
+  /**
+   * 新建作业浮层的进出场动画时长（毫秒）。
+   * 遮罩淡入淡出与表单上滑共用同一时长与曲线；同 SquarePage 的 SEARCH_ANIM_DURATION 口径。
+   */
+  private readonly SHEET_ANIM_DURATION: number = 240;
+  /** 表单入场起始位移（vp）：从下方滑入的初始偏移 */
+  private readonly SHEET_ENTER_OFFSET: number = 260;
 
   aboutToAppear(): void {
     this.loadCourses();
@@ -77,6 +84,41 @@ export struct HomeworkPage {
     return this.isDarkMode ? ColorConstants.DARK_DIVIDER : ColorConstants.DIVIDER;
   }
 
+  /** 主色的 12% 透明底（ArkUI 的 8 位 hex 是 #AARRGGBB，字符串拼 alpha 会出错，改用 rgba） */
+  private getPrimarySoftBg(): string {
+    return this.isDarkMode ? 'rgba(91, 155, 255, 0.18)' : 'rgba(10, 89, 247, 0.12)';
+  }
+
+  // MARK: - 课程下拉数据
+  /** Select 的选项列表：索引与 courses 严格一一对应，value 取课程名 */
+  private courseOptions(): SelectOption[] {
+    const options: SelectOption[] = [];
+    this.courses.forEach((course: Course) => {
+      options.push({ value: course.name });
+    });
+    return options;
+  }
+
+  /** 当前选中课程在 courses 中的下标；找不到时回落到 0，避免 Select 显示为空 */
+  private selectedCourseIndex(): number {
+    for (let i = 0; i < this.courses.length; i++) {
+      if (this.courses[i].id === this.selectedCourseId) {
+        return i;
+      }
+    }
+    return 0;
+  }
+
+  /** 下拉框显示文案：取当前课程名，无课程时给占位文案 */
+  private selectedCourseName(): string {
+    for (let i = 0; i < this.courses.length; i++) {
+      if (this.courses[i].id === this.selectedCourseId) {
+        return this.courses[i].name;
+      }
+    }
+    return this.courses.length > 0 ? this.courses[0].name : '暂无课程';
+  }
+
   // MARK: - 尺寸计算
   /**
    * 悬浮按钮距屏幕底部的距离。
@@ -91,6 +133,25 @@ export struct HomeworkPage {
   /** 列表底部留白：≥ FAB 距底 + 高度 + 余量，否则最后一条作业会被悬浮按钮压住 */
   private listBottom(): number {
     return this.fabBottom() + this.FAB_HEIGHT + this.LIST_EXTRA_GAP;
+  }
+
+  // MARK: - 浮层开合
+  /**
+   * 打开「新建作业」浮层。
+   * 用 animateTo 包裹状态变更，让遮罩淡入与表单上滑共用同一时长与曲线，
+   * 避免生硬跳变（同 SquarePage#enterSearch 的做法）。
+   */
+  private openCreate(): void {
+    animateTo({ duration: this.SHEET_ANIM_DURATION, curve: Curve.Friction }, () => {
+      this.showCreate = true;
+    });
+  }
+
+  /** 关闭浮层：点遮罩 / 取消 / 发布成功三处共用，保证退场动画一致 */
+  private closeCreate(): void {
+    animateTo({ duration: this.SHEET_ANIM_DURATION, curve: Curve.Friction }, () => {
+      this.showCreate = false;
+    });
   }
 
   private typeName(t: string): string {
@@ -165,7 +226,7 @@ export struct HomeworkPage {
       };
       await HomeworkApi.createHomework(req);
       CommonUtil.showToast('作业发布成功');
-      this.showCreate = false;
+      this.closeCreate();
       this.title = '';
       this.content = '';
       this.deadline = '';
@@ -188,27 +249,24 @@ export struct HomeworkPage {
         .fontColor(this.getTextTertiary())
         .width('100%')
         .padding({ left: 4 });
-      // 课程数超过一屏宽度时横向可滚动，否则末尾 chip 会被屏幕右边缘硬裁
-      Scroll() {
-        Row() {
-          ForEach(this.courses, (course: Course, index: number) => {
-            Text(course.name)
-              .fontSize(13)
-              .fontColor(this.selectedCourseId === course.id ? '#FFFFFF' : this.getTextSecondary())
-              .fontWeight(this.selectedCourseId === course.id ? FontWeight.Medium : FontWeight.Normal)
-              .padding({ left: 14, right: 14, top: 8, bottom: 8 })
-              .backgroundColor(this.selectedCourseId === course.id ? ColorConstants.PRIMARY : this.getBgCard())
-              .borderRadius(16)
-              .margin({ right: 8 })
-              .onClick(() => this.selectCourse(course.id));
-          }, (course: Course) => course.id)
-        }
-        .padding({ right: 4 })
-      }
-      .scrollable(ScrollDirection.Horizontal)
-      .scrollBar(BarState.Off)
-      .width('100%')
-      .align(Alignment.Start)
+      // 课程下拉选择框：课程数再多也只占一行，展开列表由系统菜单承载（不受滚动容器裁切与层级影响）
+      Select(this.courseOptions())
+        .selected(this.selectedCourseIndex())
+        .value(this.selectedCourseName())
+        .font({ size: 14, weight: FontWeight.Medium })
+        .fontColor(this.getTextPrimary())
+        .selectedOptionFont({ size: 14, weight: FontWeight.Medium })
+        .selectedOptionFontColor(ColorConstants.PRIMARY)
+        .selectedOptionBgColor(this.getPrimarySoftBg())
+        .optionFont({ size: 14 })
+        .optionFontColor(this.getTextSecondary())
+        .optionBgColor(this.getBgCard())
+        .width('100%')
+        .height(36)
+        .padding({ left: 14, right: 14 })
+        .backgroundColor(this.getBgCard())
+        .borderRadius(12)
+        .onSelect((index: number) => { this.selectCourse(this.courses[index].id); })
     }
     .width('100%')
     .padding({ left: 20, right: 20, top: 14, bottom: 4 });
@@ -352,7 +410,7 @@ export struct HomeworkPage {
           .padding({ top: 12, bottom: 12 })
           .backgroundColor(this.getBgCard())
           .borderRadius(12)
-          .onClick(() => { this.showCreate = false; });
+          .onClick(() => this.closeCreate());
 
         Text(this.creating ? '发布中...' : '发布')
           .fontSize(15)
@@ -374,6 +432,8 @@ export struct HomeworkPage {
     .padding(20)
     .backgroundColor(this.getBgPage())
     .borderRadius(24)
+    // 入场自下方滑入 + 淡入（动画参数由 openCreate()/closeCreate() 的 animateTo 驱动）
+    .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: this.SHEET_ENTER_OFFSET })))
   }
 
   build() {
@@ -442,7 +502,7 @@ export struct HomeworkPage {
       })
       // 右下角锚定：让开「手势条 + TabBar 本体」，不再用百分比 position（会被 tab 栏压住）
       .margin({ right: 20, bottom: this.fabBottom() })
-      .onClick(() => { this.showCreate = true; })
+      .onClick(() => this.openCreate())
 
       // 新建作业浮层（半透明遮罩 + 表单）
       if (this.showCreate) {
@@ -453,7 +513,9 @@ export struct HomeworkPage {
             .width('100%')
             .layoutWeight(1)
             .backgroundColor('rgba(0, 0, 0, 0.35)')
-            .onClick(() => { this.showCreate = false; });
+            .onClick(() => this.closeCreate())
+            // 遮罩只做淡入淡出，与表单上滑节奏一致
+            .transition(TransitionEffect.OPACITY);
           this.CreateSheet();
         }
         .width('100%')

@@ -132,10 +132,12 @@ export struct TeacherProfilePage {
     PreferencesUtil.remove(PrefKeys.STUDENT_ID);
     PreferencesUtil.remove(PrefKeys.USER_NAME);
     PreferencesUtil.remove(PrefKeys.USER_TYPE);
+    PreferencesUtil.remove(PrefKeys.IS_COUNSELOR);
     AppStorage.setOrCreate('isLoggedIn', false);
     AppStorage.setOrCreate('userName', '');
     AppStorage.setOrCreate('studentId', '');
     AppStorage.setOrCreate('userType', '');
+    AppStorage.setOrCreate('isCounselor', 0);
     AvatarUtil.clear();
     this.college = '';
     this.title = '';

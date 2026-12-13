@@ -14,6 +14,7 @@ export { IconConstants } from './constants/IconConstants';
 export { RouteName } from './constants/RouteConstants';
 export { PreferencesUtil } from './database/PreferencesUtil';
 export { CardInfo, ConsumptionRecord } from './models/CampusCard';
+export { AiChatMessage, AiChatResult, AiConversation } from './models/AiChat';
 export { ClassInfo, ClassMember } from './models/ClassInfo';
 export {
   ClubVO,
@@ -29,8 +30,9 @@ export {
 } from './models/Club';
 export { Course } from './models/Course';
 export { CourseChangeApplyRequest, CourseChangeVO } from './models/CourseChange';
+export { HealthAdviceVO, HealthIssueVO, HealthRecordUpsertRequest, HealthRecordVO, HealthSummaryVO } from './models/Health';
 export { HomeworkCreateRequest, HomeworkVO } from './models/Homework';
-export { LeaveReviewRequest, LeaveVO } from './models/Leave';
+export { LeaveApplyRequest, LeaveReviewRequest, LeaveVO } from './models/Leave';
 export { ItemType, LostFoundItem } from './models/LostFound';
 export { NewsCategory, NewsItem } from './models/News';
 export { PostCommentCreateRequest, PostCommentItem, PostCreateRequest, PostItem } from './models/Post';
@@ -38,6 +40,7 @@ export { QuickEntry } from './models/QuickEntry';
 export { UserInfo } from './models/User';
 export { ApiConfig, ApiPageResult, ApiResult } from './network/ApiConfig';
 export { ApiError, HttpClient, RequestOptions, UploadOptions } from './network/HttpClient';
+export { AiApi } from './network/api/AiApi';
 export { AuthApi, LoginResponse } from './network/api/AuthApi';
 export { CardApi, MonthlySummary } from './network/api/CardApi';
 export { ClassApi } from './network/api/ClassApi';
@@ -45,6 +48,7 @@ export { ClubApi } from './network/api/ClubApi';
 export { CourseApi } from './network/api/CourseApi';
 export { CourseChangeApi } from './network/api/CourseChangeApi';
 export { HomeworkApi } from './network/api/HomeworkApi';
+export { HealthApi } from './network/api/HealthApi';
 export { LeaveApi } from './network/api/LeaveApi';
 export { ListParams, LostFoundApi, MyListParams, PublishParams } from './network/api/LostFoundApi';
 export { NewsApi, PageParams } from './network/api/NewsApi';

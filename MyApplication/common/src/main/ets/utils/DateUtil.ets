@@ -23,8 +23,9 @@ export class DateUtil {
   }
 
   // 获取当前周次（基于当前学期的开学日期，1-20）
-  static getCurrentWeek(): number {
-    const now = new Date();
+  // base 可选：传入基准日期则算该日期所属周次（如课表卡片预览「明天」时需按明天所在周取值）
+  static getCurrentWeek(base?: Date): number {
+    const now = base ? new Date(base) : new Date();
     const start = DateUtil.getSemesterStartDate(now);
     // 计算天数差（去掉时分秒影响）
     start.setHours(0, 0, 0, 0);

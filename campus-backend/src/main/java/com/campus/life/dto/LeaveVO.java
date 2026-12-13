@@ -30,8 +30,14 @@ public class LeaveVO {
     /** 课程名称 */
     private String courseName;
 
-    /** 教师ID */
+    /** 审批教师ID（辅导员） */
     private Long teacherId;
+
+    /** 辅导员教师ID */
+    private Long counselorId;
+
+    /** 课程授课教师ID（只读同步对象） */
+    private Long courseTeacherId;
 
     /** 请假类型：personal/sick/official */
     private String type;

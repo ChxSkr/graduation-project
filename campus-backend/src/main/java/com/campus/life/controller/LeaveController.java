@@ -44,23 +44,32 @@ public class LeaveController {
     }
 
     /**
-     * 审批请假（教师）
+     * 审批请假（辅导员）
      * PUT /api/leave/{id}/review
      */
     @PutMapping("/{id}/review")
     public Result<Void> reviewLeave(@PathVariable Long id,
                                     @Valid @RequestBody LeaveReviewRequest request) {
-        Long teacherId = UserContext.getUserId();
-        leaveService.reviewLeave(teacherId, id, request.getApproved(), request.getRemark());
+        Long counselorId = UserContext.getUserId();
+        leaveService.reviewLeave(counselorId, id, request.getApproved(), request.getRemark());
         return Result.success(null, "审批完成");
     }
 
     /**
-     * 教师端请假列表（可筛状态）
+     * 辅导员端请假列表（可筛状态）
+     * GET /api/leave/counselor/list?status=pending
+     */
+    @GetMapping("/counselor/list")
+    public Result<List<LeaveVO>> listCounselorLeaves(@RequestParam(required = false) String status) {
+        return Result.success(leaveService.listCounselorLeaves(UserContext.getUserId(), status));
+    }
+
+    /**
+     * 课程教师端同步副本（只读，可筛状态）
      * GET /api/leave/teacher/list?status=pending
      */
     @GetMapping("/teacher/list")
     public Result<List<LeaveVO>> listLeaves(@RequestParam(required = false) String status) {
-        return Result.success(leaveService.listLeaves(status));
+        return Result.success(leaveService.listCourseTeacherLeaves(UserContext.getUserId(), status));
     }
 }

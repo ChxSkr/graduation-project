@@ -23,6 +23,10 @@ public class UserInfoVO {
     private String major;
     private String grade;
     private String title;
+
+    /** 是否辅导员：0-否 1-是（仅教师有效） */
+    private Integer isCounselor;
+
     private String avatar;
     private String phone;
     private String email;
@@ -55,6 +59,7 @@ public class UserInfoVO {
         vo.major = user.getMajor();
         vo.grade = user.getGrade();
         vo.title = user.getTitle();
+        vo.isCounselor = user.getIsCounselor();
         vo.avatar = user.getAvatar();
         vo.phone = user.getPhone();
         vo.email = user.getEmail();

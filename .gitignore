@@ -97,6 +97,18 @@ docker-data/
 # 临时抓包 / 调试数据
 # ================================
 tools/raw_*.json
+.screenshots/
+.rec/
+.recrec2s02_yavg.txt
+.designkit-history-delivery/
+.designkit_prompt.txt
+designkit-artifacts/
+.workbuddy/ppt_qa/
+.workbuddy/paper_wave_bg*.png
+
+# docs 下只保留正式演示视频，忽略文件名乱码产生的重复文件
+docs/*.mp4
+!docs/中期答辩-系统演示视频.mp4
 
 # ================================
 # 工具/大文件（不纳入版本控制）

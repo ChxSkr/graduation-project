@@ -1364,6 +1364,20 @@ campus-backend/
 | club_creation_request | 社团创建申请表 |
 | activity | 活动表 |
 
+## 请假模块
+
+> 流程：学生提交 → 系统按 `student.class_id → class_info.counselor_id` 定位辅导员，并按 `student_course.course_ref_id → teacher_course.user_id` 定位课程授课教师；辅导员审批，课程教师只读取同步副本。迁移脚本：`db/leave_counselor_v8.sql`。
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/leave/apply` | 学生提交请假。响应 `LeaveVO` 含 `counselorId`、`courseTeacherId`、`status=pending` |
+| GET | `/leave/my` | 学生查询自己的请假记录（含最终审批结果） |
+| GET | `/leave/counselor/list?status=` | 辅导员待办/已办列表；非辅导员返回 `仅辅导员可执行此操作` |
+| GET | `/leave/teacher/list?status=` | 课程教师只读同步副本，按 `course_teacher_id` 过滤，不提供审批入口 |
+| PUT | `/leave/{id}/review` | 辅导员审批本人班级的请假；非本人班级返回 `无权审批该请假申请` |
+
+`status` 可选：`pending` / `approved` / `rejected`，缺省全部。
+
 ## 技术栈
 
 | 类别 | 选型 | 版本 |

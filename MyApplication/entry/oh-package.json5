@@ -7,8 +7,10 @@
   "license": "",
   "dependencies": {
     "@campus/common": "file:../common",
+    "@campus/feature-ai": "file:../features/ai",
     "@campus/feature-auth": "file:../features/auth",
     "@campus/feature-home": "file:../features/home",
+    "@campus/feature-health": "file:../features/health",
     "@campus/feature-news": "file:../features/news",
     "@campus/feature-schedule": "file:../features/schedule",
     "@campus/feature-card": "file:../features/card",

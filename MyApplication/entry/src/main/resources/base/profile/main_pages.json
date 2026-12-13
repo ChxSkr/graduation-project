@@ -8,6 +8,7 @@
     "pages/schedule/CourseDetailPage",
     "pages/schedule/CourseChangeApplyPage",
     "pages/schedule/CourseChangeListPage",
+    "pages/schedule/LeaveApplyPage",
     "pages/class/MyClassPage",
     "pages/class/TeacherClassPage",
     "pages/class/ClassDetailPage",
@@ -24,7 +25,6 @@
     "pages/profile/AccountBindPage",
     "pages/grade/GradePage",
     "pages/exam/ExamPage",
-    "pages/library/LibraryPage",
     "pages/study/StudyPage",
     "pages/club/ClubPage",
     "pages/club/ClubDetailPage",
@@ -34,6 +34,8 @@
     "pages/square/PublishPostPage",
     "pages/square/PostCommentPage",
     "pages/message/MessagePage",
-    "pages/calendar/CalendarPage"
+    "pages/calendar/CalendarPage",
+    "pages/ai/AiChatPage",
+    "pages/health/HealthPage"
   ]
 }

@@ -29,8 +29,6 @@ export class IconConstants {
   static readonly QUESTION: Resource = $r('app.media.ic_question');
   static readonly GRADUATION: Resource = $r('app.media.ic_graduation');
   static readonly TEACHER: Resource = $r('app.media.ic_teacher');
-  static readonly SEAT: Resource = $r('app.media.ic_seat');
-  static readonly NEW: Resource = $r('app.media.ic_new');
   /** 班级（人员群组语义，复用 ic_club 资源） */
   static readonly CLASSES: Resource = $r('app.media.ic_club');
 
@@ -103,5 +101,4 @@ export class IconConstants {
   static readonly TREE: Resource = $r('app.media.ic_tree');
   static readonly SUN: Resource = $r('app.media.ic_sun');
   static readonly FLAG: Resource = $r('app.media.ic_flag');
-  static readonly MAP: Resource = $r('app.media.ic_map');
 }

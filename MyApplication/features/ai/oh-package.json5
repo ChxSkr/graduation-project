@@ -1,0 +1,11 @@
+{
+  "name": "@campus/feature-ai",
+  "version": "1.0.0",
+  "description": "AI 校园助手模块：智能对话 + 查询真实校园数据 + 行动建议",
+  "main": "src/main/ets/index.ets",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    "@campus/common": "file:../../common"
+  }
+}

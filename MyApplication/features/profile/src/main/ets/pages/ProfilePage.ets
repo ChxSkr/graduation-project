@@ -121,10 +121,12 @@ export struct ProfilePage {
     PreferencesUtil.remove(PrefKeys.STUDENT_ID);
     PreferencesUtil.remove(PrefKeys.USER_NAME);
     PreferencesUtil.remove(PrefKeys.USER_TYPE);
+    PreferencesUtil.remove(PrefKeys.IS_COUNSELOR);
     AppStorage.setOrCreate('isLoggedIn', false);
     AppStorage.setOrCreate('userName', '');
     AppStorage.setOrCreate('studentId', '');
     AppStorage.setOrCreate('userType', '');
+    AppStorage.setOrCreate('isCounselor', 0);
     AvatarUtil.clear();
     this.college = '';
     this.major = '';
@@ -287,6 +289,9 @@ export struct ProfilePage {
             })
             this.MenuRow(IconConstants.CHECK_CIRCLE, '我的社团', false, () => {
               this.navigateTo('pages/club/MyClubPage');
+            })
+            this.MenuRow(IconConstants.DOCUMENT, '请假申请', false, () => {
+              this.navigateTo('pages/schedule/LeaveApplyPage');
             })
             this.MenuRow(IconConstants.CALENDAR, '校历查询', false, () => {
               this.navigateTo('pages/calendar/CalendarPage');

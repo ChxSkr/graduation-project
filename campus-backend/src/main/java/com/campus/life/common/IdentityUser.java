@@ -28,6 +28,10 @@ public class IdentityUser {
     private String major;
     private String grade;
     private String title;
+
+    /** 是否辅导员：0-否 1-是（仅教师有效） */
+    private Integer isCounselor;
+
     private String avatar;
     private String phone;
     private String email;

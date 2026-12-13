@@ -61,11 +61,13 @@ struct Index {
       const userName = PreferencesUtil.getString(PrefKeys.USER_NAME, '');
       const studentId = PreferencesUtil.getString(PrefKeys.STUDENT_ID, '');
       const userType = PreferencesUtil.getString(PrefKeys.USER_TYPE, '');
+      const isCounselor = PreferencesUtil.getNumber(PrefKeys.IS_COUNSELOR, 0);
       // 头像先取本地缓存，页面 @StorageLink('userAvatar') 可在接口返回前先渲染
       const userAvatar = PreferencesUtil.getString(PrefKeys.USER_AVATAR, '');
       AppStorage.setOrCreate('userName', userName);
       AppStorage.setOrCreate('studentId', studentId);
       AppStorage.setOrCreate('userType', userType);
+      AppStorage.setOrCreate('isCounselor', isCounselor);
       AppStorage.setOrCreate('userAvatar', userAvatar);
     } else {
       AppStorage.setOrCreate('userAvatar', '');

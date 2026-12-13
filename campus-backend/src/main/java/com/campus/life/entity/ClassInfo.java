@@ -26,8 +26,11 @@ public class ClassInfo extends BaseEntity {
     /** 所属学院 */
     private String college;
 
-    /** 辅导员姓名 */
+    /** 辅导员姓名（兼容历史数据） */
     private String counselor;
+
+    /** 辅导员教师ID（teacher.id） */
+    private Long counselorId;
 
     /** 备注 */
     private String remark;

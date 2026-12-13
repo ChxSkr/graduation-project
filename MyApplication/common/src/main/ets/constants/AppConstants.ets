@@ -17,11 +17,17 @@ export class PrefKeys {
   static readonly USER_NAME = 'user_name';
   // 用户身份（STUDENT / TEACHER / ADMIN），用于教师端 UI 分流
   static readonly USER_TYPE = 'user_type';
+  // 教师是否为辅导员：1-是 0-否
+  static readonly IS_COUNSELOR = 'is_counselor';
   // 用户头像（后端返回的相对地址，如 /uploads/avatar/av_s12_xxx.jpg）
   static readonly USER_AVATAR = 'user_avatar';
   // 校园卡余额预警
   static readonly CARD_WARN_ENABLED = 'card_warn_enabled';
   static readonly CARD_WARN_THRESHOLD = 'card_warn_threshold';
+  // 后端服务器地址（设置页可修改，未设置时回退 ApiConfig.DEFAULT_BASE_URL）
+  static readonly API_BASE_URL = 'api_base_url';
+  // 首页四个模块卡片的顺序与内容（字符串数组，模块 id 见 HomePage 的 moduleCatalog）
+  static readonly HOME_CARD_IDS = 'home_card_ids';
 }
 
 export class AppConstants {

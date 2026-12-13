@@ -338,6 +338,7 @@ public class ClassServiceImpl implements ClassService {
         target.setMajor(request.getMajor().trim());
         target.setCollege(trimToNull(request.getCollege()));
         target.setCounselor(trimToNull(request.getCounselor()));
+        target.setCounselorId(request.getCounselorId());
         target.setRemark(trimToNull(request.getRemark()));
     }
 

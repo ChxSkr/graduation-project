@@ -116,9 +116,12 @@ export struct LoginPage {
       PreferencesUtil.putString(PrefKeys.STUDENT_ID, sid);
       PreferencesUtil.putString(PrefKeys.USER_NAME, userName);
       PreferencesUtil.putString(PrefKeys.USER_TYPE, effectiveUserType);
+      const isCounselor: number = userInfo?.isCounselor ?? 0;
+      PreferencesUtil.putNumber(PrefKeys.IS_COUNSELOR, isCounselor);
       AppStorage.setOrCreate('studentId', sid);
       AppStorage.setOrCreate('userName', userName);
       AppStorage.setOrCreate('userType', effectiveUserType);
+      AppStorage.setOrCreate('isCounselor', isCounselor);
 
       if (resp.mustChangePassword === true) {
         CommonUtil.showToast('首次登录，请先修改初始密码');

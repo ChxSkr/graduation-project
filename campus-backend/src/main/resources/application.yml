@@ -56,6 +56,22 @@ jwt:
   # 请求头名称
   header: Authorization
 
+# AI 校园助手配置（智谱 GLM，OpenAI 兼容协议）
+ai:
+  glm:
+    # API 地址（智谱 OpenAI 兼容端点）
+    base-url: https://open.bigmodel.cn/api/paas/v4
+    # API Key（通过环境变量 GLM_API_KEY 注入，勿提交真实 Key 到仓库）
+    api-key: ${GLM_API_KEY:}
+    # 模型名（glm-4-flash 免费，支持 Function Calling）
+    model: glm-4-flash
+    # 单轮对话携带的历史消息条数上限
+    max-history-messages: 12
+    # 工具调用循环最大轮数（防止模型无限循环调用工具）
+    max-tool-rounds: 5
+    # 调用超时（秒）
+    timeout-seconds: 60
+
 # 日志配置
 logging:
   level:

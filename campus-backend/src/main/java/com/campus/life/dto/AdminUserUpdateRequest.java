@@ -27,6 +27,9 @@ public class AdminUserUpdateRequest {
     /** 职称（仅教师有意义） */
     private String title;
 
+    /** 是否辅导员：0-否 1-是（仅教师有意义） */
+    private Integer isCounselor;
+
     private String phone;
 
     @Email(message = "邮箱格式不正确")

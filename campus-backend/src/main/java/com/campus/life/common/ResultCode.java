@@ -120,7 +120,12 @@ public enum ResultCode {
     POST_IMAGE_EMPTY(3004, "请选择要上传的图片"),
     POST_IMAGE_TYPE_UNSUPPORTED(3005, "图片仅支持 JPG / PNG / GIF / WEBP / BMP 格式"),
     POST_IMAGE_TOO_LARGE(3006, "单张图片不能超过 5MB"),
-    POST_IMAGE_SAVE_FAILED(3007, "图片保存失败，请稍后重试");
+    POST_IMAGE_SAVE_FAILED(3007, "图片保存失败，请稍后重试"),
+
+    // AI 校园助手模块（4xxx）
+    AI_NOT_CONFIGURED(4001, "AI 助手未配置，请先设置模型 API Key"),
+    AI_SERVICE_ERROR(4002, "AI 服务调用失败，请稍后重试"),
+    AI_CONVERSATION_NOT_EXIST(4003, "会话不存在");
 
     private final Integer code;
     private final String message;

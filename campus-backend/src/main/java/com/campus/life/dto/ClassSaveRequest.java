@@ -28,6 +28,9 @@ public class ClassSaveRequest {
     @Size(max = 50, message = "辅导员姓名过长")
     private String counselor;
 
+    /** 辅导员教师ID（teacher.id，可选） */
+    private Long counselorId;
+
     @Size(max = 255, message = "备注过长")
     private String remark;
 }

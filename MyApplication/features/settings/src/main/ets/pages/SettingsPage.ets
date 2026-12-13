@@ -27,6 +27,11 @@ export struct SettingsPage {
   @State isChangingPassword: boolean = false;
   // 当前手机号
   @State currentPhone: string = '';
+  // 服务器地址配置
+  @State serverAddress: string = '';
+  @State showServerDialog: boolean = false;
+  @State serverInput: string = '';
+  @State serverError: string = '';
 
   // 颜色辅助方法
   private getTextPrimary(): string {
@@ -56,6 +61,8 @@ export struct SettingsPage {
   aboutToAppear() {
     // 加载通知设置
     this.notificationEnabled = PreferencesUtil.getBoolean(PrefKeys.NOTIFICATION_ENABLED, true);
+    // 加载当前生效的服务器地址
+    this.serverAddress = ApiConfig.getBaseUrl();
     // 加载用户手机号
     this.loadUserPhone();
   }
@@ -130,6 +137,43 @@ export struct SettingsPage {
     } finally {
       this.isChangingPassword = false;
     }
+  }
+
+  // 显示服务器地址弹窗
+  private showServerAddressDialog(): void {
+    this.serverInput = ApiConfig.getBaseUrl();
+    this.serverError = '';
+    this.showServerDialog = true;
+  }
+
+  // 关闭服务器地址弹窗
+  private closeServerDialog(): void {
+    this.showServerDialog = false;
+  }
+
+  // 保存服务器地址（立即生效并持久化）
+  private saveServerAddress(): void {
+    const normalized: string = ApiConfig.normalizeBaseUrl(this.serverInput);
+    if (normalized.length === 0) {
+      this.serverError = '请输入以 http:// 或 https:// 开头的完整地址';
+      return;
+    }
+    if (!ApiConfig.setBaseUrl(normalized)) {
+      this.serverError = '保存失败，请检查地址格式';
+      return;
+    }
+    this.serverAddress = normalized;
+    this.showServerDialog = false;
+    CommonUtil.showToast('服务器地址已保存');
+  }
+
+  // 恢复默认服务器地址
+  private resetServerAddress(): void {
+    ApiConfig.resetBaseUrl();
+    this.serverInput = ApiConfig.getBaseUrl();
+    this.serverAddress = this.serverInput;
+    this.serverError = '';
+    CommonUtil.showToast('已恢复默认地址');
   }
 
   // 清除缓存
@@ -376,6 +420,94 @@ export struct SettingsPage {
     })
   }
 
+  @Builder
+  ServerAddressDialog() {
+    // 半透明背景
+    Column() {
+      Column() {
+        Text('服务器地址')
+          .fontSize(18)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.getTextPrimary())
+          .margin({ bottom: 8 })
+
+        Text('格式：http://IP:端口/api，保存后立即生效')
+          .fontSize(12)
+          .fontColor(this.getTextTertiary())
+          .width('100%')
+          .margin({ bottom: 16 })
+
+        TextInput({ placeholder: ApiConfig.DEFAULT_BASE_URL, text: this.serverInput })
+          .fontSize(14)
+          .height(44)
+          .borderRadius(8)
+          .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_SECONDARY : ColorConstants.BG_SECONDARY)
+          .margin({ bottom: 12 })
+          .onChange((value: string) => {
+            this.serverInput = value;
+            this.serverError = '';
+          })
+
+        if (this.serverError) {
+          Text(this.serverError)
+            .fontSize(13)
+            .fontColor(ColorConstants.IOS_RED)
+            .margin({ bottom: 12 })
+            .width('100%')
+        }
+
+        Row() {
+          Text('恢复默认')
+            .fontSize(14)
+            .fontColor(this.getTextSecondary())
+            .layoutWeight(1)
+            .textAlign(TextAlign.Center)
+            .padding({ top: 12, bottom: 12 })
+            .onClick(() => {
+              this.resetServerAddress();
+            })
+
+          Divider()
+            .vertical(true)
+            .height(20)
+            .color(this.getDividerColor())
+
+          Text('保存')
+            .fontSize(14)
+            .fontColor(ColorConstants.PRIMARY)
+            .fontWeight(FontWeight.Medium)
+            .layoutWeight(1)
+            .textAlign(TextAlign.Center)
+            .padding({ top: 12, bottom: 12 })
+            .onClick(() => {
+              this.saveServerAddress();
+            })
+        }
+        .width('100%')
+        .borderRadius(8)
+        .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_SECONDARY : ColorConstants.BG_SECONDARY)
+
+        Text('取消')
+          .fontSize(14)
+          .fontColor(this.getTextSecondary())
+          .width('100%')
+          .textAlign(TextAlign.Center)
+          .padding({ top: 12, bottom: 4 })
+          .onClick(() => {
+            this.closeServerDialog();
+          })
+      }
+      .width('86%')
+      .padding(20)
+      .backgroundColor(this.getBgCard())
+      .borderRadius(16)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('rgba(0, 0, 0, 0.4)')
+    .justifyContent(FlexAlign.Center)
+  }
+
   build() {
     Stack() {
       Column() {
@@ -408,6 +540,19 @@ export struct SettingsPage {
               })
               this.ToggleRow(IconConstants.BELL, '通知开关', this.notificationEnabled, true, (value: boolean) => {
                 this.toggleNotification(value);
+              })
+            }
+            .width('100%')
+            .backgroundColor(this.getBgCard())
+            .borderRadius(12)
+            .clip(true)
+            .margin({ left: 16, right: 16 })
+
+            // 网络设置组
+            this.GroupHeader('网络设置')
+            Column() {
+              this.ValueRow(IconConstants.LINK, '服务器地址', this.serverAddress, true, () => {
+                this.showServerAddressDialog();
               })
             }
             .width('100%')
@@ -492,6 +637,11 @@ export struct SettingsPage {
       // 修改密码弹窗
       if (this.showPasswordDialog) {
         this.PasswordDialog()
+      }
+
+      // 服务器地址弹窗
+      if (this.showServerDialog) {
+        this.ServerAddressDialog()
       }
     }
     .width('100%')

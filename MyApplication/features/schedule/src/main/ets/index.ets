@@ -11,5 +11,6 @@ export { WeekViewHeader } from './components/WeekViewHeader';
 export { CourseChangeApplyPage } from './pages/CourseChangeApplyPage';
 export { CourseChangeListPage } from './pages/CourseChangeListPage';
 export { CourseDetailPage } from './pages/CourseDetailPage';
+export { LeaveApplyPage } from './pages/LeaveApplyPage';
 export { SchedulePage } from './pages/SchedulePage';
 export { ScheduleViewModel } from './viewmodel/ScheduleViewModel';

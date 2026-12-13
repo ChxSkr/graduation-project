@@ -6,7 +6,14 @@ import { AppConstants } from '../constants/AppConstants';
 export class PreferencesUtil {
   private static prefs: preferences.Preferences | null = null;
 
-  static init(context: common.UIAbilityContext): void {
+  /**
+   * 初始化 Preferences
+   *
+   * 形参取基类 `common.Context` 而非 `UIAbilityContext`：
+   * 卡片扩展（FormExtensionAbility）拿到的是 `FormExtensionContext`，
+   * 两者都是 `Context` 的子类，`preferences.getPreferencesSync` 本身也只要求基类。
+   */
+  static init(context: common.Context): void {
     try {
       PreferencesUtil.prefs = preferences.getPreferencesSync(context, { name: AppConstants.PREFS_NAME });
       Logger.info('Preferences init success');

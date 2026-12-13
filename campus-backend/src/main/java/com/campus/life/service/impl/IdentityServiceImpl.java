@@ -160,6 +160,7 @@ public class IdentityServiceImpl implements IdentityService {
                 teacher.setName(user.getName());
                 teacher.setCollege(user.getCollege());
                 teacher.setTitle(user.getTitle());
+                teacher.setIsCounselor(user.getIsCounselor());
                 teacher.setAvatar(user.getAvatar());
                 teacher.setPhone(user.getPhone());
                 teacher.setEmail(user.getEmail());
@@ -452,6 +453,7 @@ public class IdentityServiceImpl implements IdentityService {
         user.setName(teacher.getName());
         user.setCollege(teacher.getCollege());
         user.setTitle(teacher.getTitle());
+        user.setIsCounselor(teacher.getIsCounselor());
         user.setAvatar(teacher.getAvatar());
         user.setPhone(teacher.getPhone());
         user.setEmail(teacher.getEmail());

@@ -20,4 +20,7 @@ public class Teacher extends IdentityBase {
 
     /** 职称 */
     private String title;
+
+    /** 是否辅导员：0-否 1-是 */
+    private Integer isCounselor;
 }
