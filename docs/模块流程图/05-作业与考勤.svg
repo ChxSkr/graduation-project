@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<style>text{dominant-baseline:middle}</style>
+<rect x="0" y="0" width="1400" height="900" fill="#FFFFFF"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="#334155"/></marker></defs>
+<text x="700.0" y="40" font-size="21" fill="#0F172A" text-anchor="middle" font-weight="600">05 · 作业与考勤模块流程</text>
+<text x="700.0" y="68" font-size="12.5" fill="#475569" text-anchor="middle">教师布置 / 查看作业已联调；学生提交、考勤签到仅有后端接口，App 无入口，故以红色虚线标注</text>
+<rect x="40" y="92" width="1320" height="356" rx="10" fill="#FBFDFF" stroke="#D7E2F0" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="54" y="112" font-size="13" fill="#1D4ED8" text-anchor="start" font-weight="600">A · 作业（教师侧已联调，学生侧未接入）</text>
+<rect x="60" y="142" width="260" height="54" rx="10" fill="#EFF8FF" stroke="#0284C7" stroke-width="1.3"/>
+<text x="190.0" y="159.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">作业管理（按课程）</text>
+<text x="190.0" y="182.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">从我的课程进入</text>
+<rect x="60" y="230" width="260" height="58" rx="10" fill="#EFF8FF" stroke="#0284C7" stroke-width="1.3"/>
+<text x="190.0" y="249.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">布置作业表单</text>
+<text x="190.0" y="272.045" font-size="12.2" fill="#475569" text-anchor="middle">标题 / 内容 / 截止时间</text>
+<rect x="400" y="142" width="340" height="54" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="570.0" y="159.54500000000002" font-size="13" fill="#0F172A" text-anchor="middle" font-weight="600">GET /homework/course/{courseId}</text>
+<text x="570.0" y="179.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">仅 status=published；统计提交数</text>
+<rect x="400" y="228" width="340" height="62" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="570.0" y="240.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">POST /homework</text>
+<text x="570.0" y="262.59000000000003" font-size="12.2" fill="#475569" text-anchor="middle">校验 deadline 晚于当前时间</text>
+<text x="570.0" y="281.50000000000006" font-size="12.2" fill="#475569" text-anchor="middle">写入 teacher_homework</text>
+<rect x="400" y="330" width="340" height="66" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="570.0" y="353.54499999999996" font-size="13" fill="#0F172A" text-anchor="middle" font-weight="600">POST /homework/{id}/submit</text>
+<text x="570.0" y="373.04499999999996" font-size="12.2" fill="#475569" text-anchor="middle">重复提交校验；超时状态 late</text>
+<rect x="820" y="330" width="250" height="66" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="945.0" y="353.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">学生端提交入口</text>
+<text x="945.0" y="376.045" font-size="12.2" fill="#475569" text-anchor="middle">App 未接入（无页面 / 无调用）</text>
+<rect x="1120" y="140" width="220" height="250" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+<text x="1230.0" y="217.725" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">作业表</text>
+<text x="1230.0" y="240.225" font-size="12.2" fill="#475569" text-anchor="middle">teacher_homework</text>
+<text x="1230.0" y="259.135" font-size="12.2" fill="#475569" text-anchor="middle">student_homework_submission</text>
+<text x="1230.0" y="278.045" font-size="12.2" fill="#475569" text-anchor="middle"></text>
+<text x="1230.0" y="296.95500000000004" font-size="12.2" fill="#475569" text-anchor="middle">status: published /</text>
+<text x="1230.0" y="315.86500000000007" font-size="12.2" fill="#475569" text-anchor="middle">submitted / late</text>
+<path d="M 320,169 L 400,169" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 320,259 L 400,259" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 740,169 L 1120,169" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="897.0" y="147.0" width="66.0" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="930" y="157.0" font-size="11.2" fill="#334155" text-anchor="middle">按课程查询</text>
+<path d="M 740,259 L 1120,259" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="882.44" y="237.0" width="95.12" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="930" y="247.0" font-size="11.2" fill="#334155" text-anchor="middle">插入 published</text>
+<path d="M 740,363 L 1120,363" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="891.4" y="341.0" width="77.2" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="930" y="351.0" font-size="11.2" fill="#334155" text-anchor="middle">插入提交记录</text>
+<path d="M 820,363 L 740,363" fill="none" stroke="#334155" stroke-width="1.35" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="747.0" y="374.0" width="66.0" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="780" y="384.0" font-size="11.2" fill="#334155" text-anchor="middle">仅接口可用</text>
+<text x="400" y="312" font-size="10.5" fill="#1D4ED8" text-anchor="start">后端已实现</text>
+<text x="820" y="312" font-size="10.5" fill="#B91C1C" text-anchor="start">未实现（客户端）</text>
+<text x="400" y="412" font-size="11.2" fill="#B91C1C" text-anchor="start">未实现：批改 / 评语 / 作业统计 / 优秀作业 / 截止提醒（后端无批改接口，无推送）。</text>
+<rect x="40" y="468" width="1320" height="330" rx="10" fill="#FBFDFF" stroke="#D7E2F0" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="54" y="488" font-size="13" fill="#1D4ED8" text-anchor="start" font-weight="600">B · 考勤（仅后端接口，App 无入口）</text>
+<rect x="60" y="530" width="260" height="60" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="190.0" y="550.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">打卡入口</text>
+<text x="190.0" y="573.045" font-size="12.2" fill="#475569" text-anchor="middle">App 未接入</text>
+<rect x="400" y="522" width="340" height="76" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="570.0" y="541.0899999999999" font-size="13.5" fill="#0F172A" text-anchor="middle" font-weight="600">POST /attendance/check-in</text>
+<text x="570.0" y="561.3399999999999" font-size="12.2" fill="#475569" text-anchor="middle">同一用户 + 课程 + 日期唯一</text>
+<text x="570.0" y="580.2499999999999" font-size="12.2" fill="#475569" text-anchor="middle">GPS 方式必须携带 location</text>
+<rect x="60" y="650" width="260" height="56" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="190.0" y="668.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">个人考勤记录</text>
+<text x="190.0" y="691.045" font-size="12.2" fill="#475569" text-anchor="middle">App 未接入</text>
+<rect x="400" y="650" width="340" height="56" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="570.0" y="668.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">GET /attendance/my</text>
+<text x="570.0" y="691.045" font-size="12.2" fill="#475569" text-anchor="middle">start / end 日期区间</text>
+<rect x="1120" y="522" width="220" height="190" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+<text x="1230.0" y="569.725" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">student_attendance</text>
+<text x="1230.0" y="592.225" font-size="12.2" fill="#475569" text-anchor="middle">user_id</text>
+<text x="1230.0" y="611.135" font-size="12.2" fill="#475569" text-anchor="middle">course_id</text>
+<text x="1230.0" y="630.045" font-size="12.2" fill="#475569" text-anchor="middle">date</text>
+<text x="1230.0" y="648.9549999999999" font-size="12.2" fill="#475569" text-anchor="middle">method / location</text>
+<text x="1230.0" y="667.8649999999999" font-size="12.2" fill="#475569" text-anchor="middle">type</text>
+<path d="M 320,560 L 400,560" fill="none" stroke="#334155" stroke-width="1.35" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<path d="M 740,560 L 1120,560" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="891.4" y="538.0" width="77.2" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="930" y="548.0" font-size="11.2" fill="#334155" text-anchor="middle">插入打卡记录</text>
+<path d="M 320,678 L 400,678" fill="none" stroke="#334155" stroke-width="1.35" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<path d="M 740,678 L 1120,678" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="876.392" y="656.0" width="107.216" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="930" y="666.0" font-size="11.2" fill="#334155" text-anchor="middle">按用户 / 日期查询</text>
+<text x="400" y="760" font-size="11.2" fill="#B91C1C" text-anchor="start">未实现：二维码签到、手势签到（后端仅校验 GPS 是否带定位，无二维码 / 手势逻辑）；App 两个入口均不存在。</text>
+<text x="60" y="838" font-size="11.5" fill="#94A3B8" text-anchor="start" font-weight="600">图例</text>
+<rect x="100" y="828" width="22" height="14" rx="4" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.1"/>
+<text x="128" y="838" font-size="11.2" fill="#475569" text-anchor="start">已联调 / 后端已实现</text>
+<rect x="258.416" y="828" width="22" height="14" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.1"/>
+<text x="286.416" y="838" font-size="11.2" fill="#475569" text-anchor="start">未实现</text>
+<rect x="342.01599999999996" y="828" width="22" height="14" rx="4" fill="#EFF8FF" stroke="#0284C7" stroke-width="1.1"/>
+<text x="370.01599999999996" y="838" font-size="11.2" fill="#475569" text-anchor="start">教师</text>
+<rect x="414.41599999999994" y="828" width="22" height="14" rx="4" fill="#FFFFFF" stroke="#475569" stroke-width="1.1"/>
+<text x="442.41599999999994" y="838" font-size="11.2" fill="#475569" text-anchor="start">数据库</text>
+<text x="60" y="872" font-size="11.2" fill="#475569" text-anchor="start">接口实况：作业布置 / 列表 / 提交 / 我的提交、签到 / 我的考勤后端均可用；缺的是批改能力和客户端页面。</text>
+</svg>

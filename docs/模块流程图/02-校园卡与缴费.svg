@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="980" viewBox="0 0 1420 980" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<style>text{dominant-baseline:middle}</style>
+<rect x="0" y="0" width="1420" height="980" fill="#FFFFFF"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="#334155"/></marker></defs>
+<text x="710.0" y="40" font-size="21" fill="#0F172A" text-anchor="middle" font-weight="600">02 · 校园卡与缴费模块流程</text>
+<text x="710.0" y="68" font-size="12.5" fill="#475569" text-anchor="middle">学生 / 教师共用页面，服务端按 userType 在 student_* / teacher_* 两套表之间派发</text>
+<rect x="40" y="88" width="380" height="528" rx="12" fill="#FAFBFC" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="408" y="106" font-size="12.5" fill="#64748B" text-anchor="end" font-weight="600">App 校园卡页</text>
+<rect x="450" y="88" width="510" height="528" rx="12" fill="#FAFBFC" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="948" y="106" font-size="12.5" fill="#64748B" text-anchor="end" font-weight="600">Spring Boot 后端</text>
+<rect x="990" y="88" width="390" height="528" rx="12" fill="#FAFBFC" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="1368" y="106" font-size="12.5" fill="#64748B" text-anchor="end" font-weight="600">MySQL 数据表</text>
+<rect x="60" y="112" width="340" height="46" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="230.0" y="135.0" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">进入校园卡 / 首页余额卡片</text>
+<rect x="60" y="178" width="340" height="56" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="230.0" y="196.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">卡面：余额 · 卡号 · 状态</text>
+<text x="230.0" y="219.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">normal / inactive / lost</text>
+<rect x="60" y="252" width="340" height="44" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="230.0" y="274.0" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">激活卡片</text>
+<rect x="60" y="316" width="340" height="64" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="230.0" y="338.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">在线充值</text>
+<text x="230.0" y="361.045" font-size="12.2" fill="#475569" text-anchor="middle">微信 / 支付宝 / 银行卡仅作渠道标签</text>
+<rect x="60" y="400" width="340" height="50" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="230.0" y="415.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">消费记录 / 月度收支统计</text>
+<text x="230.0" y="438.045" font-size="12.2" fill="#475569" text-anchor="middle">全部 / 充值 / 消费 筛选</text>
+<rect x="60" y="470" width="340" height="44" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="230.0" y="492.0" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">挂失 / 解挂</text>
+<rect x="60" y="535" width="340" height="60" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="230.0" y="555.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">水电费缴纳</text>
+<text x="230.0" y="578.045" font-size="12.2" fill="#475569" text-anchor="middle">水费 / 电费自填金额</text>
+<rect x="470" y="112" width="470" height="48" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="705.0" y="126.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">GET /api/card/info</text>
+<text x="705.0" y="149.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">查当前用户卡片</text>
+<rect x="470" y="178" width="470" height="56" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="705.0" y="196.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">无卡自动开户</text>
+<text x="705.0" y="219.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">createCardForUser → status = inactive</text>
+<rect x="470" y="252" width="470" height="44" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="705.0" y="264.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">POST /api/card/activate</text>
+<text x="705.0" y="287.045" font-size="12.2" fill="#475569" text-anchor="middle">inactive → normal</text>
+<rect x="470" y="316" width="470" height="64" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="705.0" y="329.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">POST /api/card/recharge</text>
+<text x="705.0" y="351.59" font-size="12.2" fill="#475569" text-anchor="middle">校验 normal / 未挂失 / 未冻结</text>
+<text x="705.0" y="370.5" font-size="12.2" fill="#475569" text-anchor="middle">余额增加 + 写 recharge 流水</text>
+<rect x="470" y="400" width="470" height="50" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="705.0" y="415.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">GET /api/card/records · monthlySummary</text>
+<text x="705.0" y="438.045" font-size="12.2" fill="#475569" text-anchor="middle">按 record_time 倒序 / 按月聚合</text>
+<rect x="470" y="470" width="470" height="44" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="705.0" y="482.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">PUT /api/card/toggleLost</text>
+<text x="705.0" y="505.045" font-size="12.2" fill="#475569" text-anchor="middle">normal / lost 状态切换</text>
+<rect x="470" y="535" width="470" height="60" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="705.0" y="555.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">POST /api/payments → /{id}/complete</text>
+<text x="705.0" y="578.045" font-size="12.2" fill="#475569" text-anchor="middle">创建 pending → 立即置 completed + pay_time</text>
+<rect x="1010" y="112" width="350" height="490" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+<text x="1185.0" y="136.25" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">campus_life</text>
+<text x="1185.0" y="158.75" font-size="12.2" fill="#475569" text-anchor="middle">student_campus_card</text>
+<text x="1185.0" y="177.66" font-size="12.2" fill="#475569" text-anchor="middle">teacher_campus_card</text>
+<text x="1185.0" y="196.57" font-size="12.2" fill="#475569" text-anchor="middle">student_card_record</text>
+<text x="1185.0" y="215.48" font-size="12.2" fill="#475569" text-anchor="middle">teacher_card_record</text>
+<text x="1185.0" y="234.39" font-size="12.2" fill="#475569" text-anchor="middle">student_payment</text>
+<text x="1185.0" y="253.29999999999998" font-size="12.2" fill="#475569" text-anchor="middle">teacher_payment</text>
+<text x="1185.0" y="272.21" font-size="12.2" fill="#475569" text-anchor="middle"></text>
+<text x="1185.0" y="291.12" font-size="12.2" fill="#475569" text-anchor="middle">余额与流水分别落库；</text>
+<text x="1185.0" y="310.03000000000003" font-size="12.2" fill="#475569" text-anchor="middle">支付渠道不落库，仅写入描述</text>
+<path d="M 230,158 L 230,178" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 400,135 L 470,135" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 940,135 L 1010,135" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<rect x="953.2" y="125.0" width="43.599999999999994" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="975.0" y="135.0" font-size="11.2" fill="#334155" text-anchor="middle">读卡片</text>
+<path d="M 705,160 L 705,178" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="683.2" y="159.0" width="43.599999999999994" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="705.0" y="169.0" font-size="11.2" fill="#334155" text-anchor="middle">查不到</text>
+<path d="M 940,206 L 1010,206" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="930.576" y="196.0" width="88.848" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="975.0" y="206.0" font-size="11.2" fill="#334155" text-anchor="middle">插入 inactive</text>
+<path d="M 230,234 L 230,252" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 400,274 L 470,274" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 940,274 L 1010,274" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="936.848" y="264.0" width="76.30399999999999" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="975.0" y="274.0" font-size="11.2" fill="#334155" text-anchor="middle">更新 status</text>
+<path d="M 230,296 L 230,316" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 400,348 L 470,348" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="398.192" y="338.0" width="73.616" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="435.0" y="348.0" font-size="11.2" fill="#334155" text-anchor="middle">金额 + 渠道</text>
+<path d="M 940,348 L 1010,348" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="938.192" y="338.0" width="73.616" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="975.0" y="348.0" font-size="11.2" fill="#334155" text-anchor="middle">余额 + 流水</text>
+<path d="M 230,380 L 230,400" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 400,425 L 470,425" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 940,425 L 1010,425" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="942.0" y="415.0" width="66.0" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="975.0" y="425.0" font-size="11.2" fill="#334155" text-anchor="middle">按用户查询</text>
+<path d="M 230,450 L 230,470" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 400,492 L 470,492" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 940,492 L 1010,492" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="936.848" y="482.0" width="76.30399999999999" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="975.0" y="492.0" font-size="11.2" fill="#334155" text-anchor="middle">更新 status</text>
+<path d="M 230,514 L 230,535" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 400,565 L 470,565" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="398.192" y="555.0" width="73.616" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="435.0" y="565.0" font-size="11.2" fill="#334155" text-anchor="middle">类型 / 金额</text>
+<path d="M 940,565 L 1010,565" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="914.2239999999999" y="555.0" width="121.55200000000004" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="975.0" y="565.0" font-size="11.2" fill="#334155" text-anchor="middle">pending→completed</text>
+<text x="40" y="646" font-size="13.5" fill="#B91C1C" text-anchor="start" font-weight="600">未实现 / 演示能力（不产生后端数据流）</text>
+<rect x="40" y="670" width="256" height="118" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="168.0" y="700.635" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">二维码付款码</text>
+<text x="168.0" y="723.135" font-size="12.2" fill="#475569" text-anchor="middle">本地拼串 CAMPUS-PAY|卡号|时间戳</text>
+<text x="168.0" y="742.045" font-size="12.2" fill="#475569" text-anchor="middle">QRCode 渲染，无服务端令牌</text>
+<text x="168.0" y="760.9549999999999" font-size="12.2" fill="#475569" text-anchor="middle">无扫码扣费链路</text>
+<rect x="255.0" y="678" width="33.0" height="17" rx="8" fill="#FEF3C7" stroke="#B45309" stroke-width="1.0"/>
+<text x="271.5" y="686.5" font-size="10.5" fill="#B45309" text-anchor="middle" font-weight="600">演示</text>
+<rect x="316" y="670" width="256" height="118" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="444.0" y="700.635" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">NFC 刷卡</text>
+<text x="444.0" y="723.135" font-size="12.2" fill="#475569" text-anchor="middle">点击仅 toast</text>
+<text x="444.0" y="742.045" font-size="12.2" fill="#475569" text-anchor="middle">「NFC 刷卡功能开发中」</text>
+<text x="444.0" y="760.9549999999999" font-size="12.2" fill="#475569" text-anchor="middle">无 NFC API / 终端对接</text>
+<rect x="520.5" y="678" width="43.5" height="17" rx="8" fill="#FEE2E2" stroke="#B91C1C" stroke-width="1.0"/>
+<text x="542.25" y="686.5" font-size="10.5" fill="#B91C1C" text-anchor="middle" font-weight="600">未实现</text>
+<rect x="592" y="670" width="256" height="118" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="720.0" y="700.635" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">食堂 / 超市 / 门禁扣款</text>
+<text x="720.0" y="723.135" font-size="12.2" fill="#475569" text-anchor="middle">后端 POST /card/consume 存在</text>
+<text x="720.0" y="742.045" font-size="12.2" fill="#475569" text-anchor="middle">App 无任何调用入口</text>
+<text x="720.0" y="760.9549999999999" font-size="12.2" fill="#475569" text-anchor="middle">无终端与对账</text>
+<rect x="796.5" y="678" width="43.5" height="17" rx="8" fill="#FEE2E2" stroke="#B91C1C" stroke-width="1.0"/>
+<text x="818.25" y="686.5" font-size="10.5" fill="#B91C1C" text-anchor="middle" font-weight="600">未实现</text>
+<rect x="868" y="670" width="256" height="118" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="996.0" y="700.635" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">第三方支付渠道</text>
+<text x="996.0" y="723.135" font-size="12.2" fill="#475569" text-anchor="middle">微信 / 支付宝 / 银行卡</text>
+<text x="996.0" y="742.045" font-size="12.2" fill="#475569" text-anchor="middle">仅作为入参标签写入流水描述</text>
+<text x="996.0" y="760.9549999999999" font-size="12.2" fill="#475569" text-anchor="middle">无支付网关与回调</text>
+<rect x="1072.5" y="678" width="43.5" height="17" rx="8" fill="#FEE2E2" stroke="#B91C1C" stroke-width="1.0"/>
+<text x="1094.25" y="686.5" font-size="10.5" fill="#B91C1C" text-anchor="middle" font-weight="600">未实现</text>
+<rect x="1144" y="670" width="256" height="118" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="1272.0" y="700.635" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">分析 / 提醒</text>
+<text x="1272.0" y="723.135" font-size="12.2" fill="#475569" text-anchor="middle">无消费趋势图、占比饼图</text>
+<text x="1272.0" y="742.045" font-size="12.2" fill="#475569" text-anchor="middle">无账单导出</text>
+<text x="1272.0" y="760.9549999999999" font-size="12.2" fill="#475569" text-anchor="middle">余额预警仅本地横幅，不推送</text>
+<rect x="1348.5" y="678" width="43.5" height="17" rx="8" fill="#FEE2E2" stroke="#B91C1C" stroke-width="1.0"/>
+<text x="1370.25" y="686.5" font-size="10.5" fill="#B91C1C" text-anchor="middle" font-weight="600">未实现</text>
+<text x="40" y="812" font-size="11.2" fill="#475569" text-anchor="start">说明：以上能力在《功能模块new.md》中分别为「演示数据 / 未实现」，因此不画入上方已联调流程；充值接口本身可用，但没有真实支付网关。</text>
+<text x="40" y="850" font-size="11.5" fill="#94A3B8" text-anchor="start" font-weight="600">图例</text>
+<rect x="80" y="840" width="22" height="14" rx="4" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.1"/>
+<text x="108" y="850" font-size="11.2" fill="#475569" text-anchor="start">已联调</text>
+<rect x="163.6" y="840" width="22" height="14" rx="4" fill="#FFF7E6" stroke="#D97706" stroke-width="1.1"/>
+<text x="191.6" y="850" font-size="11.2" fill="#475569" text-anchor="start">演示数据</text>
+<rect x="258.4" y="840" width="22" height="14" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.1"/>
+<text x="286.4" y="850" font-size="11.2" fill="#475569" text-anchor="start">未实现</text>
+<rect x="342.0" y="840" width="22" height="14" rx="4" fill="#FFFFFF" stroke="#475569" stroke-width="1.1"/>
+<text x="370.0" y="850" font-size="11.2" fill="#475569" text-anchor="start">数据库</text>
+<text x="40" y="886" font-size="11.2" fill="#475569" text-anchor="start">消费扣款（/card/consume）仅后端具备，客户端无入口；教师端与学生端共用 CardPage，仅落表不同。</text>
+</svg>

@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1080" viewBox="0 0 1500 1080" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<style>text{dominant-baseline:middle}</style>
+<rect x="0" y="0" width="1500" height="1080" fill="#FFFFFF"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="#334155"/></marker></defs>
+<text x="750.0" y="40" font-size="21" fill="#0F172A" text-anchor="middle" font-weight="600">07 · 社团与活动模块流程</text>
+<text x="750.0" y="68" font-size="12.5" fill="#475569" text-anchor="middle">社团创建由管理员审核、入社由社长审核；活动后端接口已具备，但 App 活动列表仍为硬编码、无报名入口</text>
+<rect x="40" y="92" width="1420" height="312" rx="10" fill="#FBFDFF" stroke="#D7E2F0" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="54" y="112" font-size="13" fill="#1D4ED8" text-anchor="start" font-weight="600">A · 社团创建申请（学生申请 → 管理员审核成立）</text>
+<rect x="60" y="122" width="240" height="50" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="180.0" y="137.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">创建社团页</text>
+<text x="180.0" y="160.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">名称 / 分类 / 简介 / Logo</text>
+<rect x="60" y="197" width="240" height="58" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="180.0" y="216.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">搜索指导教师</text>
+<text x="180.0" y="239.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">GET /clubs/teachers?keyword=</text>
+<rect x="920" y="197" width="260" height="50" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1050.0" y="212.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">GET /clubs/teachers</text>
+<text x="1050.0" y="235.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">教师姓名 / 工号模糊搜索</text>
+<rect x="920" y="275" width="260" height="58" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1050.0" y="294.545" font-size="13.5" fill="#0F172A" text-anchor="middle" font-weight="600">POST /clubs/creation/apply</text>
+<text x="1050.0" y="314.795" font-size="12.2" fill="#475569" text-anchor="middle">学生 / 教师存在 / 重名 / 无 pending</text>
+<rect x="600" y="345" width="220" height="50" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+<text x="710.0" y="360.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">社团创建审核</text>
+<text x="710.0" y="383.045" font-size="12.2" fill="#475569" text-anchor="middle">通过 / 驳回 + 备注</text>
+<rect x="920" y="345" width="260" height="58" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1050.0" y="364.545" font-size="11.5" fill="#0F172A" text-anchor="middle" font-weight="600">PUT /admin/club/creation/{id}/review</text>
+<text x="1050.0" y="383.545" font-size="12.2" fill="#475569" text-anchor="middle">通过：建 club + 社长成员行</text>
+<rect x="1230" y="110" width="210" height="280" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+<text x="1335.0" y="193.26999999999998" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">社团表</text>
+<text x="1335.0" y="215.76999999999998" font-size="12.2" fill="#475569" text-anchor="middle">club</text>
+<text x="1335.0" y="234.67999999999998" font-size="12.2" fill="#475569" text-anchor="middle">club_creation_request</text>
+<text x="1335.0" y="253.58999999999997" font-size="12.2" fill="#475569" text-anchor="middle">student_club_member</text>
+<text x="1335.0" y="272.5" font-size="12.2" fill="#475569" text-anchor="middle"></text>
+<text x="1335.0" y="291.41" font-size="12.2" fill="#475569" text-anchor="middle">club.status = 1</text>
+<text x="1335.0" y="310.32000000000005" font-size="12.2" fill="#475569" text-anchor="middle">members = 1</text>
+<path d="M 180,172 L 180,197" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 300,226 L 920,226" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<rect x="588.2" y="204.0" width="43.599999999999994" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="610" y="214.0" font-size="11.2" fill="#334155" text-anchor="middle">关键词</text>
+<path d="M 300,237 L 880,237 L 880,304 L 920,304" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="814.968" y="260.0" width="130.06400000000002" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="880" y="270.0" font-size="11.2" fill="#334155" text-anchor="middle">社团信息 + teacherId</text>
+<path d="M 820,370 L 920,370" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<rect x="842.6" y="342.0" width="54.8" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="870" y="352.0" font-size="11.2" fill="#334155" text-anchor="middle">审核结果</text>
+<path d="M 1180,304 L 1230,304" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 1180,374 L 1230,374" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="40" y="418" width="1420" height="352" rx="10" fill="#FBFDFF" stroke="#D7E2F0" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="54" y="438" font-size="13" fill="#1D4ED8" text-anchor="start" font-weight="600">B · 社团浏览 / 加入 / 社长审批 / 退出</text>
+<rect x="60" y="458" width="240" height="50" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="180.0" y="473.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">社团列表 / 详情</text>
+<text x="180.0" y="496.045" font-size="12.2" fill="#475569" text-anchor="middle">关键词 / 分类；无成员名单</text>
+<rect x="920" y="458" width="260" height="50" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1050.0" y="473.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">GET /clubs · /clubs/{id}</text>
+<text x="1050.0" y="496.045" font-size="12.2" fill="#475569" text-anchor="middle">仅 status=1</text>
+<rect x="60" y="536" width="240" height="54" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="180.0" y="553.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">申请加入社团</text>
+<text x="180.0" y="576.045" font-size="12.2" fill="#475569" text-anchor="middle">仅学生；成员上限 500</text>
+<rect x="920" y="536" width="260" height="54" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1050.0" y="553.545" font-size="13.5" fill="#0F172A" text-anchor="middle" font-weight="600">POST /clubs/{id}/join</text>
+<text x="1050.0" y="573.795" font-size="12.2" fill="#475569" text-anchor="middle">写 student_club_member = pending</text>
+<rect x="380" y="617" width="240" height="54" rx="10" fill="#EFF8FF" stroke="#0284C7" stroke-width="1.3"/>
+<text x="500.0" y="634.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">我的社团 / 社长审批</text>
+<text x="500.0" y="657.045" font-size="12.2" fill="#475569" text-anchor="middle">仅社长可审批本人社团</text>
+<rect x="920" y="617" width="260" height="60" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1050.0" y="637.545" font-size="13" fill="#0F172A" text-anchor="middle" font-weight="600">GET /clubs/my · PUT review</text>
+<text x="1050.0" y="657.045" font-size="12.2" fill="#475569" text-anchor="middle">join-request：approved / rejected</text>
+<rect x="60" y="711" width="240" height="50" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="180.0" y="726.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">退出社团</text>
+<text x="180.0" y="749.045" font-size="12.2" fill="#475569" text-anchor="middle">社长不可退出</text>
+<rect x="920" y="711" width="260" height="50" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1050.0" y="726.545" font-size="13" fill="#0F172A" text-anchor="middle" font-weight="600">DELETE /clubs/{id}/leave</text>
+<text x="1050.0" y="746.045" font-size="12.2" fill="#475569" text-anchor="middle">status=left + members-1</text>
+<rect x="1230" y="447" width="210" height="307" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+<text x="1335.0" y="534.315" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">成员 / 社团</text>
+<text x="1335.0" y="556.815" font-size="12.2" fill="#475569" text-anchor="middle">student_club_member</text>
+<text x="1335.0" y="575.725" font-size="12.2" fill="#475569" text-anchor="middle">teacher_club_member</text>
+<text x="1335.0" y="594.635" font-size="12.2" fill="#475569" text-anchor="middle"></text>
+<text x="1335.0" y="613.545" font-size="12.2" fill="#475569" text-anchor="middle">pending / approved</text>
+<text x="1335.0" y="632.4549999999999" font-size="12.2" fill="#475569" text-anchor="middle">rejected / left</text>
+<text x="1335.0" y="651.3649999999999" font-size="12.2" fill="#475569" text-anchor="middle"></text>
+<text x="1335.0" y="670.2749999999999" font-size="12.2" fill="#475569" text-anchor="middle">club.members 计数</text>
+<path d="M 300,483 L 920,483" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 1180,483 L 1230,483" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 300,563 L 920,563" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="582.6" y="553.0" width="54.8" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="610.0" y="563.0" font-size="11.2" fill="#334155" text-anchor="middle">申请加入</text>
+<path d="M 1180,563 L 1230,563" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 620,644 L 920,644" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="721.992" y="634.0" width="96.01599999999999" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="770.0" y="644.0" font-size="11.2" fill="#334155" text-anchor="middle">待审列表 / 审批</text>
+<path d="M 1180,647 L 1230,647" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 300,736 L 920,736" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="593.8" y="726.0" width="32.4" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="610.0" y="736.0" font-size="11.2" fill="#334155" text-anchor="middle">退出</text>
+<path d="M 1180,736 L 1230,736" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="40" y="778" width="1420" height="232" rx="10" fill="#FBFDFF" stroke="#D7E2F0" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="54" y="798" font-size="13" fill="#1D4ED8" text-anchor="start" font-weight="600">C · 校园活动（后端接口已实现，App 未接入）</text>
+<rect x="60" y="808" width="400" height="116" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="260.0" y="847.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">App 活动列表</text>
+<text x="260.0" y="869.59" font-size="12.2" fill="#475569" text-anchor="middle">ActivityList.ets 硬编码 6 条；无报名 / 取消入口</text>
+<text x="260.0" y="888.5" font-size="12.2" fill="#475569" text-anchor="middle">不请求 /api/activities</text>
+<rect x="419.0" y="816" width="33.0" height="17" rx="8" fill="#FEF3C7" stroke="#B45309" stroke-width="1.0"/>
+<text x="435.5" y="824.5" font-size="10.5" fill="#B45309" text-anchor="middle" font-weight="600">演示</text>
+<rect x="520" y="808" width="420" height="116" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="730.0" y="828.18" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">后端活动接口（已实现）</text>
+<text x="730.0" y="850.68" font-size="12.2" fill="#475569" text-anchor="middle">POST /activities（status=registration）</text>
+<text x="730.0" y="869.5899999999999" font-size="12.2" fill="#475569" text-anchor="middle">GET /activities</text>
+<text x="730.0" y="888.4999999999999" font-size="12.2" fill="#475569" text-anchor="middle">POST /activities/{id}/register → ticket_code 12 位</text>
+<text x="730.0" y="907.4099999999999" font-size="12.2" fill="#475569" text-anchor="middle">DELETE /activities/{id}/register</text>
+<rect x="1000" y="808" width="440" height="116" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="1220.0" y="837.635" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">未实现</text>
+<text x="1220.0" y="860.135" font-size="12.2" fill="#475569" text-anchor="middle">电子门票验票 / 签到 / 活动回顾</text>
+<text x="1220.0" y="879.045" font-size="12.2" fill="#475569" text-anchor="middle">管理后台无活动审核与报名管理</text>
+<text x="1220.0" y="897.9549999999999" font-size="12.2" fill="#475569" text-anchor="middle">App 活动接口未接入</text>
+<path d="M 460,866 L 520,866" fill="none" stroke="#334155" stroke-width="1.35" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="468.2" y="840.0" width="43.599999999999994" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="490" y="850.0" font-size="11.2" fill="#334155" text-anchor="middle">未接入</text>
+<text x="60" y="1030" font-size="11.5" fill="#94A3B8" text-anchor="start" font-weight="600">图例</text>
+<rect x="100" y="1020" width="22" height="14" rx="4" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.1"/>
+<text x="128" y="1030" font-size="11.2" fill="#475569" text-anchor="start">已联调</text>
+<rect x="183.6" y="1020" width="22" height="14" rx="4" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.1"/>
+<text x="211.6" y="1030" font-size="11.2" fill="#475569" text-anchor="start">学生</text>
+<rect x="256.0" y="1020" width="22" height="14" rx="4" fill="#EFF8FF" stroke="#0284C7" stroke-width="1.1"/>
+<text x="284.0" y="1030" font-size="11.2" fill="#475569" text-anchor="start">社长 / 教师</text>
+<rect x="369.616" y="1020" width="22" height="14" rx="4" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.1"/>
+<text x="397.616" y="1030" font-size="11.2" fill="#475569" text-anchor="start">管理员</text>
+<rect x="453.216" y="1020" width="22" height="14" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.1"/>
+<text x="481.216" y="1030" font-size="11.2" fill="#475569" text-anchor="start">未实现 / 演示</text>
+<text x="60" y="1058" font-size="11.2" fill="#475569" text-anchor="start">审批链实况：社团创建 = 管理员审核；入社 = 社长审核（非管理员）；退出与驳回只改 status，避免撞 uk_club_user 唯一键。</text>
+</svg>

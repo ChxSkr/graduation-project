@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<style>text{dominant-baseline:middle}</style>
+<rect x="0" y="0" width="1400" height="900" fill="#FFFFFF"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="#334155"/></marker></defs>
+<text x="700.0" y="40" font-size="21" fill="#0F172A" text-anchor="middle" font-weight="600">智慧校园生活服务平台 · 模块总览</text>
+<text x="700.0" y="68" font-size="12.5" fill="#475569" text-anchor="middle">按代码实际实现划分：学生端 App（HarmonyOS）· 教师端 App · 管理后台（Vue3）· Spring Boot 后端 · MySQL</text>
+<rect x="60" y="100" width="390" height="112" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="255.0" y="127.63499999999999" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">学生端 App（5 个底部 Tab）</text>
+<text x="255.0" y="150.135" font-size="12.2" fill="#475569" text-anchor="middle">首页 · 资讯 · 课表 · 广场 · 我的</text>
+<text x="255.0" y="169.045" font-size="12.2" fill="#475569" text-anchor="middle">二级：校园卡 / 学习 / 社团 / 失物招领 / AI 助手</text>
+<text x="255.0" y="187.95499999999998" font-size="12.2" fill="#475569" text-anchor="middle">成绩、考试、校历、图书馆、消息、活动 = 演示或未实现</text>
+<rect x="480" y="100" width="350" height="112" rx="10" fill="#EFF8FF" stroke="#0284C7" stroke-width="1.3"/>
+<text x="655.0" y="127.63499999999999" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">教师端 App（5 个底部 Tab）</text>
+<text x="655.0" y="150.135" font-size="12.2" fill="#475569" text-anchor="middle">工作台 · 课表 · 作业 · 审批 · 我的</text>
+<text x="655.0" y="169.045" font-size="12.2" fill="#475569" text-anchor="middle">复用学生端页面，服务端按 userType 切表</text>
+<text x="655.0" y="187.95499999999998" font-size="12.2" fill="#475569" text-anchor="middle">我的教学班级 / 辅导员请假审批</text>
+<rect x="860" y="100" width="480" height="112" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+<text x="1100.0" y="127.63499999999999" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">管理后台 Web（8 个功能页）</text>
+<text x="1100.0" y="150.135" font-size="12.2" fill="#475569" text-anchor="middle">仪表盘 · 用户管理 · 公告管理 · 课表管理</text>
+<text x="1100.0" y="169.045" font-size="12.2" fill="#475569" text-anchor="middle">班级管理 · 社团管理 · 校园广场 · 操作日志</text>
+<text x="1100.0" y="187.95499999999998" font-size="12.2" fill="#475569" text-anchor="middle">Vue 3 + Element Plus；仅 ADMIN 角色可进入</text>
+<rect x="60" y="258" width="1280" height="66" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.3"/>
+<text x="700.0" y="281.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">统一接入层：HTTPS + JSON · JWT 拦截器（JwtInterceptor）· UserContext(userId / userType)</text>
+<text x="700.0" y="304.045" font-size="12.2" fill="#475569" text-anchor="middle">放行：/auth/login、/news/**、/lostFound 列表与详情、/uploads/**　｜　其余接口需 Authorization: Bearer &lt;token&gt;</text>
+<path d="M 255.0,212 L 700.0,258" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 655.0,212 L 700.0,258" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 1100.0,212 L 700.0,258" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="60" y="390" width="232" height="118" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="176.0" y="430.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">M1  认证与用户</text>
+<text x="176.0" y="452.59" font-size="12.2" fill="#475569" text-anchor="middle">登录 / JWT / 首登改密</text>
+<text x="176.0" y="471.5" font-size="12.2" fill="#475569" text-anchor="middle">资料 / 头像 / 改密</text>
+<rect x="318" y="390" width="232" height="118" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="434.0" y="430.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">M2  校园卡与缴费</text>
+<text x="434.0" y="452.59" font-size="12.2" fill="#475569" text-anchor="middle">卡片 / 充值 / 流水 / 挂失</text>
+<text x="434.0" y="471.5" font-size="12.2" fill="#475569" text-anchor="middle">水电缴费</text>
+<rect x="576" y="390" width="232" height="118" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="692.0" y="430.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">M3  教务与课表</text>
+<text x="692.0" y="452.59" font-size="12.2" fill="#475569" text-anchor="middle">课表导入 / 周课表</text>
+<text x="692.0" y="471.5" font-size="12.2" fill="#475569" text-anchor="middle">调课申请与审批 / 班级</text>
+<rect x="834" y="390" width="232" height="118" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="950.0" y="430.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">M4  资讯公告</text>
+<text x="950.0" y="452.59" font-size="12.2" fill="#475569" text-anchor="middle">分类 / 分页 / 详情</text>
+<text x="950.0" y="471.5" font-size="12.2" fill="#475569" text-anchor="middle">后台发布上下架</text>
+<rect x="1092" y="390" width="232" height="118" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1208.0" y="430.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">M5  学习管理</text>
+<text x="1208.0" y="452.59" font-size="12.2" fill="#475569" text-anchor="middle">作业布置与提交</text>
+<text x="1208.0" y="471.5" font-size="12.2" fill="#475569" text-anchor="middle">请假审批 / 考勤</text>
+<rect x="60" y="530" width="232" height="118" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="176.0" y="570.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">M6  校园社交</text>
+<text x="176.0" y="592.59" font-size="12.2" fill="#475569" text-anchor="middle">社团 / 广场 / 失物招领</text>
+<text x="176.0" y="611.5" font-size="12.2" fill="#475569" text-anchor="middle">活动（后端具备）</text>
+<rect x="318" y="530" width="232" height="118" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="434.0" y="570.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">M7  图书馆（服务端）</text>
+<text x="434.0" y="592.59" font-size="12.2" fill="#475569" text-anchor="middle">馆藏检索 / 借还</text>
+<text x="434.0" y="611.5" font-size="12.2" fill="#475569" text-anchor="middle">座位预约</text>
+<rect x="576" y="530" width="232" height="118" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="692.0" y="570.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">M8  消息中心（服务端）</text>
+<text x="692.0" y="592.59" font-size="12.2" fill="#475569" text-anchor="middle">列表 / 已读 / 删除</text>
+<text x="692.0" y="611.5" font-size="12.2" fill="#475569" text-anchor="middle">无消息生产与推送</text>
+<rect x="834" y="530" width="232" height="118" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="950.0" y="570.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">M9  AI 校园助手</text>
+<text x="950.0" y="592.59" font-size="12.2" fill="#475569" text-anchor="middle">GLM 对话</text>
+<text x="950.0" y="611.5" font-size="12.2" fill="#475569" text-anchor="middle">8 个只读数据工具</text>
+<rect x="1092" y="530" width="232" height="118" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1208.0" y="570.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">M10  管理后台服务</text>
+<text x="1208.0" y="592.59" font-size="12.2" fill="#475569" text-anchor="middle">用户 / 班级 / 课表审核</text>
+<text x="1208.0" y="611.5" font-size="12.2" fill="#475569" text-anchor="middle">统计 SQL / 审计日志</text>
+<path d="M 700,324 L 700,390" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="618.168" y="347.0" width="163.664" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="700.0" y="357.0" font-size="11.2" fill="#334155" text-anchor="middle">按 userType / 接口前缀路由</text>
+<rect x="60" y="700" width="760" height="92" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+<text x="440.0" y="727.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">MySQL 8 · campus_life（45 张在用表）</text>
+<text x="440.0" y="749.59" font-size="12.2" fill="#475569" text-anchor="middle">student / teacher / admin 三表物理隔离；业务表按 student_* / teacher_* 成对拆分</text>
+<text x="440.0" y="768.5" font-size="12.2" fill="#475569" text-anchor="middle">共用主数据：news、book、club、activity、class_info</text>
+<rect x="850" y="700" width="250" height="92" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+<text x="975.0" y="727.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">文件存储 uploads</text>
+<text x="975.0" y="749.59" font-size="12.2" fill="#475569" text-anchor="middle">头像 / 广场配图（≤5MB）</text>
+<text x="975.0" y="768.5" font-size="12.2" fill="#475569" text-anchor="middle">静态映射 /uploads/**</text>
+<rect x="1130" y="700" width="210" height="92" rx="10" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="1235.0" y="727.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">智谱 GLM（外部）</text>
+<text x="1235.0" y="749.59" font-size="12.2" fill="#475569" text-anchor="middle">glm-4-flash</text>
+<text x="1235.0" y="768.5" font-size="12.2" fill="#475569" text-anchor="middle">需环境变量 GLM_API_KEY</text>
+<path d="M 520,648 L 520,700" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="423.608" y="656.5" width="192.784" height="35" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="520.0" y="666.5" font-size="11.2" fill="#334155" text-anchor="middle">MyBatis-Plus 读写</text>
+<text x="520.0" y="681.5" font-size="11.2" fill="#334155" text-anchor="middle">student_* / teacher_* 双表派发</text>
+<path d="M 820,746 L 850,746" fill="none" stroke="#334155" stroke-width="1.35" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="809.0" y="736.0" width="52.0" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="835.0" y="746.0" font-size="10.5" fill="#334155" text-anchor="middle">仅存路径</text>
+<path d="M 950,648 L 950,672 L 1230,672 L 1230,700" fill="none" stroke="#334155" stroke-width="1.35" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="1022.872" y="658.0" width="154.25600000000003" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="1100" y="668.0" font-size="11.2" fill="#334155" text-anchor="middle">HTTPS /chat/completions</text>
+<text x="60" y="840" font-size="11.5" fill="#94A3B8" text-anchor="start" font-weight="600">图例</text>
+<rect x="100" y="830" width="22" height="14" rx="4" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.1"/>
+<text x="128" y="840" font-size="11.2" fill="#475569" text-anchor="start">已联调</text>
+<rect x="183.6" y="830" width="22" height="14" rx="4" fill="#FFF7E6" stroke="#D97706" stroke-width="1.1"/>
+<text x="211.6" y="840" font-size="11.2" fill="#475569" text-anchor="start">演示数据</text>
+<rect x="278.4" y="830" width="22" height="14" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.1"/>
+<text x="306.4" y="840" font-size="11.2" fill="#475569" text-anchor="start">未实现</text>
+<rect x="362.0" y="830" width="22" height="14" rx="4" fill="#FFFFFF" stroke="#475569" stroke-width="1.1"/>
+<text x="390.0" y="840" font-size="11.2" fill="#475569" text-anchor="start">服务端已实现 / 客户端未接入</text>
+<rect x="565.216" y="830" width="22" height="14" rx="4" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.1"/>
+<text x="593.216" y="840" font-size="11.2" fill="#475569" text-anchor="start">外部服务</text>
+<text x="60" y="866" font-size="11.2" fill="#475569" text-anchor="start">流程编号：01 认证 · 02 校园卡 · 03 教务 · 04 资讯 · 05 作业与考勤 · 06 请假 · 07 社团与活动 · 08 广场与失物 · 09 图书馆 · 10 消息 · 11 AI · 12 管理后台 · 13 顶层数据流。</text>
+</svg>

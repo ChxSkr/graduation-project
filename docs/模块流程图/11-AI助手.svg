@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="960" viewBox="0 0 1480 960" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<style>text{dominant-baseline:middle}</style>
+<rect x="0" y="0" width="1480" height="960" fill="#FFFFFF"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="#334155"/></marker></defs>
+<text x="740.0" y="40" font-size="21" fill="#0F172A" text-anchor="middle" font-weight="600">11 · AI 校园助手模块流程</text>
+<text x="740.0" y="68" font-size="12.5" fill="#475569" text-anchor="middle">Spring Boot 对接智谱 GLM（glm-4-flash）+ 8 个只读数据工具；未配置 GLM_API_KEY 时接口不可用</text>
+<rect x="40" y="88" width="390" height="660" rx="12" fill="#FAFBFC" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="418" y="106" font-size="12.5" fill="#64748B" text-anchor="end" font-weight="600">App</text>
+<rect x="450" y="88" width="470" height="660" rx="12" fill="#FAFBFC" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="908" y="106" font-size="12.5" fill="#64748B" text-anchor="end" font-weight="600">Spring Boot 后端</text>
+<rect x="940" y="88" width="260" height="340" rx="12" fill="#FAFBFC" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="1188" y="106" font-size="12.5" fill="#64748B" text-anchor="end" font-weight="600">智谱 GLM（外部）</text>
+<rect x="1220" y="88" width="230" height="660" rx="12" fill="#FAFBFC" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="1438" y="106" font-size="12.5" fill="#64748B" text-anchor="end" font-weight="600">MySQL</text>
+<rect x="60" y="118" width="350" height="54" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="235.0" y="135.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">AiChatPage 输入问题</text>
+<text x="235.0" y="158.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">学生 / 教师可用</text>
+<rect x="60" y="670" width="350" height="50" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="235.0" y="695.0" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">展示回复 + 命中工具名</text>
+<rect x="470" y="118" width="430" height="62" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="685.0" y="139.54500000000002" font-size="13.5" fill="#0F172A" text-anchor="middle" font-weight="600">POST /api/ai/chat</text>
+<text x="685.0" y="159.79500000000002" font-size="12.2" fill="#475569" text-anchor="middle">requireChatUser：拒绝 ADMIN；其余按 userType 派发</text>
+<rect x="470" y="198" width="430" height="56" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="685.0" y="216.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">解析 / 创建会话</text>
+<text x="685.0" y="239.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">chat_conversation：user_id / title / pinned</text>
+<rect x="470" y="272" width="430" height="64" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="685.0" y="294.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">组装消息序列</text>
+<text x="685.0" y="317.045" font-size="12.2" fill="#475569" text-anchor="middle">system 提示词 + 最近 N 条历史 + 本轮用户消息</text>
+<rect x="960" y="272" width="220" height="70" rx="10" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="1070.0" y="288.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">GLM /chat/completions</text>
+<text x="1070.0" y="310.59" font-size="12.2" fill="#475569" text-anchor="middle">model = glm-4-flash</text>
+<text x="1070.0" y="329.5" font-size="12.2" fill="#475569" text-anchor="middle">需 GLM_API_KEY</text>
+<polygon points="690,380.0 790.0,422 690,464.0 590.0,422" fill="#FFF7E6" stroke="#D97706" stroke-width="1.3"/>
+<text x="690" y="422" font-size="12.8" fill="#0F172A" text-anchor="middle" font-weight="600">有 tool_calls ?</text>
+<rect x="470" y="480" width="430" height="70" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="685.0" y="505.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">执行只读工具（8 选 N）</text>
+<text x="685.0" y="528.0450000000001" font-size="12.2" fill="#475569" text-anchor="middle">工具结果按 role=tool 追加到消息序列</text>
+<rect x="470" y="570" width="430" height="58" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="685.0" y="589.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">再次调用 GLM，循环至最终文本</text>
+<text x="685.0" y="612.045" font-size="12.2" fill="#475569" text-anchor="middle">最多 maxToolRounds 轮，超出则兜底提示</text>
+<rect x="470" y="670" width="430" height="60" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="685.0" y="690.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">保存 user / assistant 消息</text>
+<text x="685.0" y="713.045" font-size="12.2" fill="#475569" text-anchor="middle">首条消息写入会话标题</text>
+<rect x="1240" y="110" width="190" height="650" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+<text x="1335.0" y="349.905" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">AI 会话表</text>
+<text x="1335.0" y="372.405" font-size="12.2" fill="#475569" text-anchor="middle">chat_conversation</text>
+<text x="1335.0" y="391.315" font-size="12.2" fill="#475569" text-anchor="middle">user_id</text>
+<text x="1335.0" y="410.225" font-size="12.2" fill="#475569" text-anchor="middle">title</text>
+<text x="1335.0" y="429.13500000000005" font-size="12.2" fill="#475569" text-anchor="middle">pinned</text>
+<text x="1335.0" y="448.0450000000001" font-size="12.2" fill="#475569" text-anchor="middle"></text>
+<text x="1335.0" y="466.9550000000001" font-size="12.2" fill="#475569" text-anchor="middle">chat_message</text>
+<text x="1335.0" y="485.8650000000001" font-size="12.2" fill="#475569" text-anchor="middle">role</text>
+<text x="1335.0" y="504.77500000000015" font-size="12.2" fill="#475569" text-anchor="middle">content</text>
+<text x="1335.0" y="523.6850000000002" font-size="12.2" fill="#475569" text-anchor="middle">tool_names</text>
+<rect x="960" y="480" width="240" height="180" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="972" y="494.36" font-size="15" fill="#0F172A" text-anchor="start" font-weight="600">8 个只读工具</text>
+<text x="972" y="516.86" font-size="12.2" fill="#475569" text-anchor="start">query_today_courses</text>
+<text x="972" y="535.77" font-size="12.2" fill="#475569" text-anchor="start">query_week_courses</text>
+<text x="972" y="554.68" font-size="12.2" fill="#475569" text-anchor="start">query_card_summary</text>
+<text x="972" y="573.5899999999999" font-size="12.2" fill="#475569" text-anchor="start">search_lost_found</text>
+<text x="972" y="592.4999999999999" font-size="12.2" fill="#475569" text-anchor="start">list_activities</text>
+<text x="972" y="611.4099999999999" font-size="12.2" fill="#475569" text-anchor="start">search_books</text>
+<text x="972" y="630.3199999999998" font-size="12.2" fill="#475569" text-anchor="start">query_free_seats</text>
+<text x="972" y="649.2299999999998" font-size="12.2" fill="#475569" text-anchor="start">count_unread_messages</text>
+<path d="M 410,145 L 470,145" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 685,180 L 685,198" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 685,254 L 685,272" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 900,304 L 960,304" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="913.8" y="278.0" width="32.4" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="930" y="288.0" font-size="11.2" fill="#334155" text-anchor="middle">请求</text>
+<path d="M 1070,342 L 1070,422 L 790,422" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 690,336 L 690,380" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 690,464 L 690,480" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="679.4" y="462.0" width="21.2" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="690.0" y="472.0" font-size="11.2" fill="#334155" text-anchor="middle">是</text>
+<path d="M 690,550 L 690,570" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 900,599 L 920,599 L 920,320 L 940,320" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="911.8" y="460.0" width="32.4" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="928" y="470.0" font-size="11.2" fill="#334155" text-anchor="middle">循环</text>
+<path d="M 790,422 L 790,670" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="767.8" y="550.0" width="88.4" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="812" y="560.0" font-size="11.2" fill="#334155" text-anchor="middle">否（产出文本）</text>
+<path d="M 470,700 L 410,700" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 900,226 L 1240,226" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<rect x="1021.992" y="216.0" width="96.016" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="1070.0" y="226.0" font-size="11.2" fill="#334155" text-anchor="middle">会话 / 历史消息</text>
+<path d="M 900,700 L 1240,700" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="1042.6" y="690.0" width="54.8" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="1070.0" y="700.0" font-size="11.2" fill="#334155" text-anchor="middle">写入消息</text>
+<text x="60" y="760" font-size="11.2" fill="#B91C1C" text-anchor="start">异常分支：GLM_API_KEY 为空 → GLM 调用失败，聊天不可用；工具执行异常会转成文本结果回传，不中断对话。</text>
+<rect x="60" y="780" width="1360" height="110" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="72" y="797.18" font-size="15" fill="#0F172A" text-anchor="start" font-weight="600">会话管理（历史列表 / 置顶 / 删除）</text>
+<text x="72" y="819.68" font-size="12.2" fill="#475569" text-anchor="start">GET /api/ai/conversations　按 pinned、update_time 倒序</text>
+<text x="72" y="838.5899999999999" font-size="12.2" fill="#475569" text-anchor="start">GET /api/ai/conversations/{id}/messages　读取某会话消息</text>
+<text x="72" y="857.4999999999999" font-size="12.2" fill="#475569" text-anchor="start">PUT /api/ai/conversations/{id}/pin　置顶切换</text>
+<text x="72" y="876.4099999999999" font-size="12.2" fill="#475569" text-anchor="start">DELETE /api/ai/conversations/{id}　删除会话及消息</text>
+<text x="60" y="925" font-size="11.5" fill="#94A3B8" text-anchor="start" font-weight="600">图例</text>
+<rect x="100" y="915" width="22" height="14" rx="4" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.1"/>
+<text x="128" y="925" font-size="11.2" fill="#475569" text-anchor="start">已联调</text>
+<rect x="183.6" y="915" width="22" height="14" rx="4" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.1"/>
+<text x="211.6" y="925" font-size="11.2" fill="#475569" text-anchor="start">外部服务</text>
+<rect x="278.4" y="915" width="22" height="14" rx="4" fill="#FFFFFF" stroke="#475569" stroke-width="1.1"/>
+<text x="306.4" y="925" font-size="11.2" fill="#475569" text-anchor="start">数据库</text>
+</svg>

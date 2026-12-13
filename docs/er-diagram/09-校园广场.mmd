@@ -1,0 +1,101 @@
+%% E-R 图 · 09-校园广场
+erDiagram
+    admin {
+        bigint id PK "主键ID"
+        varchar account "管理账号"
+        varchar password "密码（BCrypt 加密）"
+        varchar name "姓名"
+        varchar avatar "头像URL"
+        varchar phone "手机号"
+        varchar email "邮箱"
+        tinyint status "账号状态：0-禁用 1-正常"
+        tinyint must_change_pwd "首次登录需改密：0-否 1-是"
+    }
+    student {
+        bigint id PK "主键ID"
+        bigint class_id "班级ID（class_info.id）"
+        varchar student_id "学号"
+        varchar password "密码（BCrypt 加密）"
+        varchar name "姓名"
+        varchar college "学院"
+        varchar major "专业"
+        varchar grade "年级"
+        varchar avatar "头像URL"
+        varchar phone "手机号"
+        varchar email "邮箱"
+        tinyint status "账号状态：0-禁用 1-正常"
+        tinyint must_change_pwd "首次登录需改密：0-否 1-是"
+    }
+    student_post {
+        bigint id PK "主键ID"
+        bigint user_id "学生ID"
+        text content "内容"
+        text images "图片URL，逗号分隔"
+        varchar video_url "视频URL"
+        varchar topic "话题"
+        tinyint anonymous "是否匿名：0-实名 1-匿名"
+        int like_count "点赞数"
+        int comment_count "评论数"
+        tinyint status "状态：0-隐藏 1-正常"
+    }
+    student_post_comment {
+        bigint id PK "主键ID"
+        bigint post_id "动态ID"
+        bigint user_id "学生ID"
+        bigint parent_id "父评论ID"
+        text content "评论内容"
+    }
+    student_post_like {
+        bigint id PK "主键ID"
+        bigint post_id "动态ID"
+        bigint user_id "学生ID"
+    }
+    teacher {
+        bigint id PK "主键ID"
+        varchar employee_id "工号"
+        varchar password "密码（BCrypt 加密）"
+        varchar name "姓名"
+        varchar college "学院"
+        varchar title "职称"
+        varchar avatar "头像URL"
+        varchar phone "手机号"
+        varchar email "邮箱"
+        tinyint status "账号状态：0-禁用 1-正常"
+        tinyint must_change_pwd "首次登录需改密：0-否 1-是"
+    }
+    teacher_post {
+        bigint id PK "主键ID"
+        bigint user_id "教师ID"
+        text content "内容"
+        text images "图片URL，逗号分隔"
+        varchar video_url "视频URL"
+        varchar topic "话题"
+        tinyint anonymous "是否匿名：0-实名 1-匿名"
+        int like_count "点赞数"
+        int comment_count "评论数"
+        tinyint status "状态：0-隐藏 1-正常"
+    }
+    teacher_post_comment {
+        bigint id PK "主键ID"
+        bigint post_id "动态ID"
+        bigint user_id "教师ID"
+        bigint parent_id "父评论ID"
+        text content "评论内容"
+    }
+    teacher_post_like {
+        bigint id PK "主键ID"
+        bigint post_id "动态ID"
+        bigint user_id "教师ID"
+    }
+    student ||--o{ student_post : "发布动态"
+    student_post ||--o{ student_post_comment : "评论"
+    student ||--o{ student_post_comment : "发表评论"
+    student_post ||--o{ student_post_like : "点赞"
+    student ||--o{ student_post_like : "点赞"
+    student_post_comment ||--o{ student_post_comment : "父子回复"
+    teacher ||--o{ teacher_post : "发布动态"
+    teacher_post ||--o{ teacher_post_comment : "评论"
+    teacher ||--o{ teacher_post_comment : "发表评论"
+    teacher_post ||--o{ teacher_post_like : "点赞"
+    teacher ||--o{ teacher_post_like : "点赞"
+    teacher_post_comment ||--o{ teacher_post_comment : "父子回复"

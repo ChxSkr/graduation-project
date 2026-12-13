@@ -1,0 +1,152 @@
+%% 智慧校园 APP · 概念层 E-R 图（总体）
+%% 说明：本图为概念模型，把物理上按角色拆分的业务表（student_* / teacher_*）合并为同一逻辑实体。
+%%       物理表结构见 01~11 各模块 E-R 图与 99-完整物理模型。
+erDiagram
+    学生 {
+        bigint 学号 PK "student_id"
+        varchar 姓名 "name"
+        varchar 学院 "college"
+        varchar 专业 "major"
+        varchar 年级 "grade"
+        tinyint 账号状态 "0禁用 1正常"
+    }
+    教师 {
+        bigint 工号 PK "employee_id"
+        varchar 姓名 "name"
+        varchar 学院 "college"
+        varchar 职称 "title"
+    }
+    管理员 {
+        bigint 管理员ID PK
+        varchar 管理账号 "account"
+        varchar 姓名 "name"
+    }
+    班级 {
+        bigint 班级ID PK
+        varchar 班级名称 "class_name"
+        varchar 年级 "grade"
+        varchar 辅导员 "counselor"
+    }
+    校园卡 {
+        bigint 卡ID PK
+        varchar 卡号 "card_no"
+        decimal 余额 "balance"
+        varchar 卡状态 "normal/frozen/lost"
+    }
+    缴费记录 {
+        bigint 缴费ID PK
+        varchar 缴费单号 "payment_no"
+        varchar 缴费类型 "tuition/dormitory/utility"
+        decimal 金额 "amount"
+        varchar 缴费状态 "pending/paid/failed"
+    }
+    课表 {
+        bigint 课表ID PK
+        varchar 课程名称 "name"
+        varchar 教室 "classroom"
+        int 星期 "1-7"
+        int 节次 "start_section-end_section"
+    }
+    成绩 {
+        bigint 成绩ID PK
+        varchar 课程名称 "course_name"
+        varchar 学期 "semester"
+        decimal 成绩 "score"
+        decimal 绩点 "gpa"
+    }
+    资讯 {
+        bigint 资讯ID PK
+        varchar 标题 "title"
+        varchar 分类编码 "category_code"
+        int 阅读量 "views"
+        datetime 发布时间 "publish_time"
+    }
+    图书 {
+        bigint 图书ID PK
+        varchar 书名 "title"
+        varchar ISBN "isbn"
+        int 可借数量 "available_count"
+    }
+    借阅记录 {
+        bigint 借阅ID PK
+        datetime 借阅时间 "borrow_time"
+        datetime 应还时间 "due_time"
+        varchar 状态 "borrowing/returned/overdue"
+    }
+    学习课程 {
+        bigint 课程ID PK
+        varchar 课程名称 "name"
+        varchar 学期 "semester"
+    }
+    作业 {
+        bigint 作业ID PK
+        varchar 作业标题 "title"
+        datetime 截止时间 "deadline"
+        decimal 总分 "total_score"
+    }
+    社团 {
+        bigint 社团ID PK
+        varchar 社团名称 "name"
+        varchar 类别 "category"
+        int 成员数 "member_count"
+    }
+    活动 {
+        bigint 活动ID PK
+        varchar 活动标题 "title"
+        int 人数上限 "max_participants"
+        decimal 二课学分 "credit"
+        varchar 状态 "pending/ongoing/ended"
+    }
+    动态 {
+        bigint 动态ID PK
+        text 内容 "content"
+        tinyint 是否匿名 "0实名 1匿名"
+        int 点赞数 "like_count"
+    }
+    消息 {
+        bigint 消息ID PK
+        varchar 类型 "system/comment/like/private"
+        varchar 标题 "title"
+        tinyint 是否已读 "is_read"
+    }
+    失物招领 {
+        bigint 信息ID PK
+        varchar 类型 "lost/found"
+        varchar 标题 "title"
+        varchar 状态 "active/completed"
+    }
+    操作日志 {
+        bigint 日志ID PK
+        varchar 模块 "module"
+        varchar 操作描述 "operation"
+        varchar IP "ip"
+    }
+
+    班级 ||--o{ 学生 : "一个班级含多名学生"
+    班级 ||--o{ 课表 : "按班级排课"
+    学生 ||--o| 校园卡 : "持有一张"
+    教师 ||--o| 校园卡 : "持有一张"
+    学生 ||--o{ 缴费记录 : "缴纳"
+    教师 ||--o{ 缴费记录 : "缴纳"
+    学生 ||--o{ 课表 : "查看个人课表"
+    教师 ||--o{ 课表 : "授课课表"
+    学生 ||--o{ 成绩 : "取得成绩"
+    图书 ||--o{ 借阅记录 : "被借阅"
+    学生 ||--o{ 借阅记录 : "借阅"
+    教师 ||--o{ 借阅记录 : "借阅"
+    教师 ||--o{ 学习课程 : "开设线上课程"
+    学习课程 ||--o{ 作业 : "布置作业"
+    学生 ||--o{ 作业 : "提交作业"
+    学生 ||--o{ 社团 : "申请创建/加入"
+    教师 ||--o{ 社团 : "担任指导教师"
+    社团 ||--o{ 活动 : "举办活动"
+    活动 ||--o{ 学生 : "报名参加"
+    活动 ||--o{ 教师 : "报名参加"
+    学生 ||--o{ 动态 : "发布动态"
+    教师 ||--o{ 动态 : "发布动态"
+    动态 ||--o{ 消息 : "产生互动消息"
+    学生 ||--o{ 消息 : "接收消息"
+    教师 ||--o{ 消息 : "接收消息"
+    学生 ||--o{ 失物招领 : "发布"
+    教师 ||--o{ 失物招领 : "发布"
+    管理员 ||--o{ 操作日志 : "记录操作"

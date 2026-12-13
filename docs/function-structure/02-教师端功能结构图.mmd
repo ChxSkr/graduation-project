@@ -1,0 +1,41 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft YaHei, SimHei, PingFang SC, sans-serif","fontSize":"14px","primaryColor":"#eef4ff","primaryTextColor":"#1f2937","primaryBorderColor":"#3b6fd4","lineColor":"#a8b3c7","clusterBkg":"#f7f9fc","clusterBorder":"#b9c9e8","titleColor":"#1f2937"},"flowchart":{"curve":"basis","nodeSpacing":40,"rankSpacing":55,"padding":10,"htmlLabels":true,"subGraphTitleMargin":{"top":12,"bottom":8}},"themeCSS":".cluster-label span, .cluster-label text, .cluster-label p { fill:#1f2937 !important; color:#1f2937 !important; font-weight:600 !important; }"}}%%
+
+graph TB
+    ROOT["教师端 App"]:::root
+
+    subgraph G1["教学工作"]
+        direction LR
+        M01["工作台"]:::mod --> M01A["今日授课"]:::fn
+        M01 --> M01B["快捷入口 · 课表 / 作业 / 审批 / 成绩导入"]:::fn
+        M01 --> M01C["待审批数量徽标"]:::fn
+        M02["课表与调课"]:::mod --> M02A["周课表 · 周次切换"]:::fn
+        M02 --> M02B["课程详情"]:::fn
+        M02 --> M02C["调课申请"]:::fn
+        M02 --> M02D["调课记录"]:::fn
+    end
+
+    subgraph G2["教学管理"]
+        direction LR
+        M03["作业管理"]:::mod --> M03A["课程作业列表 · 提交数 / 截止时间"]:::fn
+        M03 --> M03B["发布新作业"]:::fn
+        M03 --> M03C["批改与成绩记录"]:::fn
+        M04["请假审批"]:::mod --> M04A["待审批"]:::fn
+        M04 --> M04B["已通过"]:::fn
+        M04 --> M04C["已驳回"]:::fn
+        M05["我的教学班级"]:::mod --> M05A["所教班级 · 覆盖学生 / 任课课程"]:::fn
+        M05 --> M05B["班级学生名单"]:::fn
+    end
+
+    subgraph G3["个人中心"]
+        direction LR
+        M06["个人中心"]:::mod --> M06A["教师资料 · 工号 / 学院 / 职称"]:::fn
+        M06 --> M06B["编辑资料 · 头像上传"]:::fn
+    end
+
+    ROOT --> G1
+    ROOT --> G2
+    ROOT --> G3
+
+    classDef root fill:#5b21b6,stroke:#5b21b6,color:#ffffff,font-size:16px,font-weight:bold
+    classDef mod fill:#f4efff,stroke:#7c3aed,color:#1f2937,font-size:14px
+    classDef fn fill:#ffffff,stroke:#d8c9f5,color:#374151,font-size:13px

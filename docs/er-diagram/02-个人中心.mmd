@@ -1,0 +1,70 @@
+%% E-R 图 · 02-个人中心
+erDiagram
+    student {
+        bigint id PK "主键ID"
+        bigint class_id "班级ID（class_info.id）"
+        varchar student_id "学号"
+        varchar password "密码（BCrypt 加密）"
+        varchar name "姓名"
+        varchar college "学院"
+        varchar major "专业"
+        varchar grade "年级"
+        varchar avatar "头像URL"
+        varchar phone "手机号"
+        varchar email "邮箱"
+        tinyint status "账号状态：0-禁用 1-正常"
+        tinyint must_change_pwd "首次登录需改密：0-否 1-是"
+    }
+    student_feedback {
+        bigint id PK "主键ID"
+        bigint user_id "学生ID"
+        varchar type "类型：bug/suggestion/other"
+        text content "反馈内容"
+        varchar contact "联系方式"
+        varchar status "状态：pending/processing/resolved"
+        text reply "回复内容"
+    }
+    student_login_device {
+        bigint id PK "主键ID"
+        bigint user_id "学生ID"
+        varchar device_name "设备名称"
+        varchar device_type "设备类型"
+        varchar login_ip "登录IP"
+        datetime login_time "登录时间"
+        tinyint status "状态：0-已下线 1-在线"
+    }
+    teacher {
+        bigint id PK "主键ID"
+        varchar employee_id "工号"
+        varchar password "密码（BCrypt 加密）"
+        varchar name "姓名"
+        varchar college "学院"
+        varchar title "职称"
+        varchar avatar "头像URL"
+        varchar phone "手机号"
+        varchar email "邮箱"
+        tinyint status "账号状态：0-禁用 1-正常"
+        tinyint must_change_pwd "首次登录需改密：0-否 1-是"
+    }
+    teacher_feedback {
+        bigint id PK "主键ID"
+        bigint user_id "教师ID"
+        varchar type "类型：bug/suggestion/other"
+        text content "反馈内容"
+        varchar contact "联系方式"
+        varchar status "状态：pending/processing/resolved"
+        text reply "回复内容"
+    }
+    teacher_login_device {
+        bigint id PK "主键ID"
+        bigint user_id "教师ID"
+        varchar device_name "设备名称"
+        varchar device_type "设备类型"
+        varchar login_ip "登录IP"
+        datetime login_time "登录时间"
+        tinyint status "状态：0-已下线 1-在线"
+    }
+    student ||--o{ student_login_device : "登录设备"
+    teacher ||--o{ teacher_login_device : "登录设备"
+    student ||--o{ student_feedback : "提交反馈"
+    teacher ||--o{ teacher_feedback : "提交反馈"

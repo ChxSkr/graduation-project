@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="850" viewBox="0 0 1440 850" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<style>text{dominant-baseline:middle}</style>
+<rect x="0" y="0" width="1440" height="850" fill="#FFFFFF"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="#334155"/></marker></defs>
+<text x="720.0" y="40" font-size="21" fill="#0F172A" text-anchor="middle" font-weight="600">06 · 请假审批模块流程</text>
+<text x="720.0" y="68" font-size="12.5" fill="#475569" text-anchor="middle">学生申请 → 辅导员审批 → 审批结果作为只读副本同步给对应课程教师；状态统一落在 leave_application</text>
+<rect x="40" y="88" width="300" height="680" rx="12" fill="#FAFBFC" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="328" y="106" font-size="12.5" fill="#64748B" text-anchor="end" font-weight="600">学生</text>
+<rect x="360" y="88" width="290" height="680" rx="12" fill="#FAFBFC" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="638" y="106" font-size="12.5" fill="#64748B" text-anchor="end" font-weight="600">辅导员（is_counselor=1）</text>
+<rect x="670" y="88" width="290" height="680" rx="12" fill="#FAFBFC" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="948" y="106" font-size="12.5" fill="#64748B" text-anchor="end" font-weight="600">课程教师</text>
+<rect x="980" y="88" width="240" height="680" rx="12" fill="#FAFBFC" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="1208" y="106" font-size="12.5" fill="#64748B" text-anchor="end" font-weight="600">Spring Boot 后端</text>
+<rect x="1240" y="88" width="170" height="680" rx="12" fill="#FAFBFC" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="1398" y="106" font-size="12.5" fill="#64748B" text-anchor="end" font-weight="600">数据库</text>
+<rect x="60" y="115" width="260" height="60" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="190.0" y="135.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">请假申请页</text>
+<text x="190.0" y="158.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">课程 / 类型 / 起止日期 / 事由</text>
+<rect x="60" y="680" width="260" height="56" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="190.0" y="698.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">我的请假记录</text>
+<text x="190.0" y="721.045" font-size="12.2" fill="#475569" text-anchor="middle">GET /leave/my</text>
+<rect x="380" y="350" width="250" height="58" rx="10" fill="#EFF8FF" stroke="#0284C7" stroke-width="1.3"/>
+<text x="505.0" y="369.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">请假审批页</text>
+<text x="505.0" y="392.045" font-size="12.2" fill="#475569" text-anchor="middle">仅辅导员显示审批按钮</text>
+<rect x="380" y="430" width="250" height="54" rx="10" fill="#EFF8FF" stroke="#0284C7" stroke-width="1.3"/>
+<text x="505.0" y="457.0" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">通过 / 驳回 + 备注</text>
+<rect x="690" y="560" width="250" height="62" rx="10" fill="#EFF8FF" stroke="#0284C7" stroke-width="1.3"/>
+<text x="815.0" y="581.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">请假同步（只读）</text>
+<text x="815.0" y="604.045" font-size="12.2" fill="#475569" text-anchor="middle">普通课程教师无审批按钮</text>
+<rect x="1000" y="115" width="200" height="60" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1100.0" y="135.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">POST /api/leave/apply</text>
+<text x="1100.0" y="158.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">仅学生可提交</text>
+<rect x="1000" y="185" width="200" height="60" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1100.0" y="196.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">校验日期 / 冲突</text>
+<text x="1100.0" y="218.59" font-size="12.2" fill="#475569" text-anchor="middle">start &lt;= end</text>
+<text x="1100.0" y="237.5" font-size="12.2" fill="#475569" text-anchor="middle">重叠 pending 拒绝</text>
+<rect x="1000" y="255" width="200" height="76" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1100.0" y="274.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">解析辅导员 / 课程教师</text>
+<text x="1100.0" y="296.59" font-size="12.2" fill="#475569" text-anchor="middle">class_info.counselor_id</text>
+<text x="1100.0" y="315.5" font-size="12.2" fill="#475569" text-anchor="middle">course_ref_id → teacher</text>
+<rect x="1000" y="350" width="200" height="58" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1100.0" y="369.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">GET /leave/counselor/list</text>
+<text x="1100.0" y="392.045" font-size="12.2" fill="#475569" text-anchor="middle">按 counselor_id 查</text>
+<rect x="1000" y="430" width="200" height="64" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1100.0" y="452.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">PUT /leave/{id}/review</text>
+<text x="1100.0" y="475.045" font-size="12.2" fill="#475569" text-anchor="middle">本人 + pending 校验</text>
+<rect x="1000" y="560" width="200" height="56" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1100.0" y="578.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">GET /leave/teacher/list</text>
+<text x="1100.0" y="601.045" font-size="12.2" fill="#475569" text-anchor="middle">按 course_teacher_id</text>
+<rect x="1000" y="680" width="200" height="56" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1100.0" y="698.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">GET /api/leave/my</text>
+<text x="1100.0" y="721.045" font-size="12.2" fill="#475569" text-anchor="middle">按用户倒序</text>
+<rect x="1250" y="110" width="150" height="630" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+<text x="1325.0" y="358.815" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">leave_application</text>
+<text x="1325.0" y="381.315" font-size="12.2" fill="#475569" text-anchor="middle">status</text>
+<text x="1325.0" y="400.225" font-size="12.2" fill="#475569" text-anchor="middle">pending</text>
+<text x="1325.0" y="419.13500000000005" font-size="12.2" fill="#475569" text-anchor="middle">approved</text>
+<text x="1325.0" y="438.0450000000001" font-size="12.2" fill="#475569" text-anchor="middle">rejected</text>
+<text x="1325.0" y="456.9550000000001" font-size="12.2" fill="#475569" text-anchor="middle"></text>
+<text x="1325.0" y="475.8650000000001" font-size="12.2" fill="#475569" text-anchor="middle">counselor_id</text>
+<text x="1325.0" y="494.77500000000015" font-size="12.2" fill="#475569" text-anchor="middle">course_teacher_id</text>
+<path d="M 320,145 L 1000,145" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="561.368" y="123.0" width="197.26399999999998" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="660" y="133.0" font-size="11.2" fill="#334155" text-anchor="middle">课程 / 类型 / 日期 / 时长 / 事由</text>
+<path d="M 1100,175 L 1100,185" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 1100,245 L 1100,255" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 1200,293 L 1250,293" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="1183.712" y="283.0" width="82.576" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="1225.0" y="293.0" font-size="11.2" fill="#334155" text-anchor="middle">插入 pending</text>
+<path d="M 630,379 L 1000,379" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="787.6" y="357.0" width="54.8" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="815" y="367.0" font-size="11.2" fill="#334155" text-anchor="middle">拉取待办</text>
+<path d="M 1200,379 L 1250,379" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="1208.8" y="369.0" width="32.4" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="1225.0" y="379.0" font-size="11.2" fill="#334155" text-anchor="middle">读取</text>
+<path d="M 630,457 L 1000,457" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="725.328" y="435.0" width="179.344" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="815" y="445.0" font-size="11.2" fill="#334155" text-anchor="middle">leaveId / approved / remark</text>
+<path d="M 1200,462 L 1250,462" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="1186.848" y="452.0" width="76.30399999999999" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="1225.0" y="462.0" font-size="11.2" fill="#334155" text-anchor="middle">更新 status</text>
+<path d="M 940,588 L 1000,588" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 1200,588 L 1250,588" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="1208.8" y="578.0" width="32.4" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="1225.0" y="588.0" font-size="11.2" fill="#334155" text-anchor="middle">读取</text>
+<path d="M 320,708 L 1000,708" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 1200,708 L 1250,708" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="1208.8" y="698.0" width="32.4" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="1225.0" y="708.0" font-size="11.2" fill="#334155" text-anchor="middle">读取</text>
+<text x="60" y="320" font-size="11.2" fill="#B91C1C" text-anchor="start">失败分支：
+未分班 / 班级未配置辅导员
+→ 直接抛业务异常，申请不落库</text>
+<text x="380" y="540" font-size="11.2" fill="#B91C1C" text-anchor="start">权限：requireCounselor 校验
+teacher.is_counselor = 1；
+非辅导员调用列表 / 审批被拒绝</text>
+<text x="690" y="660" font-size="11.2" fill="#475569" text-anchor="start">普通教师只读：
+GET /leave/teacher/list
+不产生审批记录</text>
+<text x="60" y="790" font-size="11.5" fill="#94A3B8" text-anchor="start" font-weight="600">图例</text>
+<rect x="100" y="780" width="22" height="14" rx="4" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.1"/>
+<text x="128" y="790" font-size="11.2" fill="#475569" text-anchor="start">已联调</text>
+<rect x="183.6" y="780" width="22" height="14" rx="4" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.1"/>
+<text x="211.6" y="790" font-size="11.2" fill="#475569" text-anchor="start">学生</text>
+<rect x="256.0" y="780" width="22" height="14" rx="4" fill="#EFF8FF" stroke="#0284C7" stroke-width="1.1"/>
+<text x="284.0" y="790" font-size="11.2" fill="#475569" text-anchor="start">辅导员 / 教师</text>
+<rect x="380.816" y="780" width="22" height="14" rx="4" fill="#FFFFFF" stroke="#475569" stroke-width="1.1"/>
+<text x="408.816" y="790" font-size="11.2" fill="#475569" text-anchor="start">数据库</text>
+<text x="60" y="820" font-size="11.2" fill="#475569" text-anchor="start">状态机：pending → approved / rejected；学生端与学生首页待办、辅导员待办、课程教师只读副本均读取同一张 leave_application。</text>
+</svg>

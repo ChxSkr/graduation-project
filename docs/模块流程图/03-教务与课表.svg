@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1000" viewBox="0 0 1500 1000" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<style>text{dominant-baseline:middle}</style>
+<rect x="0" y="0" width="1500" height="1000" fill="#FFFFFF"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="#334155"/></marker></defs>
+<text x="750.0" y="40" font-size="21" fill="#0F172A" text-anchor="middle" font-weight="600">03 · 教务与课表模块流程</text>
+<text x="750.0" y="68" font-size="12.5" fill="#475569" text-anchor="middle">课表由管理员按班级导入，不接学校教务系统；教师调课需管理员审批，通过后同步教师课表与学生课表</text>
+<text x="190" y="96" font-size="12.5" fill="#64748B" text-anchor="middle" font-weight="600">管理员</text>
+<text x="510" y="96" font-size="12.5" fill="#64748B" text-anchor="middle" font-weight="600">教师</text>
+<text x="810" y="96" font-size="12.5" fill="#64748B" text-anchor="middle" font-weight="600">学生</text>
+<text x="1105" y="96" font-size="12.5" fill="#64748B" text-anchor="middle" font-weight="600">Spring Boot 后端</text>
+<text x="1375" y="96" font-size="12.5" fill="#64748B" text-anchor="middle" font-weight="600">MySQL</text>
+<rect x="40" y="112" width="1420" height="318" rx="10" fill="#FBFDFF" stroke="#D7E2F0" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="54" y="132" font-size="13" fill="#1D4ED8" text-anchor="start" font-weight="600">A · 课表导入（管理员按班级维护）</text>
+<rect x="70" y="150" width="240" height="54" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+<text x="190.0" y="167.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">选择年级 / 专业</text>
+<text x="190.0" y="190.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">粘贴 CSV 课表</text>
+<rect x="70" y="225" width="240" height="54" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+<text x="190.0" y="242.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">前端解析预览</text>
+<text x="190.0" y="265.045" font-size="12.2" fill="#475569" text-anchor="middle">节次 / 周次 / 教师校验</text>
+<rect x="990" y="225" width="230" height="56" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1105.0" y="253.0" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">POST /admin/course/import</text>
+<rect x="990" y="300" width="230" height="54" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1105.0" y="308.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">校验 + 覆盖旧课表</text>
+<text x="1105.0" y="330.59" font-size="12.2" fill="#475569" text-anchor="middle">按教师姓名匹配教师</text>
+<text x="1105.0" y="349.5" font-size="12.2" fill="#475569" text-anchor="middle">仅清理本班级行</text>
+<rect x="750" y="300" width="200" height="54" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="850.0" y="317.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">先写 teacher_course</text>
+<text x="850.0" y="340.045" font-size="12.2" fill="#475569" text-anchor="middle">回填 class_id</text>
+<rect x="750" y="375" width="200" height="54" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="850.0" y="392.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">再写 student_course</text>
+<text x="850.0" y="415.045" font-size="12.2" fill="#475569" text-anchor="middle">回填 course_ref_id</text>
+<rect x="1290" y="150" width="170" height="280" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+<text x="1375.0" y="233.26999999999998" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">课表</text>
+<text x="1375.0" y="255.76999999999998" font-size="12.2" fill="#475569" text-anchor="middle">teacher_course</text>
+<text x="1375.0" y="274.68" font-size="12.2" fill="#475569" text-anchor="middle">student_course</text>
+<text x="1375.0" y="293.59000000000003" font-size="12.2" fill="#475569" text-anchor="middle">class_info</text>
+<text x="1375.0" y="312.50000000000006" font-size="12.2" fill="#475569" text-anchor="middle"></text>
+<text x="1375.0" y="331.4100000000001" font-size="12.2" fill="#475569" text-anchor="middle">同班级课表按</text>
+<text x="1375.0" y="350.3200000000001" font-size="12.2" fill="#475569" text-anchor="middle">课程维度去重</text>
+<path d="M 190,204 L 190,225" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 310,252 L 990,252" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="491.3360000000001" y="230.0" width="317.3279999999998" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="650" y="240.0" font-size="11.2" fill="#334155" text-anchor="middle">grade / major / className / courses[] / overwrite</text>
+<path d="M 1105,281 L 1105,300" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 990,327 L 950,327" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 850,354 L 850,375" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 850,300 L 850,180 L 1290,180" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="951.096" y="158.0" width="97.808" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="1000" y="168.0" font-size="11.2" fill="#334155" text-anchor="middle">teacher_course</text>
+<path d="M 950,402 L 1290,402" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="1010.392" y="380.0" width="219.21599999999992" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="1120" y="390.0" font-size="11.2" fill="#334155" text-anchor="middle">student_course（含 course_ref_id）</text>
+<rect x="40" y="446" width="1420" height="176" rx="10" fill="#FBFDFF" stroke="#D7E2F0" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="54" y="466" font-size="13" fill="#1D4ED8" text-anchor="start" font-weight="600">B · 课表查询（App 周课表 / 今日课程）</text>
+<rect x="380" y="478" width="260" height="54" rx="10" fill="#EFF8FF" stroke="#0284C7" stroke-width="1.3"/>
+<text x="510.0" y="505.0" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">教师：授课课表 / 今日授课</text>
+<rect x="700" y="490" width="220" height="54" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="810.0" y="517.0" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">学生：周课表 / 今日课程</text>
+<rect x="990" y="470" width="230" height="84" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1105.0" y="493.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">GET /course/listByWeek</text>
+<text x="1105.0" y="515.5899999999999" font-size="12.2" fill="#475569" text-anchor="middle">listByDay / {id}</text>
+<text x="1105.0" y="534.4999999999999" font-size="12.2" fill="#475569" text-anchor="middle">按当前 userType 选表</text>
+<rect x="1290" y="478" width="170" height="70" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+<text x="1375.0" y="494.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">本端课表</text>
+<text x="1375.0" y="516.5899999999999" font-size="12.2" fill="#475569" text-anchor="middle">user_id = 当前用户</text>
+<text x="1375.0" y="535.4999999999999" font-size="12.2" fill="#475569" text-anchor="middle">week 落在起止周内</text>
+<path d="M 510,478 L 510,458 L 1105,458 L 1105,470" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 920,517 L 990,517" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 1220,512 L 1290,512" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<rect x="1238.8" y="502.0" width="32.4" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="1255.0" y="512.0" font-size="11.2" fill="#334155" text-anchor="middle">只读</text>
+<text x="380" y="552" font-size="11.2" fill="#475569" text-anchor="start">课表详情 GET /course/{id}：校验 course.user_id = 当前用户</text>
+<text x="700" y="556" font-size="11.2" fill="#B91C1C" text-anchor="start">无教室占用 / 空闲自习室接口与页面（未实现）</text>
+<rect x="40" y="640" width="1420" height="300" rx="10" fill="#FBFDFF" stroke="#D7E2F0" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="54" y="660" font-size="13" fill="#1D4ED8" text-anchor="start" font-weight="600">C · 调课申请与审批</text>
+<rect x="380" y="676" width="260" height="58" rx="10" fill="#EFF8FF" stroke="#0284C7" stroke-width="1.3"/>
+<text x="510.0" y="695.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">教师：调课申请</text>
+<text x="510.0" y="718.045" font-size="12.2" fill="#475569" text-anchor="middle">仅教师；一门课只允许 1 条 pending</text>
+<rect x="990" y="676" width="230" height="74" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1105.0" y="694.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">POST /course/change/apply</text>
+<text x="1105.0" y="716.59" font-size="12.2" fill="#475569" text-anchor="middle">校验课程归属 / 确有变更</text>
+<text x="1105.0" y="735.5" font-size="12.2" fill="#475569" text-anchor="middle">旧值 + 新值 + 原因落库</text>
+<rect x="1290" y="660" width="170" height="170" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+<text x="1375.0" y="716.635" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">调课申请</text>
+<text x="1375.0" y="739.135" font-size="12.2" fill="#475569" text-anchor="middle">course_change_request</text>
+<text x="1375.0" y="758.045" font-size="12.2" fill="#475569" text-anchor="middle">status: pending /</text>
+<text x="1375.0" y="776.9549999999999" font-size="12.2" fill="#475569" text-anchor="middle">approved / rejected</text>
+<rect x="70" y="750" width="240" height="58" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+<text x="190.0" y="769.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">管理员：调课审批</text>
+<text x="190.0" y="792.045" font-size="12.2" fill="#475569" text-anchor="middle">GET /admin/course/change/list</text>
+<rect x="990" y="788" width="230" height="80" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="1105.0" y="799.635" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">PUT /admin/course/change/{id}/review</text>
+<text x="1105.0" y="822.135" font-size="12.2" fill="#475569" text-anchor="middle">approved：改教师课表 +</text>
+<text x="1105.0" y="841.045" font-size="12.2" fill="#475569" text-anchor="middle">按课程名/教师/原时间/</text>
+<text x="1105.0" y="859.9549999999999" font-size="12.2" fill="#475569" text-anchor="middle">原教室同步学生课表</text>
+<rect x="380" y="812" width="260" height="54" rx="10" fill="#EFF8FF" stroke="#0284C7" stroke-width="1.3"/>
+<text x="510.0" y="829.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">教师：我的调课记录</text>
+<text x="510.0" y="852.045" font-size="12.2" fill="#475569" text-anchor="middle">GET /course/change/my</text>
+<path d="M 640,705 L 990,705" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="721.896" y="683.0" width="176.20799999999997" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="810" y="693.0" font-size="11.2" fill="#334155" text-anchor="middle">courseId / 新时间地点 / 原因</text>
+<path d="M 1220,705 L 1290,705" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="1213.712" y="695.0" width="82.576" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="1255.0" y="705.0" font-size="11.2" fill="#334155" text-anchor="middle">插入 pending</text>
+<path d="M 310,779 L 990,779" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="562.568" y="757.0" width="174.86399999999998" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="650" y="767.0" font-size="11.2" fill="#334155" text-anchor="middle">申请 ID + 通过 / 驳回 + 备注</text>
+<path d="M 1105,750 L 1105,788" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 1220,828 L 1290,828" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<rect x="1199.376" y="818.0" width="111.248" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="1255.0" y="828.0" font-size="11.2" fill="#334155" text-anchor="middle">status + 两张课表</text>
+<path d="M 990,839 L 640,839" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="772.6" y="817.0" width="54.8" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="800" y="827.0" font-size="11.2" fill="#334155" text-anchor="middle">审批结果</text>
+<text x="40" y="952" font-size="11.5" fill="#B91C1C" text-anchor="start">未实现：教室占用 / 空闲自习室（无接口无页面）· 课前课程提醒推送（无推送通道）· 学校教务系统对接（课表全部来自管理员导入）。</text>
+<text x="40" y="978" font-size="11.5" fill="#94A3B8" text-anchor="start" font-weight="600">图例</text>
+<rect x="80" y="968" width="22" height="14" rx="4" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.1"/>
+<text x="108" y="978" font-size="11.2" fill="#475569" text-anchor="start">已联调</text>
+<rect x="163.6" y="968" width="22" height="14" rx="4" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.1"/>
+<text x="191.6" y="978" font-size="11.2" fill="#475569" text-anchor="start">管理员</text>
+<rect x="247.2" y="968" width="22" height="14" rx="4" fill="#EFF8FF" stroke="#0284C7" stroke-width="1.1"/>
+<text x="275.2" y="978" font-size="11.2" fill="#475569" text-anchor="start">教师</text>
+<rect x="319.6" y="968" width="22" height="14" rx="4" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.1"/>
+<text x="347.6" y="978" font-size="11.2" fill="#475569" text-anchor="start">学生</text>
+<rect x="392.0" y="968" width="22" height="14" rx="4" fill="#FFFFFF" stroke="#475569" stroke-width="1.1"/>
+<text x="420.0" y="978" font-size="11.2" fill="#475569" text-anchor="start">数据库</text>
+</svg>

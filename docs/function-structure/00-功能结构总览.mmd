@@ -1,0 +1,53 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft YaHei, SimHei, PingFang SC, sans-serif","fontSize":"14px","primaryColor":"#eef4ff","primaryTextColor":"#1f2937","primaryBorderColor":"#3b6fd4","lineColor":"#a8b3c7","clusterBkg":"#f7f9fc","clusterBorder":"#b9c9e8","titleColor":"#1f2937"},"flowchart":{"curve":"basis","nodeSpacing":40,"rankSpacing":55,"padding":10,"htmlLabels":true,"subGraphTitleMargin":{"top":12,"bottom":8}},"themeCSS":".cluster-label span, .cluster-label text, .cluster-label p { fill:#1f2937 !important; color:#1f2937 !important; font-weight:600 !important; }"}}%%
+
+graph TB
+    ROOT["智慧校园 APP 系统<br/>HarmonyOS NEXT 客户端 · Spring Boot 服务端 · Vue3 管理后台"]:::root
+
+    subgraph SG1["学生端 App（5 个一级 Tab）"]
+        direction LR
+        S01["登录与认证"]:::mod
+        S02["首页"]:::mod
+        S03["资讯"]:::mod
+        S04["课表"]:::mod
+        S05["校园卡"]:::mod
+        S06["成绩与考试"]:::mod
+        S07["图书馆"]:::mod
+        S08["学习管理"]:::mod
+        S09["校园广场"]:::mod
+        S10["社团与活动"]:::mod
+        S11["失物招领"]:::mod
+        S12["我的班级"]:::mod
+        S13["消息中心"]:::mod
+        S14["校历查询"]:::mod
+        S15["个人中心"]:::mod
+    end
+
+    subgraph SG2["教师端 App（5 个一级 Tab）"]
+        direction LR
+        T01["工作台"]:::mod
+        T02["课表与调课"]:::mod
+        T03["作业管理"]:::mod
+        T04["请假审批"]:::mod
+        T05["我的教学班级"]:::mod
+        T06["个人中心"]:::mod
+    end
+
+    subgraph SG3["管理后台 Web（8 个功能页）"]
+        direction LR
+        A01["登录"]:::mod
+        A02["仪表盘"]:::mod
+        A03["用户管理"]:::mod
+        A04["公告管理"]:::mod
+        A05["课表管理"]:::mod
+        A06["班级管理"]:::mod
+        A07["社团管理"]:::mod
+        A08["校园广场管理"]:::mod
+        A09["操作日志"]:::mod
+    end
+
+    ROOT --> SG1
+    ROOT --> SG2
+    ROOT --> SG3
+
+    classDef root fill:#1f4e9c,stroke:#1f4e9c,color:#ffffff,font-size:16px,font-weight:bold
+    classDef mod fill:#eef4ff,stroke:#3b6fd4,color:#1f2937,font-size:14px

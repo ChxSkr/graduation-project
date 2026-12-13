@@ -1,0 +1,51 @@
+%% E-R 图 · 01-身份与班级
+erDiagram
+    admin {
+        bigint id PK "主键ID"
+        varchar account "管理账号"
+        varchar password "密码（BCrypt 加密）"
+        varchar name "姓名"
+        varchar avatar "头像URL"
+        varchar phone "手机号"
+        varchar email "邮箱"
+        tinyint status "账号状态：0-禁用 1-正常"
+        tinyint must_change_pwd "首次登录需改密：0-否 1-是"
+    }
+    class_info {
+        bigint id PK "主键ID"
+        varchar class_name "班级名称，如 2021级软件工程1班"
+        varchar grade "年级，如 2021级"
+        varchar major "专业"
+        varchar college "所属学院"
+        varchar counselor "辅导员姓名"
+        varchar remark "备注"
+    }
+    student {
+        bigint id PK "主键ID"
+        bigint class_id "班级ID（class_info.id）"
+        varchar student_id "学号"
+        varchar password "密码（BCrypt 加密）"
+        varchar name "姓名"
+        varchar college "学院"
+        varchar major "专业"
+        varchar grade "年级"
+        varchar avatar "头像URL"
+        varchar phone "手机号"
+        varchar email "邮箱"
+        tinyint status "账号状态：0-禁用 1-正常"
+        tinyint must_change_pwd "首次登录需改密：0-否 1-是"
+    }
+    teacher {
+        bigint id PK "主键ID"
+        varchar employee_id "工号"
+        varchar password "密码（BCrypt 加密）"
+        varchar name "姓名"
+        varchar college "学院"
+        varchar title "职称"
+        varchar avatar "头像URL"
+        varchar phone "手机号"
+        varchar email "邮箱"
+        tinyint status "账号状态：0-禁用 1-正常"
+        tinyint must_change_pwd "首次登录需改密：0-否 1-是"
+    }
+    class_info ||--o{ student : "所属班级"

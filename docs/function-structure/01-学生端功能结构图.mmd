@@ -1,0 +1,78 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft YaHei, SimHei, PingFang SC, sans-serif","fontSize":"14px","primaryColor":"#eef4ff","primaryTextColor":"#1f2937","primaryBorderColor":"#3b6fd4","lineColor":"#a8b3c7","clusterBkg":"#f7f9fc","clusterBorder":"#b9c9e8","titleColor":"#1f2937"},"flowchart":{"curve":"basis","nodeSpacing":40,"rankSpacing":55,"padding":10,"htmlLabels":true,"subGraphTitleMargin":{"top":12,"bottom":8}},"themeCSS":".cluster-label span, .cluster-label text, .cluster-label p { fill:#1f2937 !important; color:#1f2937 !important; font-weight:600 !important; }"}}%%
+
+graph TB
+    ROOT["学生端 App"]:::root
+
+    subgraph G1["入学与首页"]
+        direction LR
+        M01["登录与认证"]:::mod --> M01A["欢迎页"]:::fn
+        M01 --> M01B["账号登录 · 按角色分流"]:::fn
+        M01 --> M01C["首次登录强制改密"]:::fn
+        M02["首页"]:::mod --> M02A["今日课表卡片"]:::fn
+        M02 --> M02B["校园卡余额卡片"]:::fn
+        M02 --> M02C["资讯横幅"]:::fn
+        M02 --> M02D["快捷入口"]:::fn
+        M02 --> M02E["更多服务"]:::fn
+        M03["资讯"]:::mod --> M03A["分类浏览"]:::fn
+        M03 --> M03B["资讯详情"]:::fn
+        M03 --> M03C["活动列表"]:::fn
+    end
+
+    subgraph G2["教务与学习"]
+        direction LR
+        M04["课表"]:::mod --> M04A["周课表 · 周次切换"]:::fn
+        M04 --> M04B["课程详情"]:::fn
+        M04 --> M04C["调课结果查看"]:::fn
+        M06["成绩与考试"]:::mod --> M06A["成绩查询"]:::fn
+        M06 --> M06B["考试安排"]:::fn
+        M08["学习管理"]:::mod --> M08A["我的课程"]:::fn
+        M08 --> M08B["待办事项"]:::fn
+        M08 --> M08C["作业 / 考勤 / 测验入口"]:::fn
+        M12["我的班级"]:::mod --> M12A["班级信息"]:::fn
+        M12 --> M12B["班级成员名单"]:::fn
+        M14["校历查询"]:::mod --> M14A["校历与重要节点"]:::fn
+    end
+
+    subgraph G3["校园服务"]
+        direction LR
+        M05["校园卡"]:::mod --> M05A["卡面与余额 · 激活"]:::fn
+        M05 --> M05B["付款码"]:::fn
+        M05 --> M05C["在线充值"]:::fn
+        M05 --> M05D["消费记录"]:::fn
+        M05 --> M05E["余额预警"]:::fn
+        M05 --> M05F["水电缴费"]:::fn
+        M07["图书馆"]:::mod --> M07A["馆藏检索"]:::fn
+        M07 --> M07B["借阅记录"]:::fn
+        M07 --> M07C["座位预约"]:::fn
+        M11["失物招领"]:::mod --> M11A["失物 / 招领列表"]:::fn
+        M11 --> M11B["详情查看"]:::fn
+        M11 --> M11C["发布信息"]:::fn
+        M11 --> M11D["我的发布"]:::fn
+    end
+
+    subgraph G4["社交与个人"]
+        direction LR
+        M09["校园广场"]:::mod --> M09A["动态浏览"]:::fn
+        M09 --> M09B["发布动态 · 配图"]:::fn
+        M09 --> M09C["点赞与评论"]:::fn
+        M09 --> M09D["匿名发布"]:::fn
+        M10["社团与活动"]:::mod --> M10A["社团列表"]:::fn
+        M10 --> M10B["社团详情 · 加入"]:::fn
+        M10 --> M10C["创建社团申请"]:::fn
+        M10 --> M10D["我的社团"]:::fn
+        M13["消息中心"]:::mod --> M13A["系统消息与业务提醒"]:::fn
+        M13 --> M13B["已读管理"]:::fn
+        M15["个人中心"]:::mod --> M15A["资料查看"]:::fn
+        M15 --> M15B["编辑资料 · 头像上传"]:::fn
+        M15 --> M15C["账号绑定"]:::fn
+        M15 --> M15D["设置 · 主题与通知"]:::fn
+    end
+
+    ROOT --> G1
+    ROOT --> G2
+    ROOT --> G3
+    ROOT --> G4
+
+    classDef root fill:#1f4e9c,stroke:#1f4e9c,color:#ffffff,font-size:16px,font-weight:bold
+    classDef mod fill:#eef4ff,stroke:#3b6fd4,color:#1f2937,font-size:14px
+    classDef fn fill:#ffffff,stroke:#c9d6ef,color:#374151,font-size:13px
