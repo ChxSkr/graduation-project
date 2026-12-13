@@ -535,3 +535,18 @@
       * 保留：图标灰度配色、悬浮参数（margin 14/6/12 + 圆角 29）、点击切换、拖动换页、吸附动画、深色模式
     - 验证：构建命令 BUILD SUCCESSFUL in 50s 789ms，exit code 0，无编译错误
     - 备注：backgroundEffect 绘制在组件下层（模糊背景），linearGradient 为其上的背景渐变，二者叠加构成折射+高光；如真机效果需微调，可调整 radius/saturation/brightness 三个数值
+
+037. 2026-09-19 - BUG修复：首页资讯卡片「更多」按钮点击无响应
+    - 用户需求："该区域的更多按钮按不了"（附首页「校园资讯」卡片右上角「更多 ›」截图）
+    - 根本原因：HomePage.onNewsMoreClick() 仅执行 AppStorage.setOrCreate('homeTargetTab', 1)，
+      但全工程检索确认「没有任何代码读取 homeTargetTab」——
+      Index.ets 中教师端已有 teacherTargetTab + @Watch('onTeacherTabTarget') 的跳转机制，
+      学生端同类机制在工程模块化重构时遗漏，导致点击后无任何状态变化与界面反馈（表现为「按不了」）
+    - 修复方案（复用教师端既有模式，保持一致）：
+      * MyApplication/entry/src/main/ets/pages/Index.ets：
+        - 新增 @StorageLink('homeTargetTab') @Watch('onHomeTabTarget') homeTargetTab: number = -1
+        - 新增 onHomeTabTarget()：非教师模式下若 homeTargetTab 合法(0~4) 则切换 currentIndex 到该 Tab，并回置 -1（便于下次再点仍能触发）
+      * MyApplication/features/home/src/main/ets/pages/HomePage.ets：
+        - 「更多 ›」可点 Row 增加 padding({ left:10, right:4, top:6, bottom:6 })，放大点击热区（原仅 12px 文字 + 12px 图标，热区偏小易点不中）
+    - 效果：点击首页「更多」→ 底部 TabBar 切换到「资讯」Tab（studentTabs 索引 1），与教师端跳转行为一致
+    - 验证：构建命令 BUILD SUCCESSFUL in 23s 210ms，exit code 0，无编译错误

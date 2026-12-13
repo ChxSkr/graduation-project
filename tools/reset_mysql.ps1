@@ -1,6 +1,5 @@
 # 重置MySQL root密码脚本
 $myini = "C:\ProgramData\MySQL\MySQL Server 8.4\my.ini"
-$resetSql = "C:\Users\developer\Desktop\Graduation_Project_Workspace\reset_pwd.sql"
 $mysqld = "D:\Study\MySQL\mysql-8.4.7-winx64\bin\mysqld.exe"
 $mysql = "D:\Study\MySQL\mysql-8.4.7-winx64\bin\mysql.exe"
 
