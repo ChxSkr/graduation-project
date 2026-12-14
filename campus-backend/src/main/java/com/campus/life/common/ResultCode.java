@@ -47,7 +47,7 @@ public enum ResultCode {
     AVATAR_TYPE_UNSUPPORTED(1021, "头像仅支持 JPG / PNG / GIF / WEBP / BMP 格式"),
     AVATAR_TOO_LARGE(1022, "头像文件不能超过 2MB"),
     AVATAR_SAVE_FAILED(1023, "头像保存失败，请稍后重试"),
-    /** multipart 解析阶段超限（早于业务层校验），头像/动态配图共用 */
+    /** multipart 解析阶段超限（早于业务层校验） */
     UPLOAD_TOO_LARGE(1024, "上传文件过大，请压缩后重试"),
 
     BOOK_NOT_EXIST(1101, "图书不存在"),
@@ -65,11 +65,6 @@ public enum ResultCode {
     ATTENDANCE_ALREADY_CHECKED(1301, "今日已打卡，请勿重复签到"),
     ATTENDANCE_LOCATION_INVALID(1302, "不在考勤范围内，定位校验失败"),
     ATTENDANCE_NOT_EXIST(1303, "考勤记录不存在"),
-
-    HOMEWORK_NOT_EXIST(1401, "作业不存在"),
-    HOMEWORK_DEADLINE_PASSED(1402, "作业已过截止时间，无法提交"),
-    HOMEWORK_ALREADY_SUBMITTED(1403, "作业已提交，请勿重复提交"),
-    HOMEWORK_SUBMISSION_NOT_EXIST(1404, "作业提交记录不存在"),
 
     LEAVE_NOT_EXIST(1501, "请假申请不存在"),
     LEAVE_TIME_CONFLICT(1502, "请假时间与已有申请冲突"),
@@ -112,15 +107,6 @@ public enum ResultCode {
     CLASS_NOT_TEACHING(2006, "您未任教该班级"),
     CLASS_NOT_MINE(2007, "无权查看其他班级信息"),
     CLASS_HAS_STUDENT(2008, "该班级下仍有学生，请先移出学生后再删除"),
-
-    // 校园广场模块（3xxx）
-    POST_NOT_EXIST(3001, "动态不存在或已被删除"),
-    POST_NO_PERMISSION(3002, "无权操作他人动态"),
-    POST_CONTENT_EMPTY(3003, "动态内容不能为空"),
-    POST_IMAGE_EMPTY(3004, "请选择要上传的图片"),
-    POST_IMAGE_TYPE_UNSUPPORTED(3005, "图片仅支持 JPG / PNG / GIF / WEBP / BMP 格式"),
-    POST_IMAGE_TOO_LARGE(3006, "单张图片不能超过 5MB"),
-    POST_IMAGE_SAVE_FAILED(3007, "图片保存失败，请稍后重试"),
 
     // AI 校园助手模块（4xxx）
     AI_NOT_CONFIGURED(4001, "AI 助手未配置，请先设置模型 API Key"),

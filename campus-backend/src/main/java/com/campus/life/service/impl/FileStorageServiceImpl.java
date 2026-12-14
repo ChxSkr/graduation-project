@@ -59,30 +59,16 @@ public class FileStorageServiceImpl implements FileStorageService {
     @Value("${file.upload.avatar-url-prefix:/uploads/avatar/}")
     private String avatarUrlPrefix;
 
-    @Value("${file.upload.post-dir:./uploads/post}")
-    private String postDir;
-
-    @Value("${file.upload.post-url-prefix:/uploads/post/}")
-    private String postUrlPrefix;
-
     /** 头像目录绝对路径 */
     private Path avatarRoot;
 
     /** 对外访问前缀，统一保证以 / 开头并以 / 结尾 */
     private String normalizedUrlPrefix;
 
-    /** 动态配图目录绝对路径 */
-    private Path postRoot;
-
-    /** 动态配图对外访问前缀，统一保证以 / 开头并以 / 结尾 */
-    private String normalizedPostUrlPrefix;
-
     @PostConstruct
     public void init() {
         this.avatarRoot = initRoot(avatarDir, "头像");
         this.normalizedUrlPrefix = normalizePrefix(avatarUrlPrefix, "/uploads/avatar/");
-        this.postRoot = initRoot(postDir, "动态配图");
-        this.normalizedPostUrlPrefix = normalizePrefix(postUrlPrefix, "/uploads/post/");
     }
 
     /** 解析目录为绝对路径并确保存在 */
@@ -115,14 +101,6 @@ public class FileStorageServiceImpl implements FileStorageService {
                 MAX_AVATAR_SIZE, "头像",
                 ResultCode.AVATAR_EMPTY, ResultCode.AVATAR_TOO_LARGE,
                 ResultCode.AVATAR_TYPE_UNSUPPORTED, ResultCode.AVATAR_SAVE_FAILED);
-    }
-
-    @Override
-    public String savePostImage(MultipartFile file, UserType userType, Long userId) {
-        return saveImage(file, postRoot, normalizedPostUrlPrefix, "ps_", userType, userId,
-                MAX_POST_IMAGE_SIZE, "动态配图",
-                ResultCode.POST_IMAGE_EMPTY, ResultCode.POST_IMAGE_TOO_LARGE,
-                ResultCode.POST_IMAGE_TYPE_UNSUPPORTED, ResultCode.POST_IMAGE_SAVE_FAILED);
     }
 
     /**
@@ -196,11 +174,6 @@ public class FileStorageServiceImpl implements FileStorageService {
         return locationOf(avatarRoot);
     }
 
-    @Override
-    public String getPostImageRootLocation() {
-        return locationOf(postRoot);
-    }
-
     private String locationOf(Path root) {
         String location = root.toUri().toString();
         // Spring 的 resource location 必须以 / 结尾，否则最后一级目录会被当作文件名前缀
@@ -226,7 +199,7 @@ public class FileStorageServiceImpl implements FileStorageService {
 
     /**
      * 生成服务端文件名：<前缀><身份首字母><主键>_<时间戳><4位随机>.<扩展名>
-     * 例：av_s12_20260923010203a1b2.jpg（头像） / ps_t3_2026092521010123ab.jpg（动态配图）
+     * 例：av_s12_20260923010203a1b2.jpg（头像）
      */
     private String buildFileName(String namePrefix, UserType userType, Long userId, String extension) {
         String typeTag = userType == null
