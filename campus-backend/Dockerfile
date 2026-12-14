@@ -10,7 +10,7 @@ ENV TZ=Asia/Shanghai \
 #   或执行 tools/build-backend.sh package
 COPY campus-backend/target/campus-life.jar /app/app.jar
 
-RUN mkdir -p /app/uploads/avatar /app/uploads/post
+RUN mkdir -p /app/uploads/avatar
 
 EXPOSE 8080
 
