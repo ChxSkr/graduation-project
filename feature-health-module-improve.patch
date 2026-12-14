@@ -1,0 +1,1263 @@
+From c26c859db5e5ba9407a9fcdca11504f449576f20 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E9=99=88=E6=B5=A9=E8=BD=A9?= <870733567@qq.com>
+Date: Mon, 14 Dec 2026 15:42:45 +0800
+Subject: [PATCH 1/2] =?UTF-8?q?feat(health):=20=E5=AE=8C=E5=96=84=E5=81=A5?=
+ =?UTF-8?q?=E5=BA=B7=E7=94=9F=E6=B4=BB=E9=A1=B5=E5=91=A8=E6=9C=9F=E5=88=87?=
+ =?UTF-8?q?=E6=8D=A2=E3=80=81=E8=A1=A5=E5=BD=95=E4=B8=8E=E7=A9=BA=E6=80=81?=
+ =?UTF-8?q?=E4=BA=A4=E4=BA=92?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../health/src/main/ets/pages/HealthPage.ets  | 788 +++++++++++++++---
+ .../main/ets/viewmodel/HealthViewModel.ets    |  27 +-
+ 2 files changed, 704 insertions(+), 111 deletions(-)
+
+diff --git a/MyApplication/features/health/src/main/ets/pages/HealthPage.ets b/MyApplication/features/health/src/main/ets/pages/HealthPage.ets
+index 186f2f5..0bfae6c 100644
+--- a/MyApplication/features/health/src/main/ets/pages/HealthPage.ets
++++ b/MyApplication/features/health/src/main/ets/pages/HealthPage.ets
+@@ -1,16 +1,32 @@
+ import { BackButton } from '@campus/common';
+ import { ColorConstants } from '@campus/common';
+-import { IconConstants } from '@campus/common';
+ import { CommonUtil } from '@campus/common';
++import { DateUtil } from '@campus/common';
++import { IconConstants } from '@campus/common';
+ import { HealthIssueVO } from '@campus/common';
+ import { HealthRecordUpsertRequest } from '@campus/common';
+ import { HealthRecordVO } from '@campus/common';
+ import { HealthSummaryVO } from '@campus/common';
+ import { HealthViewModel } from '../viewmodel/HealthViewModel';
+ 
++/** 补录日期选项 */
++interface DayOption {
++  date: string;
++  label: string;
++}
++
++/** 统计周期选项 */
++interface DaysOption {
++  days: number;
++  label: string;
++}
++
+ /**
+  * 健康生活页面
+- * 今日概览 + 近 7 天趋势 + 规则分析结论 + AI 生活建议 + 数据接入（手动录入 / 模拟穿戴数据）
++ * 今日概览 + 周期均值 + 趋势 + 规则分析结论 + AI 生活建议 + 每日记录 + 数据接入
++ *
++ * 数据全部来自后端 /health 接口（summary / advice / record / mock），
++ * 页面只做展示与交互，不做本地假数据兜底；失败时区分「加载失败」与「暂无数据」。
+  */
+ @Component
+ export struct HealthPage {
+@@ -18,14 +34,31 @@ export struct HealthPage {
+   @StorageLink('darkMode') isDarkMode: boolean = false;
+ 
+   private viewModel: HealthViewModel = new HealthViewModel();
++  private scroller: Scroller = new Scroller();
++  /** 摘要请求序号：快速切换周期时丢弃迟到的旧响应 */
++  private loadSeq: number = 0;
++  private readonly DAYS_OPTIONS: DaysOption[] = [
++    { days: 7, label: '近 7 天' },
++    { days: 14, label: '近 14 天' },
++    { days: 30, label: '近 30 天' }
++  ];
++  /** 手动录入可选日期（今天 ~ 前 6 天），更早日期从「每日记录」点选 */
++  private recentDates: DayOption[] = [];
+ 
+   @State loadingSummary: boolean = true;
++  @State refreshing: boolean = false;
++  @State summaryError: string = '';
+   @State summary: HealthSummaryVO | null = null;
++  @State selectedDays: number = 7;
++
+   @State adviceLoading: boolean = false;
+   @State adviceText: string = '';
++  @State adviceDays: number = 0;
++
+   @State generating: boolean = false;
+   @State showRecordForm: boolean = false;
+   @State saving: boolean = false;
++  @State formDate: string = '';
+   @State stepsInput: string = '';
+   @State sleepInput: string = '';
+   @State heartInput: string = '';
+@@ -33,6 +66,8 @@ export struct HealthPage {
+   @State caloriesInput: string = '';
+ 
+   aboutToAppear(): void {
++    this.formDate = this.todayString();
++    this.recentDates = this.buildRecentDates();
+     this.refresh();
+   }
+ 
+@@ -75,32 +110,118 @@ export struct HealthPage {
+     return ColorConstants.WARNING;
+   }
+ 
++  private getLevelLabel(level: string): string {
++    if (level === 'good') {
++      return '良好';
++    }
++    if (level === 'warn') {
++      return '预警';
++    }
++    return '提示';
++  }
++
++  // MARK: - 日期辅助方法
++  private todayString(): string {
++    return DateUtil.formatDate(new Date());
++  }
++
++  private dateOffsetString(offset: number): string {
++    const date = new Date();
++    date.setDate(date.getDate() - offset);
++    return DateUtil.formatDate(date);
++  }
++
++  private buildRecentDates(): DayOption[] {
++    const options: DayOption[] = [];
++    for (let i = 0; i < 7; i++) {
++      const date = this.dateOffsetString(i);
++      let label = date.substring(5);
++      if (i === 0) {
++        label = '今天';
++      } else if (i === 1) {
++        label = '昨天';
++      }
++      options.push({ date: date, label: label });
++    }
++    return options;
++  }
++
++  private shortDate(date: string): string {
++    return date.length >= 10 ? date.substring(5) : date;
++  }
++
++  private recordDayLabel(date: string): string {
++    if (date === this.todayString()) {
++      return '今天 ' + this.shortDate(date);
++    }
++    if (date === this.dateOffsetString(1)) {
++      return '昨天 ' + this.shortDate(date);
++    }
++    return this.shortDate(date);
++  }
++
+   // MARK: - 数据加载
+   private refresh(): void {
+-    this.loadSummary();
++    this.loadSummary(true);
+   }
+ 
+-  private async loadSummary(): Promise<void> {
+-    this.loadingSummary = this.summary === null;
+-    const result = await this.viewModel.loadSummary(7);
++  private async loadSummary(showLoading: boolean): Promise<void> {
++    this.loadSeq++;
++    const seq = this.loadSeq;
++    if (showLoading) {
++      this.loadingSummary = true;
++    }
++    this.summaryError = '';
++    const result = await this.viewModel.loadSummary(this.selectedDays);
++    if (seq !== this.loadSeq) {
++      // 期间又发起了新的周期/刷新请求，丢弃本次结果
++      return;
++    }
+     this.loadingSummary = false;
+     if (result !== null) {
+       this.summary = result;
++      return;
+     }
++    const message = this.viewModel.getLastError();
++    this.summaryError = message.length > 0 ? message : '加载失败，请稍后重试';
++    if (this.summary !== null) {
++      // 已有数据时保留旧内容，仅提示刷新失败
++      CommonUtil.showToast(this.summaryError);
++    }
++  }
++
++  private async onRefresh(): Promise<void> {
++    this.refreshing = true;
++    await this.loadSummary(false);
++    this.refreshing = false;
++  }
++
++  private async switchDays(days: number): Promise<void> {
++    if (this.selectedDays === days) {
++      return;
++    }
++    this.selectedDays = days;
++    // 周期变化后原建议的统计口径已失效，清空等待重新生成
++    this.adviceText = '';
++    this.adviceDays = 0;
++    await this.loadSummary(true);
+   }
+ 
+   private async loadAdvice(): Promise<void> {
+     if (this.adviceLoading) {
+       return;
+     }
++    const days = this.selectedDays;
+     this.adviceLoading = true;
+-    const result = await this.viewModel.loadAdvice(7);
++    const result = await this.viewModel.loadAdvice(days);
+     this.adviceLoading = false;
+     if (result !== null) {
+       this.adviceText = result.advice;
++      this.adviceDays = days;
+       CommonUtil.showToast('建议已生成');
+     } else {
+-      CommonUtil.showToast('AI 建议生成失败，请稍后重试');
++      const message = this.viewModel.getLastError();
++      CommonUtil.showToast(message.length > 0 ? message : 'AI 建议生成失败，请稍后重试');
+     }
+   }
+ 
+@@ -109,13 +230,15 @@ export struct HealthPage {
+       return;
+     }
+     this.generating = true;
+-    const success = await this.viewModel.generateMock(7);
++    const success = await this.viewModel.generateMock(this.selectedDays);
+     this.generating = false;
+     if (success) {
+-      CommonUtil.showToast('已生成近 7 天模拟穿戴数据');
+-      this.loadSummary();
++      CommonUtil.showToast(`已生成近 ${this.selectedDays} 天模拟穿戴数据`);
++      this.adviceText = '';
++      this.adviceDays = 0;
++      await this.loadSummary(false);
+     } else {
+-      CommonUtil.showToast('生成失败，请稍后重试');
++      CommonUtil.showToast(this.viewModel.getLastError());
+     }
+   }
+ 
+@@ -131,23 +254,53 @@ export struct HealthPage {
+     const success = await this.viewModel.saveRecord(request);
+     this.saving = false;
+     if (success) {
+-      CommonUtil.showToast('保存成功');
++      CommonUtil.showToast(`已保存 ${this.formDate} 的健康数据`);
+       this.clearForm();
+       this.showRecordForm = false;
+-      this.loadSummary();
++      await this.loadSummary(false);
+     } else {
+-      CommonUtil.showToast('保存失败，请检查数据后重试');
++      CommonUtil.showToast(this.viewModel.getLastError());
+     }
+   }
+ 
+   // MARK: - 表单处理
+-  private todayString(): string {
+-    const now = new Date();
+-    const month = now.getMonth() + 1;
+-    const day = now.getDate();
+-    const mm = month < 10 ? '0' + month : '' + month;
+-    const dd = day < 10 ? '0' + day : '' + day;
+-    return `${now.getFullYear()}-${mm}-${dd}`;
++  private fillForm(date: string): void {
++    this.formDate = date;
++    const record = this.findRecord(date);
++    if (record === null) {
++      this.clearForm();
++      return;
++    }
++    this.stepsInput = `${record.steps}`;
++    this.sleepInput = this.formatHoursInput(record.sleepMinutes);
++    this.heartInput = this.hasValue(record.restHeartRate) ? `${record.restHeartRate}` : '';
++    this.sportInput = this.hasValue(record.sportMinutes) ? `${record.sportMinutes}` : '';
++    this.caloriesInput = this.hasValue(record.calories) ? `${record.calories}` : '';
++  }
++
++  private editRecord(record: HealthRecordVO): void {
++    this.fillForm(record.recordDate);
++    this.showRecordForm = true;
++    setTimeout(() => {
++      this.scroller.scrollEdge(Edge.Bottom);
++    }, 120);
++  }
++
++  private openTodayForm(): void {
++    this.fillForm(this.todayString());
++    this.showRecordForm = true;
++    setTimeout(() => {
++      this.scroller.scrollEdge(Edge.Bottom);
++    }, 120);
++  }
++
++  private formatHoursInput(minutes: number): string {
++    const hours = minutes / 60;
++    if (hours % 1 === 0) {
++      return `${hours}`;
++    }
++    // 保留两位小数，避免二次保存时分钟数被四舍五入后发生偏移
++    return `${Math.round(hours * 100) / 100}`;
+   }
+ 
+   private parseOptionalInt(raw: string): number | null {
+@@ -168,7 +321,7 @@ export struct HealthPage {
+     const sleepText = this.sleepInput.trim();
+     const sleepHours = sleepText.length === 0 ? NaN : parseFloat(sleepText);
+     if (isNaN(sleepHours) || sleepHours < 0 || sleepHours > 24) {
+-      CommonUtil.showToast('请输入有效的睡眠时长（0~24 小时）');
++      CommonUtil.showToast('请输入有效的睡眠时长（0~24 小时，可填小数）');
+       return null;
+     }
+     const heart = this.parseOptionalInt(this.heartInput);
+@@ -188,7 +341,7 @@ export struct HealthPage {
+     }
+ 
+     const request: HealthRecordUpsertRequest = {
+-      recordDate: this.todayString(),
++      recordDate: this.formDate,
+       steps: steps,
+       sleepMinutes: Math.round(sleepHours * 60),
+       dataSource: 'manual'
+@@ -214,19 +367,41 @@ export struct HealthPage {
+   }
+ 
+   // MARK: - 数据辅助方法
+-  private getTodayRecord(): HealthRecordVO | null {
+-    if (this.summary === null || this.summary.records.length === 0) {
+-      return null;
++  private records(): HealthRecordVO[] {
++    return this.summary === null ? [] : this.summary.records;
++  }
++
++  private issues(): HealthIssueVO[] {
++    return this.summary === null ? [] : this.summary.issues;
++  }
++
++  private hasData(): boolean {
++    return this.summary !== null && this.summary.recordDays > 0;
++  }
++
++  private findRecord(date: string): HealthRecordVO | null {
++    const list = this.records();
++    for (let i = 0; i < list.length; i++) {
++      if (list[i].recordDate === date) {
++        return list[i];
++      }
+     }
+-    return this.summary.records[0];
++    return null;
++  }
++
++  /** 今天是否有记录（后端按日期倒序返回，不能直接把第一条当成今天） */
++  private getTodayRecord(): HealthRecordVO | null {
++    return this.findRecord(this.todayString());
++  }
++
++  private getLatestRecord(): HealthRecordVO | null {
++    const list = this.records();
++    return list.length > 0 ? list[0] : null;
+   }
+ 
+   /** 趋势条目（旧→新排列） */
+   private trendRecords(): HealthRecordVO[] {
+-    if (this.summary === null) {
+-      return [];
+-    }
+-    return this.summary.records.slice().reverse();
++    return this.records().slice().reverse();
+   }
+ 
+   private maxSteps(): number {
+@@ -256,6 +431,41 @@ export struct HealthPage {
+     return rest === 0 ? `${hours}h` : `${hours}h${rest}m`;
+   }
+ 
++  private hasValue(value: number | null | undefined): boolean {
++    return value !== undefined && value !== null;
++  }
++
++  private optionalValue(value: number | null | undefined, unit: string): string {
++    return this.hasValue(value) ? `${value}${unit}` : '--';
++  }
++
++  private sourceLabel(source: string): string {
++    if (source === 'wearable') {
++      return '模拟穿戴';
++    }
++    if (source === 'health_kit') {
++      return '华为健康';
++    }
++    return '手动录入';
++  }
++
++  private recordSummary(record: HealthRecordVO): string {
++    const parts: string[] = [
++      `步数 ${record.steps}`,
++      `睡眠 ${this.formatSleep(record.sleepMinutes)}`
++    ];
++    if (this.hasValue(record.restHeartRate)) {
++      parts.push(`心率 ${record.restHeartRate} 次/分`);
++    }
++    if (this.hasValue(record.sportMinutes)) {
++      parts.push(`运动 ${record.sportMinutes} 分钟`);
++    }
++    if (this.hasValue(record.calories)) {
++      parts.push(`${record.calories} 千卡`);
++    }
++    return parts.join(' · ');
++  }
++
+   // MARK: - 导航栏
+   @Builder
+   NavBar() {
+@@ -277,6 +487,24 @@ export struct HealthPage {
+     .backgroundColor(this.getBgPage());
+   }
+ 
++  // MARK: - 统计周期切换
++  @Builder
++  PeriodSwitcher() {
++    Row({ space: 8 }) {
++      ForEach(this.DAYS_OPTIONS, (item: DaysOption) => {
++        Text(item.label)
++          .fontSize(12)
++          .fontWeight(this.selectedDays === item.days ? FontWeight.Medium : FontWeight.Regular)
++          .fontColor(this.selectedDays === item.days ? '#FFFFFF' : this.getTextSecondary())
++          .padding({ left: 14, right: 14, top: 7, bottom: 7 })
++          .backgroundColor(this.selectedDays === item.days ? ColorConstants.PRIMARY : this.getBgCard())
++          .borderRadius(16)
++          .onClick(() => this.switchDays(item.days));
++      }, (item: DaysOption) => `${item.days}`)
++    }
++    .width('100%');
++  }
++
+   // MARK: - 今日概览
+   @Builder
+   TodayCard() {
+@@ -287,35 +515,49 @@ export struct HealthPage {
+           .fontWeight(FontWeight.Medium)
+           .fontColor(this.getTextPrimary());
+         Blank();
+-        if (this.getTodayRecord() !== null) {
+-          Text('来源：' + (this.getTodayRecord() as HealthRecordVO).dataSource)
+-            .fontSize(11)
+-            .fontColor(this.getTextTertiary());
+-        }
++        Text(this.shortDate(this.todayString()))
++          .fontSize(11)
++          .fontColor(this.getTextTertiary());
+       }
+       .width('100%');
+ 
+-      if (this.getTodayRecord() === null) {
+-        Text(this.loadingSummary ? '加载中...' : '今日暂无数据，可在下方录入或生成模拟数据')
+-          .fontSize(13)
++      if (this.getTodayRecord() !== null) {
++        this.TodayMetrics(this.getTodayRecord() as HealthRecordVO);
++
++        Text('数据来源：' + this.sourceLabel((this.getTodayRecord() as HealthRecordVO).dataSource))
++          .fontSize(11)
+           .fontColor(this.getTextTertiary())
+-          .width('100%')
+-          .textAlign(TextAlign.Center)
+-          .padding({ top: 14, bottom: 14 });
++          .width('100%');
+       } else {
+-        Row({ space: 8 }) {
+-          this.MetricItem(IconConstants.RUN, this.formatNumber((this.getTodayRecord() as HealthRecordVO).steps), '步数');
+-          this.MetricItem(IconConstants.MOON,
+-            this.formatSleep((this.getTodayRecord() as HealthRecordVO).sleepMinutes), '睡眠');
+-          this.MetricItem(IconConstants.ACTIVITY,
+-            (this.getTodayRecord() as HealthRecordVO).restHeartRate !== undefined
+-              ? `${(this.getTodayRecord() as HealthRecordVO).restHeartRate}次/分` : '--', '静息心率');
+-          this.MetricItem(IconConstants.SPORT,
+-            (this.getTodayRecord() as HealthRecordVO).sportMinutes !== undefined
+-              ? `${(this.getTodayRecord() as HealthRecordVO).sportMinutes}分钟` : '--', '运动');
++        Column({ space: 8 }) {
++          Text('今天还没有记录')
++            .fontSize(14)
++            .fontWeight(FontWeight.Medium)
++            .fontColor(this.getTextSecondary());
++          if (this.getLatestRecord() !== null) {
++            Text(`最近一次：${this.recordDayLabel((this.getLatestRecord() as HealthRecordVO).recordDate)} · `
++              + `${(this.getLatestRecord() as HealthRecordVO).steps} 步 · `
++              + `${this.formatSleep((this.getLatestRecord() as HealthRecordVO).sleepMinutes)}`)
++              .fontSize(12)
++              .fontColor(this.getTextTertiary())
++              .width('100%');
++          } else {
++            Text('录入今天的步数与睡眠后，这里会展示当日概览')
++              .fontSize(12)
++              .fontColor(this.getTextTertiary())
++              .width('100%');
++          }
++          Button('录入今日数据')
++            .type(ButtonType.Capsule)
++            .height(36)
++            .fontSize(13)
++            .fontColor(ColorConstants.PRIMARY)
++            .backgroundColor(this.getBgInput())
++            .onClick(() => this.openTodayForm());
+         }
+         .width('100%')
+-        .alignItems(VerticalAlign.Top);
++        .alignItems(HorizontalAlign.Start)
++        .padding({ top: 4, bottom: 4 });
+       }
+     }
+     .width('100%')
+@@ -325,6 +567,18 @@ export struct HealthPage {
+     .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 });
+   }
+ 
++  @Builder
++  TodayMetrics(record: HealthRecordVO) {
++    Row({ space: 8 }) {
++      this.MetricItem(IconConstants.RUN, `${record.steps}`, '步数');
++      this.MetricItem(IconConstants.MOON, this.formatSleep(record.sleepMinutes), '睡眠');
++      this.MetricItem(IconConstants.ACTIVITY, this.optionalValue(record.restHeartRate, '次/分'), '静息心率');
++      this.MetricItem(IconConstants.SPORT, this.optionalValue(record.sportMinutes, '分钟'), '运动');
++    }
++    .width('100%')
++    .alignItems(VerticalAlign.Top);
++  }
++
+   @Builder
+   MetricItem(icon: ResourceStr, value: string, label: string) {
+     Column({ space: 6 }) {
+@@ -334,31 +588,86 @@ export struct HealthPage {
+         .objectFit(ImageFit.Contain)
+         .fillColor(ColorConstants.PRIMARY);
+       Text(value)
+-        .fontSize(15)
++        .fontSize(14)
+         .fontWeight(FontWeight.Medium)
+         .fontColor(this.getTextPrimary())
+-        .maxLines(1);
++        .maxLines(1)
++        .textOverflow({ overflow: TextOverflow.Ellipsis });
+       Text(label)
+         .fontSize(11)
+-        .fontColor(this.getTextTertiary());
++        .fontColor(this.getTextTertiary())
++        .maxLines(1);
+     }
+     .layoutWeight(1)
+     .alignItems(HorizontalAlign.Center)
+     .padding({ top: 8, bottom: 8 });
+   }
+ 
+-  private formatNumber(value: number): string {
+-    return `${value}`;
++  // MARK: - 周期均值
++  @Builder
++  OverviewCard() {
++    Column({ space: 12 }) {
++      Row() {
++        Text('周期概览')
++          .fontSize(16)
++          .fontWeight(FontWeight.Medium)
++          .fontColor(this.getTextPrimary());
++        Blank();
++        Text(`已记录 ${this.summary === null ? 0 : this.summary.recordDays}/${this.selectedDays} 天`)
++          .fontSize(11)
++          .fontColor(this.getTextTertiary());
++      }
++      .width('100%');
++
++      Row({ space: 8 }) {
++        this.AvgItem('日均步数', this.summary === null ? '--' : `${this.summary.avgSteps}`);
++        this.AvgItem('日均睡眠', this.summary === null ? '--' : this.formatSleep(this.summary.avgSleepMinutes));
++        this.AvgItem('日均心率', this.summary === null ? '--' : this.optionalValue(this.summary.avgRestHeartRate, ''));
++        this.AvgItem('日均运动', this.summary === null ? '--' : this.optionalValue(this.summary.avgSportMinutes, ''));
++      }
++      .width('100%')
++      .alignItems(VerticalAlign.Top);
++    }
++    .width('100%')
++    .padding(16)
++    .backgroundColor(this.getBgCard())
++    .borderRadius(16)
++    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 });
+   }
+ 
+-  // MARK: - 近 7 天趋势
+   @Builder
+-  TrendCard() {
+-    Column({ space: 12 }) {
+-      Text('近 7 天趋势')
++  AvgItem(label: string, value: string) {
++    Column({ space: 4 }) {
++      Text(value)
+         .fontSize(16)
+         .fontWeight(FontWeight.Medium)
+-        .fontColor(this.getTextPrimary());
++        .fontColor(this.getTextPrimary())
++        .maxLines(1);
++      Text(label)
++        .fontSize(11)
++        .fontColor(this.getTextTertiary())
++        .maxLines(1);
++    }
++    .layoutWeight(1)
++    .alignItems(HorizontalAlign.Center)
++    .padding({ top: 6, bottom: 6 });
++  }
++
++  // MARK: - 近 N 天趋势
++  @Builder
++  TrendCard() {
++    Column({ space: 12 }) {
++      Row() {
++        Text(`近 ${this.selectedDays} 天趋势`)
++          .fontSize(16)
++          .fontWeight(FontWeight.Medium)
++          .fontColor(this.getTextPrimary());
++        Blank();
++        Text(`${this.records().length} 天有记录`)
++          .fontSize(11)
++          .fontColor(this.getTextTertiary());
++      }
++      .width('100%');
+ 
+       if (this.trendRecords().length === 0) {
+         Text('暂无数据')
+@@ -436,20 +745,27 @@ export struct HealthPage {
+   @Builder
+   AnalysisCard() {
+     Column({ space: 12 }) {
+-      Text('健康分析')
+-        .fontSize(16)
+-        .fontWeight(FontWeight.Medium)
+-        .fontColor(this.getTextPrimary());
++      Row() {
++        Text('健康分析')
++          .fontSize(16)
++          .fontWeight(FontWeight.Medium)
++          .fontColor(this.getTextPrimary());
++        Blank();
++        Text('规则引擎')
++          .fontSize(11)
++          .fontColor(this.getTextTertiary());
++      }
++      .width('100%');
+ 
+-      if (this.summary === null) {
+-        Text(this.loadingSummary ? '分析中...' : '暂无分析数据')
++      if (this.issues().length === 0) {
++        Text('暂无分析结论')
+           .fontSize(13)
+           .fontColor(this.getTextTertiary())
+           .width('100%')
+           .textAlign(TextAlign.Center)
+           .padding({ top: 10, bottom: 10 });
+       } else {
+-        ForEach(this.summary.issues, (issue: HealthIssueVO, index: number) => {
++        ForEach(this.issues(), (issue: HealthIssueVO, index: number) => {
+           Row({ space: 10 }) {
+             Column()
+               .width(8)
+@@ -458,16 +774,30 @@ export struct HealthPage {
+               .backgroundColor(this.getLevelColor(issue.level))
+               .margin({ top: 6 });
+ 
+-            Text(issue.message)
+-              .fontSize(13)
+-              .fontColor(this.getTextSecondary())
+-              .layoutWeight(1)
+-              .lineHeight(19);
++            Column({ space: 3 }) {
++              Row({ space: 6 }) {
++                Text(issue.name)
++                  .fontSize(12)
++                  .fontWeight(FontWeight.Medium)
++                  .fontColor(this.getTextPrimary());
++                Text(this.getLevelLabel(issue.level))
++                  .fontSize(10)
++                  .fontColor(this.getLevelColor(issue.level));
++              }
++              .alignItems(VerticalAlign.Center);
++
++              Text(issue.message)
++                .fontSize(13)
++                .fontColor(this.getTextSecondary())
++                .lineHeight(19);
++            }
++            .layoutWeight(1)
++            .alignItems(HorizontalAlign.Start);
+           }
+           .width('100%')
+           .alignItems(VerticalAlign.Top);
+ 
+-          if (index < this.summary!.issues.length - 1) {
++          if (index < this.issues().length - 1) {
+             Divider()
+               .color(this.getDividerColor())
+               .strokeWidth(0.5);
+@@ -498,7 +828,7 @@ export struct HealthPage {
+           .fontColor(this.getTextPrimary())
+           .margin({ left: 6 });
+         Blank();
+-        Text('基于近 7 天数据')
++        Text(`基于近 ${this.adviceDays > 0 ? this.adviceDays : this.selectedDays} 天数据`)
+           .fontSize(11)
+           .fontColor(this.getTextTertiary());
+       }
+@@ -540,6 +870,77 @@ export struct HealthPage {
+         .backgroundColor(ColorConstants.PRIMARY)
+         .enabled(!this.adviceLoading)
+         .onClick(() => this.loadAdvice());
++
++      Text('AI 建议仅供健康生活参考，不作为医疗诊断依据')
++        .fontSize(10)
++        .fontColor(this.getTextTertiary())
++        .width('100%');
++    }
++    .width('100%')
++    .padding(16)
++    .backgroundColor(this.getBgCard())
++    .borderRadius(16)
++    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 });
++  }
++
++  // MARK: - 每日记录
++  @Builder
++  HistoryCard() {
++    Column({ space: 0 }) {
++      Row() {
++        Text('每日记录')
++          .fontSize(16)
++          .fontWeight(FontWeight.Medium)
++          .fontColor(this.getTextPrimary());
++        Blank();
++        Text('点击某天可补录/修改')
++          .fontSize(11)
++          .fontColor(this.getTextTertiary());
++      }
++      .width('100%')
++      .padding({ bottom: 6 });
++
++      ForEach(this.records(), (record: HealthRecordVO, index: number) => {
++        Column({ space: 5 }) {
++          Row({ space: 8 }) {
++            Text(this.recordDayLabel(record.recordDate))
++              .fontSize(14)
++              .fontWeight(FontWeight.Medium)
++              .fontColor(this.getTextPrimary());
++            Text(this.sourceLabel(record.dataSource))
++              .fontSize(10)
++              .fontColor(ColorConstants.PRIMARY)
++              .padding({ left: 6, right: 6, top: 2, bottom: 2 })
++              .backgroundColor(this.getBgInput())
++              .borderRadius(4);
++            Blank();
++            Image(IconConstants.CHEVRON_RIGHT)
++              .width(12)
++              .height(12)
++              .objectFit(ImageFit.Contain)
++              .fillColor(this.getTextTertiary());
++          }
++          .width('100%')
++          .alignItems(VerticalAlign.Center);
++
++          Text(this.recordSummary(record))
++            .fontSize(12)
++            .fontColor(this.getTextSecondary())
++            .width('100%')
++            .maxLines(2)
++            .textOverflow({ overflow: TextOverflow.Ellipsis });
++        }
++        .width('100%')
++        .alignItems(HorizontalAlign.Start)
++        .padding({ top: 10, bottom: 10 })
++        .onClick(() => this.editRecord(record));
++
++        if (index < this.records().length - 1) {
++          Divider()
++            .color(this.getDividerColor())
++            .strokeWidth(0.5);
++        }
++      }, (record: HealthRecordVO) => record.recordDate)
+     }
+     .width('100%')
+     .padding(16)
+@@ -555,18 +956,24 @@ export struct HealthPage {
+       Text('数据接入')
+         .fontSize(16)
+         .fontWeight(FontWeight.Medium)
+-        .fontColor(this.getTextPrimary());
++        .fontColor(this.getTextPrimary())
++        .width('100%');
+ 
+       Row({ space: 10 }) {
+-        Button(this.showRecordForm ? '收起录入' : '手动录入今日数据')
++        Button(this.showRecordForm ? '收起录入' : '手动录入数据')
+           .type(ButtonType.Capsule)
+           .layoutWeight(1)
+           .height(42)
+           .fontSize(14)
+           .fontColor(ColorConstants.PRIMARY)
+-          .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_SECONDARY : ColorConstants.BG_SECONDARY)
++          .backgroundColor(this.getBgInput())
+           .onClick(() => {
+-            this.showRecordForm = !this.showRecordForm;
++            if (this.showRecordForm) {
++              this.showRecordForm = false;
++              return;
++            }
++            this.fillForm(this.todayString());
++            this.showRecordForm = true;
+           });
+ 
+         Button(this.generating ? '生成中...' : '生成模拟穿戴数据')
+@@ -581,42 +988,84 @@ export struct HealthPage {
+       }
+       .width('100%');
+ 
++      Text(`生成模拟穿戴数据会覆盖近 ${this.selectedDays} 天已有记录，仅用于演示`)
++        .fontSize(11)
++        .fontColor(this.getTextTertiary())
++        .width('100%');
++
+       if (this.showRecordForm) {
+         Column({ space: 10 }) {
+-          Text('录入今日数据（同一天重复保存将覆盖）')
+-            .fontSize(12)
++          Row() {
++            Text(this.findRecord(this.formDate) !== null ? '编辑健康数据' : '录入健康数据')
++              .fontSize(14)
++              .fontWeight(FontWeight.Medium)
++              .fontColor(this.getTextPrimary());
++            Blank();
++            Text(this.formDate)
++              .fontSize(12)
++              .fontColor(ColorConstants.PRIMARY);
++          }
++          .width('100%');
++
++          Text('选择日期（近 7 天；更早日期可在「每日记录」中点选）')
++            .fontSize(11)
+             .fontColor(this.getTextTertiary())
+             .width('100%');
+ 
++          Scroll() {
++            Row({ space: 8 }) {
++              ForEach(this.recentDates, (option: DayOption) => {
++                Text(option.label)
++                  .fontSize(12)
++                  .fontColor(this.formDate === option.date ? '#FFFFFF' : this.getTextSecondary())
++                  .padding({ left: 12, right: 12, top: 6, bottom: 6 })
++                  .backgroundColor(this.formDate === option.date ? ColorConstants.PRIMARY : this.getBgInput())
++                  .borderRadius(14)
++                  .onClick(() => this.fillForm(option.date));
++              }, (option: DayOption) => option.date)
++            }
++            .padding({ left: 1, right: 1 });
++          }
++          .scrollable(ScrollDirection.Horizontal)
++          .scrollBar(BarState.Off)
++          .width('100%')
++          .height(32)
++          .align(Alignment.Start);
++
+           Row({ space: 10 }) {
+-            this.FormField('步数 *', this.stepsInput, (v: string) => {
++            this.FormField('步数 *', this.stepsInput, InputType.Number, (v: string) => {
+               this.stepsInput = v;
+             });
+-            this.FormField('睡眠(小时) *', this.sleepInput, (v: string) => {
++            this.FormField('睡眠(小时) *', this.sleepInput, InputType.NUMBER_DECIMAL, (v: string) => {
+               this.sleepInput = v;
+             });
+           }
+           .width('100%');
+ 
+           Row({ space: 10 }) {
+-            this.FormField('静息心率', this.heartInput, (v: string) => {
++            this.FormField('静息心率', this.heartInput, InputType.Number, (v: string) => {
+               this.heartInput = v;
+             });
+-            this.FormField('运动(分钟)', this.sportInput, (v: string) => {
++            this.FormField('运动(分钟)', this.sportInput, InputType.Number, (v: string) => {
+               this.sportInput = v;
+             });
+           }
+           .width('100%');
+ 
+           Row({ space: 10 }) {
+-            this.FormField('消耗(千卡)', this.caloriesInput, (v: string) => {
++            this.FormField('消耗(千卡)', this.caloriesInput, InputType.Number, (v: string) => {
+               this.caloriesInput = v;
+             });
+             Blank().layoutWeight(1);
+           }
+           .width('100%');
+ 
+-          Button(this.saving ? '保存中...' : '保存今日数据')
++          Text('同一天重复保存将覆盖原有记录，保存后数据来源记为「手动录入」')
++            .fontSize(11)
++            .fontColor(this.getTextTertiary())
++            .width('100%');
++
++          Button(this.saving ? '保存中...' : `保存 ${this.formDate} 数据`)
+             .type(ButtonType.Capsule)
+             .width('100%')
+             .height(42)
+@@ -628,6 +1077,7 @@ export struct HealthPage {
+             .onClick(() => this.saveRecord());
+         }
+         .width('100%')
++        .alignItems(HorizontalAlign.Start)
+         .padding({ top: 6 });
+       }
+     }
+@@ -639,13 +1089,13 @@ export struct HealthPage {
+   }
+ 
+   @Builder
+-  FormField(label: string, value: string, onChange: (v: string) => void) {
++  FormField(label: string, value: string, inputType: InputType, onChange: (v: string) => void) {
+     Column({ space: 4 }) {
+       Text(label)
+         .fontSize(11)
+         .fontColor(this.getTextTertiary());
+       TextInput({ text: value, placeholder: '请输入' })
+-        .type(InputType.Number)
++        .type(inputType)
+         .height(40)
+         .fontSize(14)
+         .backgroundColor(this.getBgInput())
+@@ -658,6 +1108,115 @@ export struct HealthPage {
+     .alignItems(HorizontalAlign.Start);
+   }
+ 
++  // MARK: - 空态 / 错误态
++  @Builder
++  EmptyGuideCard() {
++    Column({ space: 10 }) {
++      Image(IconConstants.ACTIVITY)
++        .width(40)
++        .height(40)
++        .objectFit(ImageFit.Contain)
++        .fillColor(ColorConstants.SUCCESS);
++      Text('还没有健康数据')
++        .fontSize(15)
++        .fontWeight(FontWeight.Medium)
++        .fontColor(this.getTextPrimary());
++      Text('录入今天的步数与睡眠，或使用下方「生成模拟穿戴数据」先体验完整分析。')
++        .fontSize(12)
++        .fontColor(this.getTextTertiary())
++        .textAlign(TextAlign.Center)
++        .lineHeight(18);
++      Button('录入今日数据')
++        .type(ButtonType.Capsule)
++        .height(38)
++        .fontSize(13)
++        .fontColor('#FFFFFF')
++        .backgroundColor(ColorConstants.PRIMARY)
++        .margin({ top: 2 })
++        .onClick(() => this.openTodayForm());
++    }
++    .width('100%')
++    .padding(20)
++    .backgroundColor(this.getBgCard())
++    .borderRadius(16)
++    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 });
++  }
++
++  @Builder
++  LoadingCard() {
++    Column({ space: 10 }) {
++      LoadingProgress()
++        .width(32)
++        .height(32)
++        .color(ColorConstants.PRIMARY);
++      Text('加载中...')
++        .fontSize(13)
++        .fontColor(this.getTextTertiary());
++    }
++    .width('100%')
++    .height(220)
++    .justifyContent(FlexAlign.Center)
++    .backgroundColor(this.getBgCard())
++    .borderRadius(16);
++  }
++
++  @Builder
++  ErrorCard() {
++    Column({ space: 10 }) {
++      Image(IconConstants.WARNING)
++        .width(36)
++        .height(36)
++        .objectFit(ImageFit.Contain)
++        .fillColor(ColorConstants.WARNING);
++      Text('健康数据加载失败')
++        .fontSize(15)
++        .fontWeight(FontWeight.Medium)
++        .fontColor(this.getTextPrimary());
++      Text(this.summaryError.length > 0 ? this.summaryError : '请检查网络后重试')
++        .fontSize(12)
++        .fontColor(this.getTextTertiary())
++        .textAlign(TextAlign.Center)
++        .lineHeight(18);
++      Button('重新加载')
++        .type(ButtonType.Capsule)
++        .height(38)
++        .fontSize(13)
++        .fontColor('#FFFFFF')
++        .backgroundColor(ColorConstants.PRIMARY)
++        .margin({ top: 2 })
++        .onClick(() => this.refresh());
++    }
++    .width('100%')
++    .padding(20)
++    .backgroundColor(this.getBgCard())
++    .borderRadius(16)
++    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 });
++  }
++
++  @Builder
++  RefreshErrorBanner() {
++    Row({ space: 8 }) {
++      Image(IconConstants.WARNING)
++        .width(16)
++        .height(16)
++        .objectFit(ImageFit.Contain)
++        .fillColor(ColorConstants.WARNING);
++      Text('刷新失败：' + this.summaryError)
++        .fontSize(12)
++        .fontColor(this.getTextSecondary())
++        .layoutWeight(1)
++        .maxLines(2);
++      Text('重试')
++        .fontSize(12)
++        .fontColor(ColorConstants.PRIMARY)
++        .onClick(() => this.refresh());
++    }
++    .width('100%')
++    .padding({ left: 12, right: 12, top: 8, bottom: 8 })
++    .backgroundColor(this.getBgCard())
++    .borderRadius(10);
++  }
++
+   build() {
+     Column() {
+       this.NavBar();
+@@ -666,21 +1225,42 @@ export struct HealthPage {
+         .color(this.getDividerColor())
+         .strokeWidth(0.5);
+ 
+-      Scroll() {
+-        Column({ space: 14 }) {
+-          this.TodayCard();
+-          this.TrendCard();
+-          this.AnalysisCard();
+-          this.AdviceCard();
+-          this.ActionsCard();
++      Refresh({ refreshing: $$this.refreshing }) {
++        Scroll(this.scroller) {
++          Column({ space: 14 }) {
++            if (this.loadingSummary && this.summary === null) {
++              this.LoadingCard();
++            } else if (this.summary === null) {
++              this.ErrorCard();
++            } else {
++              if (this.summaryError.length > 0) {
++                this.RefreshErrorBanner();
++              }
++              this.PeriodSwitcher();
++              if (this.hasData()) {
++                this.TodayCard();
++                this.OverviewCard();
++                this.TrendCard();
++                this.AnalysisCard();
++                this.AdviceCard();
++                this.HistoryCard();
++              } else {
++                this.EmptyGuideCard();
++              }
++              this.ActionsCard();
++            }
++          }
++          .width('100%')
++          .padding({ left: 16, right: 16, top: 16, bottom: 32 });
+         }
++        .scrollable(ScrollDirection.Vertical)
++        .scrollBar(BarState.Off)
+         .width('100%')
+-        .padding({ left: 16, right: 16, top: 16, bottom: 24 });
++        .height('100%')
++        .align(Alignment.Top);
+       }
+-      .scrollable(ScrollDirection.Vertical)
+-      .scrollBar(BarState.Off)
+-      .layoutWeight(1)
+-      .align(Alignment.Top);
++      .onRefreshing(() => this.onRefresh())
++      .layoutWeight(1);
+     }
+     .width('100%')
+     .height('100%')
+diff --git a/MyApplication/features/health/src/main/ets/viewmodel/HealthViewModel.ets b/MyApplication/features/health/src/main/ets/viewmodel/HealthViewModel.ets
+index 7664e5c..82eb303 100644
+--- a/MyApplication/features/health/src/main/ets/viewmodel/HealthViewModel.ets
++++ b/MyApplication/features/health/src/main/ets/viewmodel/HealthViewModel.ets
+@@ -8,54 +8,67 @@ import { Logger } from '@campus/common';
+ /**
+  * 健康生活 ViewModel
+  * 页面以 @State 持有数据并绑定渲染，本类只负责 API 调用与错误处理。
+- * 失败统一返回 null / false（错误已记录日志，由页面 Toast 提示）。
++ * 失败统一返回 null / false，并把后端错误文案暂存到 lastError，供页面直接提示
++ * （例如 AI 建议接口在无数据时返回「暂无健康数据，请先录入…」）。
+  */
+ export class HealthViewModel {
++  private lastError: string = '';
++
++  /** 最近一次调用的错误文案；成功调用后会被清空 */
++  getLastError(): string {
++    return this.lastError;
++  }
+ 
+   /** 查询近 N 天健康摘要（含规则分析结论）；失败返回 null */
+   async loadSummary(days: number): Promise<HealthSummaryVO | null> {
++    this.lastError = '';
+     try {
+       return await HealthApi.getSummary(days);
+     } catch (e) {
+-      this.logError(e, 'loadSummary');
++      this.captureError(e, 'loadSummary');
+       return null;
+     }
+   }
+ 
+   /** 获取 AI 生活建议；成功返回建议文本，失败返回 null */
+   async loadAdvice(days: number): Promise<HealthAdviceVO | null> {
++    this.lastError = '';
+     try {
+       return await HealthApi.getAdvice(days);
+     } catch (e) {
+-      this.logError(e, 'loadAdvice');
++      this.captureError(e, 'loadAdvice');
+       return null;
+     }
+   }
+ 
+   /** 生成近 N 天模拟穿戴数据（演示用）；成功返回 true */
+   async generateMock(days: number): Promise<boolean> {
++    this.lastError = '';
+     try {
+       await HealthApi.generateMock(days);
+       return true;
+     } catch (e) {
+-      this.logError(e, 'generateMock');
++      this.captureError(e, 'generateMock');
+       return false;
+     }
+   }
+ 
+   /** 保存手动录入数据；成功返回 true */
+   async saveRecord(request: HealthRecordUpsertRequest): Promise<boolean> {
++    this.lastError = '';
+     try {
+       await HealthApi.saveRecord(request);
+       return true;
+     } catch (e) {
+-      this.logError(e, 'saveRecord');
++      this.captureError(e, 'saveRecord');
+       return false;
+     }
+   }
+ 
+-  private logError(e: Object, action: string): void {
++  private captureError(e: Object, action: string): void {
+     const err = e as ApiError;
+-    Logger.error('HealthViewModel ' + action + ' failed: ' + (err?.message ?? JSON.stringify(e)));
++    const message: string = err?.message ?? '';
++    this.lastError = message.length > 0 ? message : '网络异常，请稍后重试';
++    Logger.error('HealthViewModel ' + action + ' failed: ' + this.lastError);
+   }
+ }
+-- 
+2.47.3
+
+
+From 7d89bf9c1a9482d39de5597fe1c0f2e0f2182811 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E9=99=88=E6=B5=A9=E8=BD=A9?= <870733567@qq.com>
+Date: Mon, 14 Dec 2026 15:43:12 +0800
+Subject: [PATCH 2/2] =?UTF-8?q?docs(log):=20=E8=AE=B0=E5=BD=95=20#159=20?=
+ =?UTF-8?q?=E5=81=A5=E5=BA=B7=E6=A8=A1=E5=9D=97=E5=AE=8C=E5=96=84?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...00\345\217\221\346\227\245\345\277\227.md" | 45 ++++++++++++++++++-
+ 1 file changed, 44 insertions(+), 1 deletion(-)
+
+diff --git "a/\345\274\200\345\217\221\346\227\245\345\277\227.md" "b/\345\274\200\345\217\221\346\227\245\345\277\227.md"
+index 51477b6..db6905c 100644
+--- "a/\345\274\200\345\217\221\346\227\245\345\277\227.md"
++++ "b/\345\274\200\345\217\221\346\227\245\345\277\227.md"
+@@ -18,7 +18,7 @@
+ > - [log/开发日志_2026-12-13.md](log/开发日志_2026-12-13.md)（会话 #142 ~ #153，2026-12-10 ~ 2026-12-13；轮转原因：文件达 50.4KB / 336 行，超过 50KB 阈值）
+ >   - 内容概要：#142 请假辅导员审批改造 / #143 功能模块代码核对 / #144 14 张模块流程图 / #145 AI 助手实测 / #146~#151 中期答辩演示脚本与录制 / #152 App 连后端排查 / #153 健康生活模块。
+ >
+-> 当前统计：累计会话 **158** 次（归档累计 153，覆盖 #001 ~ #153；本文件记录 #154 ~ #158）
++> 当前统计：累计会话 **159** 次（归档累计 153，覆盖 #001 ~ #153；本文件记录 #154 ~ #159）
+ > - 编号规则：编号一律取「当前文件 ∪ 全部归档」的最大值 + 1，勿沿用文件内的旧统计行。
+ 
+ ---
+@@ -189,3 +189,46 @@
+   1. 修复 `credential.helper` 指向 PortableGit 内已不存在的路径，避免后续推送偶发认证失败。
+   2. `gitee` 远端仍停留在旧提交，如需同步可另行 `git push gitee develop`。
+   3. `application-dev.yml` 中仍有开发库明文口令 `123456`，若后续公开仓库建议一并改为环境变量。
++
++---
++
++### 会话 #159 | 2026-12-14 15:42
++- 任务目标：完善 `MyApplication` 健康模块。先通读健康相关代码（feature 模块、页面、组件、ViewModel、network/api、模型），列出已实现功能、mock/占位与缺口；再按现有分层与 UI 风格补齐明显缺口（未完成页面、无数据/空态、跳转与交互）；能从后端已有接口取数的改为真实接口，后端缺接口只列清单不改后端。改动提交到 `feature/health-module-improve` 并导出 patch，不推送远端。
++- 执行步骤：
++  1. 读取《开发日志.md》，确认上一会话为 #158，本次编号 #159；从最新 `master`（882ad39）拉出 `feature/health-module-improve`。
++  2. 盘点健康模块现状：
++     - 已实现：今日概览（步数/睡眠/心率/运动）、近 7 天步数与睡眠柱状趋势、规则分析结论、AI 生活建议、手动录入（步数/睡眠必填，心率/运动/热量选填）、模拟穿戴数据生成；首页「今日健康」卡、更多服务入口、`pages/health/HealthPage` 路由均已接通。
++     - 接口：`HealthApi` 的 `saveRecord/getSummary/generateMock/getAdvice` 均调用后端真实接口 `/health/record`、`/health/summary`、`/health/mock/generate`、`/health/advice`；客户端无 mock 兜底，仅「生成模拟穿戴数据」为后端演示接口。
++     - 缺口：①「今日概览」直接取 `records[0]`，无今日记录时会把最近一天误当今天；②统计周期写死 7 天，后端 `days` 支持 1~30 未用；③`avgSteps/avgSleepMinutes/avgRestHeartRate/avgSportMinutes` 后端已返回但前端未展示；④无每日记录列表，无法回看/补录历史日期（后端 upsert 已支持任意历史日期）；⑤网络失败与「暂无数据」都显示为「暂无数据」，无重试；⑥无下拉刷新；⑦无首次使用空态引导；⑧数据来源直接显示 `manual/wearable` 英文；⑨AI 建议失败时丢弃后端错误文案；⑩睡眠小时数用 `InputType.Number` 无法输入小数。
++  3. ViewModel（`HealthViewModel.ets`）：新增 `lastError/getLastError()`，四类调用失败时暂存后端 `ApiError.message`（无文案时兜底「网络异常，请稍后重试」），供页面直接提示；返回契约仍为 `null/false`，分层不变。
++  4. 页面（`HealthPage.ets`）按原有卡片风格补齐：
++     - 日期与周期：新增 `PeriodSwitcher`（近 7/14/30 天），切换后重新拉取 summary 并清空旧 AI 建议；新增日期辅助方法与请求序号 `loadSeq`，快速切换时丢弃迟到响应。
++     - 今日概览：改为按 `recordDate === 今天` 查找；无今日记录时展示「今天还没有记录」+ 最近一次记录摘要 + 「录入今日数据」按钮；有记录时展示数据来源中文标签。
++     - 周期概览：新增 `OverviewCard`，展示 `已记录 x/y 天` 与日均步数/睡眠/心率/运动（数据来自 summary 均值字段）。
++     - 每日记录：新增 `HistoryCard`，按日期倒序列出步数/睡眠/心率/运动/热量与来源标签，点击某天回填表单进入编辑（复用 `/health/record` upsert）。
++     - 手动录入：表单支持选择今天~前 6 天（chip），更早日期从每日记录点选；标题区分「录入/编辑」；睡眠改用 `InputType.NUMBER_DECIMAL`（API 11+，项目 API 24）支持 7.5 小时；回填小时数保留两位小数，避免二次保存分钟偏移。
++     - 空态/错误态：首次无数据展示 `EmptyGuideCard`（录入引导）；加载失败且无缓存数据展示 `ErrorCard`（错误文案 + 重新加载）；已有数据但刷新失败时顶部展示 `RefreshErrorBanner` + 重试。
++     - 交互：整页包裹 `Refresh` 支持下拉刷新；点历史记录/今日录入后自动滚动到底部表单；生成模拟数据处增加「会覆盖近 N 天已有记录」提示；分析结论补充指标名与「良好/提示/预警」标签；AI 建议区补免责说明。
++  5. 后端未改动；缺失接口仅记录（见下一步建议 3）。
++  6. 提交：`c26c859 feat(health): 完善健康生活页周期切换、补录与空态交互`（仅 2 个源码文件）。
++- 文件变更：
++  - 修改：`MyApplication/features/health/src/main/ets/pages/HealthPage.ets`（1270 行）
++    - L36-50：新增 `loadSeq`、`DAYS_OPTIONS`、`summaryError/selectedDays/adviceDays` 等状态
++    - L121-159：日期辅助（今天/昨天/近 7 天选项）
++    - L168-200：`loadSummary` 增加失败文案与迟滞响应丢弃，`switchDays`
++    - L202-265：AI 建议/模拟数据/保存的错误文案透出与按所选日期保存
++    - L267-310：`fillForm`（按日期回填）、`editRecord`、`openTodayForm`、小时数两位小数回填
++    - L452：`recordSummary` 生成记录行摘要
++    - L492：`PeriodSwitcher`；L510：`TodayCard` 修正今日取数；L608：`OverviewCard` 均值；L888：`HistoryCard` 每日记录；L954：`ActionsCard` 日期选择与录入表单；L1113/L1164：`EmptyGuideCard`/`ErrorCard`；L1220：`build` 接入下拉刷新与空/错误态分支
++  - 修改：`MyApplication/features/health/src/main/ets/viewmodel/HealthViewModel.ets`（73 行，新增 `lastError/getLastError` 与统一错误捕获）
++  - 新增（交付物，未纳入提交）：`feature-health-module-improve.patch`（基于 master 的格式补丁）
++  - 未改动：`campus-backend`（Controller/Service/DTO/表结构）、`HealthApi.ets`、`models/Health.ets`、路由与首页入口
++- 测试/验证：未通过（本环境为 Linux 沙箱，无 DevEco Studio/HarmonyOS SDK 与 hvigor 依赖，无法执行 `assembleApp` 构建和模拟器/真机验证）。
++  - 已完成静态校验：页面括号/花括号配平通过；`this.*` 引用与 `@Builder` 定义一一对应，无未定义方法；新增依赖 `DateUtil` 已由 `@campus/common` 导出且 `feature-health` 已声明该依赖；`Refresh + Scroll(Scroller)`、`scrollEdge(Edge.Bottom)` 为工程内既有用法（CardPage/AiChatPage）；`InputType.NUMBER_DECIMAL` 经官方文档确认 API 11+ 可用。
++  - 接口契约核对：`recordDate/sleepMinutes/restHeartRate/sportMinutes/calories` 字段与 `HealthRecordUpsertRequest`、`HealthRecordVO`、`HealthSummaryVO` 一致；日期用 `YYYY-MM-DD`，与后端 `LocalDate` 序列化一致。
++  - 待办：需在 DevEco 中构建并验证首次无数据空态、手动录入/编辑历史日期、7/14/30 天切换、下拉刷新、断网错误态、AI 建议无数据提示。
++- 下一步建议：
++  1. 在 DevEco Studio 执行 `assembleApp` 并安装到模拟器/真机回归上述交互，重点验证 `InputType.NUMBER_DECIMAL` 与 `Refresh` 嵌套 Scroll 的滚动手感。
++  2. 首页「今日健康」卡仅在 `aboutToAppear` 拉取，从健康页返回后不会自动刷新；建议后续在 `Index` 的 `onPageShow` 统一刷新，或给 `HomePage` 增加可见性回调。
++  3. 后端缺失接口（本次只列清单，未改后端）：删除某天记录、按日期查询单天记录、超过 30 天的历史分页、健康目标设置/达成率、周/月聚合统计、Health Kit 授权与同步、数据导出。
++  4. `health_kit` 数据源目前仅有表字段预留，真实华为健康接入需新增数据源适配器与授权页。
+-- 
+2.47.3
+
