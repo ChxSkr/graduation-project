@@ -26,7 +26,7 @@ export struct SchedulePage {
   @StorageLink('userType') userType: string = '';
   @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   // 沉浸式下手势条高度：底部 TabBar 叠在内容之上，其离屏高度 = 手势条 + TabBar 本体，
-  // 教师端底部悬浮按钮必须整体让开，否则会被 tab 栏压住（同 SquarePage#fabBottom）
+  // 教师端底部悬浮按钮必须整体让开，否则会被 tab 栏压住
   @StorageProp('bottomAvoidHeight') bottomAvoidHeight: number = 0;
   // 双形态：isTabPage=true 作为底部 Tab 页（大标题无返回键）；false 作为路由页（返回键 + 标题）
   @Prop isTabPage: boolean = false;
@@ -41,7 +41,7 @@ export struct SchedulePage {
   /**
    * 底部 TabBar 对内容的实际占用高度（vp）：玻璃胶囊 46 + 上下内边距 6+6 + 底部外边距 4 = 62。
    * ⚠️ 底部栏实际是 `SegmentedTabBar`，不是 50vp 的 `GlassTabBar`（后者是死代码）。
-   * ⚠️ 底部外边距 2026-10-01 由 12 收到 4（底栏整体下移 8vp）→ 须与 SquarePage 同步。
+   * ⚠️ 底部外边距 2026-10-01 由 12 收到 4（底栏整体下移 8vp）→ 使用 SegmentedTabBar 的页面需同步该值。
    */
   private readonly TAB_BAR_OCCUPY: number = 62;
   /** 悬浮按钮与 TabBar 玻璃上缘之间保留的间隙（vp） */

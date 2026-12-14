@@ -182,7 +182,7 @@ export struct SegmentedTabBar {
     .padding({ left: 6, right: 6, top: 6, bottom: 6 })
     // ⚠️ margin.bottom 直接决定「玻璃胶囊底边 → 手势条上缘」的悬浮间隙（调用方 Index.ets 的外层
     // Column 只做 bottomAvoidHeight 避让，不再额外留白）。由 12 收到 4（整条栏下移 8vp）。
-    // 改动此值必须同步 SquarePage / SchedulePage 的 TAB_BAR_OCCUPY（当前 46+6+6+4 = 62）。
+    // 改动此值必须同步使用底部 TabBar 的页面（如 SchedulePage）的 TAB_BAR_OCCUPY（当前 46+6+6+4 = 62）。
     .margin({ left: 14, right: 14, top: 6, bottom: 4 })
     .backgroundEffect({
       radius: 36,

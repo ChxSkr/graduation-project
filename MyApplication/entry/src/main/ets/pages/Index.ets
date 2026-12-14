@@ -4,14 +4,13 @@ import { SegmentedTabBar, SegTabItem } from '@campus/common';
 import { ApiConfig } from '@campus/common';
 import { PreferencesUtil } from '@campus/common';
 import { PrefKeys } from '@campus/common';
+import { CommonUtil } from '@campus/common';
 import { LoginPage } from '@campus/feature-auth';
 import { HomePage } from '@campus/feature-home';
 import { TeacherHomePage } from '@campus/feature-home';
-import { HomeworkPage } from '@campus/feature-home';
 import { LeaveApprovalPage } from '@campus/feature-home';
 import { NewsPage } from '@campus/feature-news';
 import { SchedulePage } from '@campus/feature-schedule';
-import { SquarePage } from '@campus/feature-campus';
 import { ProfilePage } from '@campus/feature-profile';
 import { TeacherProfilePage } from '@campus/feature-profile';
 
@@ -20,6 +19,7 @@ import { TeacherProfilePage } from '@campus/feature-profile';
  * 学生端：首页 / 资讯(含活动) / 课表 / 广场 / 我的
  * 教师端：工作台 / 课表 / 作业 / 审批 / 我的
  * 未登录时显示 LoginPage；已登录后根据 userType 选择学生端或教师端 UI
+ * 广场与作业功能暂未开发：入口图标保留，点击提示「功能未开发」
  */
 @Entry
 @Component
@@ -95,6 +95,14 @@ struct Index {
     }
   }
 
+  // Tab 切换：广场（学生端 index 3）与作业（教师端 index 2）已下线，入口保留并提示
+  private onTabChange(index: number): void {
+    this.currentIndex = index;
+    if ((!this.isTeacherMode() && index === 3) || (this.isTeacherMode() && index === 2)) {
+      CommonUtil.showToast('功能未开发');
+    }
+  }
+
   // MARK: - 学生端 Tab 内容构建器
   @Builder
   HomeTab() {
@@ -136,14 +144,8 @@ struct Index {
 
   @Builder
   SquareTab() {
-    Navigation() {
-      SquarePage({ isTabPage: true })
-    }
-    .hideTitleBar(true)
-    // 强制单栏：本工程用 @ohos.router 做页面跳转，从未接 NavPathStack / push NavDestination，
-    // 若保留默认的 NavigationMode.Auto，窗口宽度 ≥600vp（折叠屏展开/平板）时会自动切成
-    // 分栏模式 —— 左侧仅 240vp 显示内容，右侧 NavDestination 区永远空白（#071）。
-    .mode(NavigationMode.Stack)
+    // 校园广场功能已下线，入口保留：展示占位页
+    this.PlaceholderTab('广场', IconConstants.PLAZA);
   }
 
   @Builder
@@ -177,14 +179,32 @@ struct Index {
 
   @Builder
   HomeworkTab() {
-    Navigation() {
-      HomeworkPage()
+    // 作业功能已下线，入口保留：展示占位页
+    this.PlaceholderTab('作业', IconConstants.DOCUMENT);
+  }
+
+  // 功能未开发占位页：保留入口图标与名称
+  @Builder
+  PlaceholderTab(title: string, icon: Resource) {
+    Column({ space: 12 }) {
+      Image(icon)
+        .width(56)
+        .height(56)
+        .objectFit(ImageFit.Contain)
+        .fillColor(this.isDarkMode ? ColorConstants.DARK_TEXT_TERTIARY : ColorConstants.TEXT_TERTIARY);
+
+      Text(title)
+        .fontSize(18)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.isDarkMode ? ColorConstants.DARK_TEXT_PRIMARY : ColorConstants.TEXT_PRIMARY);
+
+      Text('功能未开发')
+        .fontSize(14)
+        .fontColor(this.isDarkMode ? ColorConstants.DARK_TEXT_SECONDARY : ColorConstants.TEXT_SECONDARY);
     }
-    .hideTitleBar(true)
-    // 强制单栏：本工程用 @ohos.router 做页面跳转，从未接 NavPathStack / push NavDestination，
-    // 若保留默认的 NavigationMode.Auto，窗口宽度 ≥600vp（折叠屏展开/平板）时会自动切成
-    // 分栏模式 —— 左侧仅 240vp 显示内容，右侧 NavDestination 区永远空白（#071）。
-    .mode(NavigationMode.Stack)
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
   }
 
   @Builder
@@ -226,7 +246,7 @@ struct Index {
           tabs: this.studentTabs,
           currentIndex: $currentIndex,
           onTabChange: (index: number) => {
-            this.currentIndex = index;
+            this.onTabChange(index);
           }
         })
       }
@@ -264,7 +284,7 @@ struct Index {
           tabs: this.teacherTabs,
           currentIndex: $currentIndex,
           onTabChange: (index: number) => {
-            this.currentIndex = index;
+            this.onTabChange(index);
           }
         })
       }

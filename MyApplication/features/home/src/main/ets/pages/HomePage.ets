@@ -47,14 +47,14 @@ export struct HomePage {
   // 拖拽经过的目标卡片下标（用于插入指示 / 落点高亮）
   @State dragOverIndex: number = -1;
 
-  // 可用模块目录（id 与 CardSlot 的渲染分支一一对应；route 为空表示页面内卡片）
+  // 可用模块目录（id 与 CardSlot 的渲染分支一一对应；route 为空表示入口保留但不跳转）
   private readonly moduleCatalog: HomeCardModule[] = [
     { id: 'card', name: '校园卡', icon: IconConstants.CARD, route: 'pages/card/CardPage', desc: '余额查询与消费明细' },
     { id: 'schedule', name: '课表', icon: IconConstants.CALENDAR, route: 'pages/schedule/SchedulePage', desc: '查看本周课程安排' },
     { id: 'quick', name: '快捷入口', icon: IconConstants.MORE, route: '', desc: '常用功能一键直达' },
     { id: 'news', name: '资讯', icon: IconConstants.NEWS, route: '', desc: '校园最新资讯预览' },
     { id: 'lostfound', name: '失物招领', icon: IconConstants.SEARCH, route: 'pages/lostfound/LostFoundPage', desc: '查看失物与招领信息' },
-    { id: 'square', name: '广场', icon: IconConstants.PLAZA, route: 'pages/square/SquarePage', desc: '校园动态与讨论' },
+    { id: 'square', name: '广场', icon: IconConstants.PLAZA, route: '', desc: '功能暂未开放' },
     { id: 'club', name: '社团', icon: IconConstants.CLUB, route: 'pages/club/ClubPage', desc: '社团活动与加入申请' },
     { id: 'leave', name: '请假', icon: IconConstants.CLIPBOARD, route: 'pages/schedule/LeaveApplyPage', desc: '提交请假申请' },
     { id: 'grade', name: '成绩', icon: IconConstants.CHART, route: 'pages/grade/GradePage', desc: '查看课程成绩' },
@@ -340,7 +340,11 @@ export struct HomePage {
   }
 
   private openModule(module: HomeCardModule): void {
-    if (module.route.length === 0) return;
+    // 入口保留但功能未开发（如校园广场），仅提示不跳转
+    if (module.route.length === 0) {
+      CommonUtil.showToast('功能未开发');
+      return;
+    }
     router.pushUrl({ url: module.route }).catch((e: Object) => {
       Logger.error('跳转 ' + module.route + ' 失败: ' + JSON.stringify(e));
       CommonUtil.showToast('页面跳转失败');

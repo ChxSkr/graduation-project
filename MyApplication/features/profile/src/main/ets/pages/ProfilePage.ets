@@ -269,7 +269,8 @@ export struct ProfilePage {
               this.navigateTo('pages/message/MessagePage');
             })
             this.MenuRow(IconConstants.PLAZA, '校园广场', true, () => {
-              this.navigateTo('pages/square/SquarePage');
+              // 校园广场功能未开发，入口保留仅提示
+              CommonUtil.showToast('功能未开发');
             })
           }
           .width('100%')

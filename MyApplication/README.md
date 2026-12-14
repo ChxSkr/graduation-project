@@ -31,7 +31,7 @@ MyApplication/
 │   ├── profile/                    # 个人中心：资料展示 / 编辑资料
 │   ├── settings/                   # 设置：通用设置 / 账号绑定
 │   ├── academics/                  # 教务学习：成绩 / 考试 / 学习 / 图书馆 / 校历
-│   └── campus/                     # 校园生活：活动 / 社团 / 广场 / 消息
+│   └── campus/                     # 校园生活：社团 / 消息
 ├── entry/                          # 应用入口模块（HAP）
 │   └── src/main/ets/
 │       ├── entryability/           # EntryAbility
