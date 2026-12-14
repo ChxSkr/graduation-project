@@ -1,0 +1,3527 @@
+diff --git a/admin-web/src/api/post.js b/admin-web/src/api/post.js
+deleted file mode 100644
+index 484b486..0000000
+--- a/admin-web/src/api/post.js
++++ /dev/null
+@@ -1,31 +0,0 @@
+-import { http } from './request'
+-
+-/**
+- * 校园广场动态管理 API 封装
+- * 后端前缀：/api/admin/post（需管理员登录态）
+- *
+- * 动态分存 student_post / teacher_post 两套表，且两表主键各自自增会撞号，
+- * 因此列表与详情都必须带 userType（STUDENT / TEACHER）指明查哪套表。
+- * 管理端不做匿名脱敏：匿名动态在此展示真实作者（姓名 + 学号/工号）。
+- */
+-
+-/**
+- * 动态分页列表
+- * @param {number} current 页码
+- * @param {number} size 每页条数
+- * @param {object} options { userType, keyword, anonymous }
+- *        anonymous：1-只看匿名，0-只看实名，''-全部
+- */
+-export function pagePosts(current, size, { userType = 'STUDENT', keyword = '', anonymous = '' } = {}) {
+-  const params = new URLSearchParams({ current, size, userType })
+-  if (keyword) params.set('keyword', keyword)
+-  if (anonymous !== '' && anonymous !== null && anonymous !== undefined) {
+-    params.set('anonymous', anonymous)
+-  }
+-  return http.get(`/admin/post/list?${params.toString()}`)
+-}
+-
+-/** 动态详情（完整内容 + 配图 + 评论列表，展示真实作者） */
+-export function getPostDetail(id, userType = 'STUDENT') {
+-  return http.get(`/admin/post/${id}?userType=${encodeURIComponent(userType)}`)
+-}
+diff --git a/admin-web/src/layout/AdminLayout.vue b/admin-web/src/layout/AdminLayout.vue
+index deb890c..82fd9ef 100644
+--- a/admin-web/src/layout/AdminLayout.vue
++++ b/admin-web/src/layout/AdminLayout.vue
+@@ -31,9 +31,10 @@
+           <el-icon><Promotion /></el-icon>
+           <span>社团管理</span>
+         </el-menu-item>
+-        <el-menu-item index="/posts">
++        <el-menu-item index="/posts" disabled>
+           <el-icon><ChatDotRound /></el-icon>
+           <span>校园广场</span>
++          <span class="menu-tag">功能未开发</span>
+         </el-menu-item>
+         <el-menu-item index="/logs">
+           <el-icon><Tickets /></el-icon>
+@@ -117,6 +118,15 @@ function doLogout() {
+   background: transparent;
+ }
+ 
++.menu-tag {
++  margin-left: 6px;
++  padding: 0 6px;
++  border: 1px solid rgba(255, 255, 255, 0.25);
++  border-radius: 8px;
++  font-size: 11px;
++  color: rgba(255, 255, 255, 0.45);
++}
++
+ .aside-footer {
+   padding: 14px 20px;
+   color: rgba(255, 255, 255, 0.35);
+diff --git a/admin-web/src/router/index.js b/admin-web/src/router/index.js
+index bb9c94a..9780c80 100644
+--- a/admin-web/src/router/index.js
++++ b/admin-web/src/router/index.js
+@@ -49,12 +49,6 @@ const routes = [
+         component: () => import('../views/ClubManageView.vue'),
+         meta: { title: '社团管理' }
+       },
+-      {
+-        path: 'posts',
+-        name: 'PostManage',
+-        component: () => import('../views/PostManageView.vue'),
+-        meta: { title: '校园广场' }
+-      },
+       {
+         path: 'logs',
+         name: 'OperationLog',
+diff --git a/admin-web/src/views/PostManageView.vue b/admin-web/src/views/PostManageView.vue
+deleted file mode 100644
+index bbd382e..0000000
+--- a/admin-web/src/views/PostManageView.vue
++++ /dev/null
+@@ -1,357 +0,0 @@
+-<template>
+-  <div>
+-    <el-alert
+-      title="校园广场全部动态（学生 / 教师分表存储，主键会撞号故需切换身份查看）。匿名动态在此展示真实发布者，用于内容治理；前台其他用户只能看到「匿名用户」。本页只读，不做修改。"
+-      type="info"
+-      show-icon
+-      :closable="false"
+-      class="mb12"
+-    />
+-
+-    <div class="toolbar">
+-      <div class="search-area">
+-        <el-select v-model="userType" class="type-select" @change="reload">
+-          <el-option label="学生动态" value="STUDENT" />
+-          <el-option label="教师动态" value="TEACHER" />
+-        </el-select>
+-        <el-input
+-          v-model="keyword"
+-          placeholder="搜索内容或话题"
+-          class="w200"
+-          clearable
+-          @keyup.enter="reload"
+-          @clear="reload"
+-        />
+-        <el-select v-model="anonymous" class="type-select" @change="reload">
+-          <el-option label="全部动态" value="" />
+-          <el-option label="仅匿名" :value="1" />
+-          <el-option label="仅实名" :value="0" />
+-        </el-select>
+-        <el-button :loading="loading" @click="reload">查询</el-button>
+-      </div>
+-      <span class="text-muted">共 {{ total }} 条</span>
+-    </div>
+-
+-    <el-table :data="records" v-loading="loading" border stripe>
+-      <el-table-column prop="id" label="ID" width="70" />
+-      <el-table-column label="发布者" width="180">
+-        <template #default="{ row }">
+-          <div class="author-line">
+-            <span>{{ row.authorName || '未知' }}</span>
+-            <el-tag v-if="row.anonymous" type="warning" size="small" effect="light">匿名</el-tag>
+-          </div>
+-          <div class="text-muted">{{ row.authorAccount || '-' }}</div>
+-        </template>
+-      </el-table-column>
+-      <el-table-column label="内容" min-width="220" show-overflow-tooltip>
+-        <template #default="{ row }">{{ row.content || '-' }}</template>
+-      </el-table-column>
+-      <el-table-column label="话题" width="110">
+-        <template #default="{ row }">{{ row.topic || '-' }}</template>
+-      </el-table-column>
+-      <el-table-column label="配图" width="70" align="center">
+-        <template #default="{ row }">{{ (row.images || []).length }}</template>
+-      </el-table-column>
+-      <el-table-column prop="likeCount" label="点赞" width="70" align="center" />
+-      <el-table-column prop="commentCount" label="评论" width="70" align="center" />
+-      <el-table-column label="状态" width="90">
+-        <template #default="{ row }">
+-          <el-tag :type="row.status === 1 ? 'success' : 'info'" effect="light">
+-            {{ row.status === 1 ? '正常' : '已隐藏' }}
+-          </el-tag>
+-        </template>
+-      </el-table-column>
+-      <el-table-column label="发布时间" width="160">
+-        <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
+-      </el-table-column>
+-      <el-table-column label="操作" width="96" fixed="right">
+-        <template #default="{ row }">
+-          <el-button link type="primary" @click="openDetail(row)">查看详情</el-button>
+-        </template>
+-      </el-table-column>
+-    </el-table>
+-
+-    <div class="pager">
+-      <el-pagination
+-        v-model:current-page="current"
+-        v-model:page-size="size"
+-        :total="total"
+-        :page-sizes="[10, 20, 50]"
+-        layout="total, sizes, prev, pager, next, jumper"
+-        @size-change="load"
+-        @current-change="load"
+-      />
+-    </div>
+-
+-    <!-- 动态详情抽屉 -->
+-    <el-drawer v-model="detailVisible" title="动态详情" size="540px">
+-      <div v-loading="detailLoading">
+-        <template v-if="detail">
+-          <el-descriptions :column="1" border size="small">
+-            <el-descriptions-item label="动态ID">{{ detail.id }}</el-descriptions-item>
+-            <el-descriptions-item label="发布者">
+-              <span class="strong">{{ detail.authorName || '未知' }}</span>
+-              <span class="text-muted">（{{ detail.authorAccount || '-' }}）</span>
+-              <el-tag v-if="detail.anonymous" type="warning" size="small" effect="light" class="ml6">
+-                匿名发布
+-              </el-tag>
+-            </el-descriptions-item>
+-            <el-descriptions-item label="身份">
+-              <el-tag :type="detail.userType === 'TEACHER' ? 'success' : 'primary'" effect="light">
+-                {{ detail.userType === 'TEACHER' ? '教师' : '学生' }}
+-              </el-tag>
+-            </el-descriptions-item>
+-            <el-descriptions-item label="话题">{{ detail.topic || '无' }}</el-descriptions-item>
+-            <el-descriptions-item label="状态">
+-              <el-tag :type="detail.status === 1 ? 'success' : 'info'" effect="light">
+-                {{ detail.status === 1 ? '正常' : '已隐藏' }}
+-              </el-tag>
+-            </el-descriptions-item>
+-            <el-descriptions-item label="点赞 / 评论">
+-              {{ detail.likeCount || 0 }} / {{ detail.commentCount || 0 }}
+-            </el-descriptions-item>
+-            <el-descriptions-item label="发布时间">{{ formatTime(detail.createTime) }}</el-descriptions-item>
+-          </el-descriptions>
+-
+-          <div class="section-title">动态内容</div>
+-          <div class="content-box">{{ detail.content || '（无内容）' }}</div>
+-
+-          <template v-if="(detail.images || []).length">
+-            <div class="section-title">配图（{{ detail.images.length }}）</div>
+-            <div class="image-grid">
+-              <el-image
+-                v-for="(img, i) in detail.images"
+-                :key="i"
+-                :src="imageUrl(img)"
+-                :preview-src-list="previewList"
+-                :initial-index="i"
+-                fit="cover"
+-                class="thumb"
+-                preview-teleported
+-              >
+-                <template #error>
+-                  <div class="thumb-error">加载失败</div>
+-                </template>
+-              </el-image>
+-            </div>
+-          </template>
+-
+-          <div class="section-title">评论（{{ (detail.comments || []).length }}）</div>
+-          <el-empty v-if="!(detail.comments || []).length" description="暂无评论" :image-size="70" />
+-          <div v-else class="comment-list">
+-            <div v-for="c in detail.comments" :key="c.id" class="comment-item">
+-              <div class="comment-head">
+-                <span class="strong">{{ c.authorName || '未知' }}</span>
+-                <span class="text-muted">{{ c.authorAccount || '-' }}</span>
+-                <span class="text-muted comment-time">{{ formatTime(c.createTime) }}</span>
+-              </div>
+-              <div class="comment-content">{{ c.content }}</div>
+-            </div>
+-          </div>
+-        </template>
+-      </div>
+-      <template #footer>
+-        <el-button @click="detailVisible = false">关闭</el-button>
+-      </template>
+-    </el-drawer>
+-  </div>
+-</template>
+-
+-<script setup>
+-import { computed, onMounted, ref } from 'vue'
+-import { ElMessage } from 'element-plus'
+-import { getPostDetail, pagePosts } from '../api/post'
+-import { formatTime } from '../utils/format'
+-
+-// ---------- 列表 ----------
+-const userType = ref('STUDENT')
+-const keyword = ref('')
+-const anonymous = ref('')
+-const records = ref([])
+-const total = ref(0)
+-const current = ref(1)
+-const size = ref(10)
+-const loading = ref(false)
+-
+-// ---------- 详情 ----------
+-const detailVisible = ref(false)
+-const detailLoading = ref(false)
+-const detail = ref(null)
+-
+-/** 后端返回相对地址（/uploads/post/xxx）；context-path 为 /api，故补 /api 前缀即可访问 */
+-function imageUrl(path) {
+-  if (!path) return ''
+-  if (/^https?:\/\//.test(path)) return path
+-  return '/api' + path
+-}
+-
+-const previewList = computed(() => (detail.value?.images || []).map(imageUrl))
+-
+-async function load() {
+-  loading.value = true
+-  try {
+-    const page = await pagePosts(current.value, size.value, {
+-      userType: userType.value,
+-      keyword: keyword.value.trim(),
+-      anonymous: anonymous.value
+-    })
+-    records.value = page.records || []
+-    total.value = Number(page.total || 0)
+-  } catch (e) {
+-    ElMessage.error(e.message)
+-  } finally {
+-    loading.value = false
+-  }
+-}
+-
+-/** 条件变化后回到第一页再查，避免停留在越界页码 */
+-function reload() {
+-  current.value = 1
+-  load()
+-}
+-
+-async function openDetail(row) {
+-  detailVisible.value = true
+-  detailLoading.value = true
+-  detail.value = null
+-  try {
+-    // 身份必须原样带上：两套表主键会撞号，同一个 id 在学生表与教师表可能是两条不同动态
+-    detail.value = await getPostDetail(row.id, userType.value)
+-  } catch (e) {
+-    ElMessage.error(e.message)
+-    detailVisible.value = false
+-  } finally {
+-    detailLoading.value = false
+-  }
+-}
+-
+-onMounted(load)
+-</script>
+-
+-<style scoped>
+-.toolbar {
+-  display: flex;
+-  justify-content: space-between;
+-  align-items: center;
+-  flex-wrap: wrap;
+-  gap: 10px;
+-  margin-bottom: 14px;
+-}
+-
+-.search-area {
+-  display: flex;
+-  gap: 10px;
+-  align-items: center;
+-}
+-
+-.type-select {
+-  width: 130px;
+-}
+-
+-.w200 {
+-  width: 200px;
+-}
+-
+-.mb12 {
+-  margin-bottom: 12px;
+-}
+-
+-.ml6 {
+-  margin-left: 6px;
+-}
+-
+-.text-muted {
+-  color: #909399;
+-  font-size: 12px;
+-}
+-
+-.strong {
+-  font-weight: 600;
+-  color: #1f2d3d;
+-}
+-
+-.author-line {
+-  display: flex;
+-  align-items: center;
+-  gap: 6px;
+-}
+-
+-.pager {
+-  display: flex;
+-  justify-content: flex-end;
+-  margin-top: 14px;
+-}
+-
+-.section-title {
+-  margin: 16px 0 8px;
+-  font-size: 14px;
+-  font-weight: 600;
+-  color: #1f2d3d;
+-}
+-
+-.content-box {
+-  padding: 12px;
+-  background: #f5f7fa;
+-  border-radius: 8px;
+-  font-size: 14px;
+-  line-height: 1.7;
+-  color: #303133;
+-  white-space: pre-wrap;
+-  word-break: break-word;
+-}
+-
+-.image-grid {
+-  display: flex;
+-  flex-wrap: wrap;
+-  gap: 8px;
+-}
+-
+-.thumb {
+-  width: 96px;
+-  height: 96px;
+-  border-radius: 8px;
+-  background: #f5f7fa;
+-  cursor: pointer;
+-}
+-
+-.thumb-error {
+-  display: flex;
+-  align-items: center;
+-  justify-content: center;
+-  height: 100%;
+-  font-size: 12px;
+-  color: #909399;
+-}
+-
+-.comment-list {
+-  border: 1px solid #ebeef5;
+-  border-radius: 8px;
+-  overflow: hidden;
+-}
+-
+-.comment-item {
+-  padding: 10px 12px;
+-}
+-
+-.comment-item + .comment-item {
+-  border-top: 1px solid #ebeef5;
+-}
+-
+-.comment-head {
+-  display: flex;
+-  align-items: center;
+-  gap: 8px;
+-  margin-bottom: 4px;
+-}
+-
+-.comment-time {
+-  margin-left: auto;
+-}
+-
+-.comment-content {
+-  font-size: 13px;
+-  line-height: 1.6;
+-  color: #303133;
+-  word-break: break-word;
+-}
+-</style>
+diff --git a/campus-backend/API_DOCS.md b/campus-backend/API_DOCS.md
+index c0a9b84..6d5e51b 100644
+--- a/campus-backend/API_DOCS.md
++++ b/campus-backend/API_DOCS.md
+@@ -102,7 +102,7 @@
+ | 1021 | 400 | 头像仅支持 JPG / PNG / GIF / WEBP / BMP 格式 |
+ | 1022 | 400 | 头像文件不能超过 2MB |
+ | 1023 | 500 | 头像保存失败，请稍后重试 |
+-| 1024 | 400 | 上传文件过大，请压缩后重试（multipart 解析阶段超限，头像/动态配图共用） |
++| 1024 | 400 | 上传文件过大，请压缩后重试（multipart 解析阶段超限） |
+ | 2001 | 404 | 班级不存在 |
+ | 2002 | 400 | 班级名称已存在 |
+ | 2003 | 400 | 当前账号尚未分配班级 |
+@@ -111,13 +111,6 @@
+ | 2006 | 403 | 您未任教该班级 |
+ | 2007 | 403 | 无权查看其他班级信息 |
+ | 2008 | 400 | 该班级下仍有学生，请先移出学生后再删除 |
+-| 3001 | 404 | 动态不存在或已被删除 |
+-| 3002 | 403 | 无权操作他人动态 |
+-| 3003 | 400 | 动态内容不能为空 |
+-| 3004 | 400 | 请选择要上传的图片 |
+-| 3005 | 400 | 图片仅支持 JPG / PNG / GIF / WEBP / BMP 格式 |
+-| 3006 | 400 | 单张图片不能超过 5MB |
+-| 3007 | 500 | 图片保存失败，请稍后重试 |
+ | 1705 | 404 | 社团创建申请不存在 |
+ | 1706 | 400 | 已有待审核的社团创建申请，请勿重复提交 |
+ | 1707 | 400 | 社团名称已存在 |
+@@ -1030,280 +1023,6 @@ PUT /admin/club/creation/{id}/review
+ 
+ ---
+ 
+----
+-
+-## 九、校园广场动态模块 — /post
+-
+-全部接口**均需登录**（不在 `JwtInterceptor` 白名单内）：动态按当前登录用户身份在 `student_post` / `teacher_post` 两套表之间派发，必须携带 Token 才能确定查询范围。
+-
+-> **身份隔离说明**：与失物招领、校园卡一致，学生只能看到并操作 `student_post`（及其评论/点赞），教师只能看到并操作 `teacher_post`。
+-> 因此「教师点赞学生动态」会因该 id 在教师表中不存在而返回 `3001`，属预期行为。
+-
+-> **软删除说明**：`student_post` / `teacher_post` 及其评论、点赞表**均无 `deleted` 列**，故不继承 `BaseEntity`，删除为物理删除；删除动态时会在同一事务内级联清理该动态的评论与点赞。
+-
+----
+-
+-#### 9.1 分页查询动态列表
+-
+-```
+-GET /post/list?current=1&size=10&topic=全部
+-```
+-
+-**请求参数**:
+-
+-| 参数 | 类型 | 必填 | 默认值 | 说明 |
+-|------|------|------|--------|------|
+-| current | Long | 否 | 1 | 当前页码 |
+-| size | Long | 否 | 10 | 每页条数 |
+-| topic | String | 否 | — | 话题筛选；传「全部」/`all`/不传均表示不筛选 |
+-| keyword | String | 否 | — | 关键词，对「动态内容」与「话题」做模糊匹配；不传表示不筛选 |
+-
+-> `topic` 与 `keyword` 可同时使用，SQL 为 `topic = ? AND (content LIKE ? OR topic LIKE ?)`，不会互相串味。
+-
+-**响应 data**: `PageResult<PostVO>`
+-
+-**PostVO**:
+-
+-| 字段 | 类型 | 说明 |
+-|------|------|------|
+-| id | Long | 动态ID |
+-| userId | Long | 作者ID；**匿名动态不下发该字段** |
+-| userType | String | 作者身份：STUDENT / TEACHER |
+-| nickname | String | 作者昵称（跨 student / teacher 表补全）；**匿名动态固定为「匿名用户」** |
+-| avatar | String | 作者头像（相对地址，前端拼域名）；**匿名动态为空字符串** |
+-| content | String | 动态内容 |
+-| images | Array\<String\> | 配图相对地址数组（实体里是逗号分隔字符串，接口还原为数组） |
+-| videoUrl | String | 视频地址（预留） |
+-| topic | String | 话题 |
+-| likeCount | Integer | 点赞数 |
+-| commentCount | Integer | 评论数 |
+-| liked | Boolean | 当前登录用户是否已点赞 |
+-| mine | Boolean | 是否当前登录用户自己发布 |
+-| anonymous | Boolean | 是否匿名发布 |
+-| createTime | DateTime | 发布时间（ISO 格式） |
+-
+-> 列表内部批量补全作者昵称/头像与当前用户点赞集合，避免 N+1 查询。
+-
+-> **匿名脱敏说明**：`anonymous=1` 的动态在**本模块所有出口**都隐藏作者身份（`userId` 不下发、`nickname` 固定「匿名用户」、`avatar` 置空），
+-> 对本人与他人的表现一致，避免「本人视图泄露身份」这类边界问题；本人仍可凭 `mine=true` 看到删除入口，从而管理自己发的匿名帖。
+-> 真实作者仅在管理端接口（见「九·附」）可见，用于内容治理。
+-
+----
+-
+-#### 9.2 我的动态
+-
+-```
+-GET /post/my?current=1&size=10
+-```
+-
+-**响应 data**: `PageResult<PostVO>`（仅当前登录用户发布，按发布时间倒序）
+-
+----
+-
+-#### 9.3 发布动态
+-
+-```
+-POST /post/publish
+-```
+-
+-**请求体**:
+-
+-| 字段 | 类型 | 必填 | 约束 | 说明 |
+-|------|------|------|------|------|
+-| content | String | 是 | ≤ 500 字 | 动态内容 |
+-| topic | String | 否 | ≤ 50 字 | 话题；不传表示无话题。客户端应去掉前导 `#`（话题筛选为等值匹配） |
+-| images | Array\<String\> | 否 | ≤ 9 项 | 配图地址（由 9.4 上传接口返回） |
+-| anonymous | Boolean | 否 | — | 是否匿名发布；不传或 `false` 均落库为实名（0） |
+-
+-**响应 data**: `PostVO`（含 `nickname` / `userType` / `likeCount=0` / `commentCount=0`）
+-
+-**错误码**: 3003 内容为空 / 400 参数校验失败
+-
+----
+-
+-#### 9.4 上传动态配图
+-
+-```
+-POST /post/image     Content-Type: multipart/form-data，文件字段名 file
+-```
+-
+-**响应 data**: `String` —— 相对地址，如 `/uploads/post/ps_s1_2026092521010123ab.jpg`
+-
+-拿到地址后放进 `PostCreateRequest.images` 再调用 9.3 发布。静态资源经 `/api/uploads/post/**` 免鉴权访问（`Image` 组件无法携带 Token）。
+-
+-**错误码**: 3004 未选择文件 / 3005 格式不支持 / 3006 超过 5MB / 1024 multipart 超限
+-
+----
+-
+-#### 9.5 删除动态
+-
+-```
+-DELETE /post/{id}
+-```
+-
+-仅可删除**本人**发布的动态，同一事务内级联删除该动态的评论与点赞。
+-
+-**错误码**: 3001 动态不存在 / 3002 无权操作他人动态
+-
+----
+-
+-#### 9.6 点赞 / 取消点赞
+-
+-```
+-POST /post/{id}/like
+-```
+-
+-幂等切换：已点赞则取消，未点赞则点赞，并同步维护 `like_count`。**请求体可为空**。
+-
+-**响应 data**: `PostVO`（`liked` 与 `likeCount` 为更新后的值）
+-
+-**错误码**: 3001 动态不存在
+-
+----
+-
+-#### 9.7 评论列表
+-
+-```
+-GET /post/{id}/comments
+-```
+-
+-**响应 data**: `Array<PostCommentVO>`（按时间正序）
+-
+-| 字段 | 类型 | 说明 |
+-|------|------|------|
+-| id | Long | 评论ID |
+-| postId | Long | 动态ID |
+-| userId | Long | 评论人ID |
+-| userType | String | 评论人身份 |
+-| nickname | String | 评论人昵称 |
+-| avatar | String | 评论人头像（相对地址） |
+-| content | String | 评论内容 |
+-| parentId | Long | 父评论ID（为空表示一级评论） |
+-| mine | Boolean | 是否当前登录用户自己发布 |
+-| createTime | DateTime | 评论时间 |
+-
+----
+-
+-#### 9.8 发表评论
+-
+-```
+-POST /post/{id}/comments
+-```
+-
+-**请求体**: `{ "content": "一起复习吧", "parentId": null }`（content ≤ 200 字）
+-
+-**响应 data**: `PostCommentVO`
+-
+-同一事务内将动态 `comment_count` 加 1。
+-
+-**错误码**: 3001 动态不存在 / 400 参数校验失败
+-
+----
+-
+-#### 9.9 接口一览
+-
+-| 方法 | 路径 | 说明 |
+-|------|------|------|
+-| GET | `/post/list` | 动态列表（分页 + 话题筛选 + 关键词搜索） |
+-| GET | `/post/my` | 我的动态 |
+-| POST | `/post/publish` | 发布动态（支持匿名） |
+-| POST | `/post/image` | 上传动态配图 |
+-| DELETE | `/post/{id}` | 删除本人动态 |
+-| POST | `/post/{id}/like` | 点赞 / 取消点赞 |
+-| GET | `/post/{id}/comments` | 评论列表 |
+-| POST | `/post/{id}/comments` | 发表评论 |
+-
+-**冒烟测试**: `bash campus-backend/tools/verify_post_api.sh`（59 条断言，含未登录 / 空内容 / 超长内容 / 超量图片 / 跨身份越权 / 删除他人动态 / 非图片 / 超限图片等负例，结束自动回滚测试数据）
+-
+----
+-
+-## 九·附、校园广场管理（管理端）— /admin/post
+-
+-需登录**且为管理员**（`AdminGuard` 校验，非管理员返回 `1013`）。
+-
+-> **身份参数必填**：动态分存 `student_post` / `teacher_post`，两表主键各自自增会撞号（同一个 `id` 在两表中可能是两条不同动态），
+-> 因此列表与详情都必须带 `userType`（`STUDENT` / `TEACHER`）；缺失或非法值按 `STUDENT` 处理。
+-
+-> **本模块不做匿名脱敏**：匿名动态在此展示真实作者（姓名 + 学号/工号），这是「匿名发布」可被治理的前提。
+-> 本模块**只读**，不提供增删改接口，避免管理员误改用户内容。
+-
+-#### 9附.1 分页查询动态列表
+-
+-```
+-GET /admin/post/list?current=1&size=10&userType=STUDENT&keyword=&anonymous=
+-```
+-
+-**请求参数**:
+-
+-| 参数 | 类型 | 必填 | 默认值 | 说明 |
+-|------|------|------|--------|------|
+-| current | Long | 否 | 1 | 当前页码 |
+-| size | Long | 否 | 10 | 每页条数 |
+-| userType | String | 是 | STUDENT | 动态归属表：STUDENT / TEACHER |
+-| keyword | String | 否 | — | 关键词，匹配「动态内容」或「话题」 |
+-| anonymous | Integer | 否 | — | 匿名筛选：`1` 只看匿名，`0` 只看实名，不传为全部 |
+-
+-> 与前台 `/post/list` 的差异：**不过滤 `status`**（管理员需看到被隐藏的动态），且不按当前登录身份派发表。
+-
+-**响应 data**: `PageResult<AdminPostVO>`
+-
+-**AdminPostVO**（列表不返回 `comments`）:
+-
+-| 字段 | 类型 | 说明 |
+-|------|------|------|
+-| id | Long | 动态ID |
+-| userId | Long | 作者主键（学生ID / 教师ID） |
+-| userType | String | 作者身份：STUDENT / TEACHER |
+-| authorAccount | String | 作者账号：学号 / 工号 |
+-| authorName | String | 作者真实姓名 |
+-| authorAvatar | String | 作者头像（相对地址） |
+-| anonymous | Boolean | 发布时是否匿名 |
+-| content | String | 动态内容 |
+-| images | Array\<String\> | 配图相对地址数组 |
+-| topic | String | 话题 |
+-| likeCount / commentCount | Integer | 点赞数 / 评论数 |
+-| status | Integer | 状态：0-隐藏 1-正常 |
+-| createTime | DateTime | 发布时间（ISO 格式） |
+-| comments | Array\<AdminPostCommentVO\> | 评论列表；**仅详情接口填充** |
+-
+-#### 9附.2 动态详情
+-
+-```
+-GET /admin/post/{id}?userType=STUDENT
+-```
+-
+-**响应 data**: `AdminPostVO`（含 `comments`，每条评论为 `AdminPostCommentVO`）
+-
+-**AdminPostCommentVO**:
+-
+-| 字段 | 类型 | 说明 |
+-|------|------|------|
+-| id | Long | 评论ID |
+-| userId | Long | 评论人主键 |
+-| userType | String | 评论人身份 |
+-| authorAccount | String | 评论人账号：学号 / 工号 |
+-| authorName | String | 评论人真实姓名 |
+-| authorAvatar | String | 评论人头像（相对地址） |
+-| content | String | 评论内容 |
+-| createTime | DateTime | 评论时间（ISO 格式） |
+-
+-**错误**:
+-
+-| 场景 | code |
+-|------|------|
+-| 动态不存在（或 `userType` 指定的表中不存在该 id） | 3001 |
+-| 非管理员访问 | 1013 |
+-| 未登录 | 401 |
+-
+-#### 9附.3 接口一览
+-
+-| 方法 | 路径 | 说明 |
+-|------|------|------|
+-| GET | `/admin/post/list` | 动态列表（分页 + 关键词 + 匿名筛选 + 身份切换） |
+-| GET | `/admin/post/{id}` | 动态详情（含配图与评论，展示真实作者） |
+-
+----
+-
+ ## 测试账号
+ 
+ | 学号 | 密码 | 姓名 |
+diff --git a/campus-backend/Dockerfile b/campus-backend/Dockerfile
+index db67abc..ab60512 100644
+--- a/campus-backend/Dockerfile
++++ b/campus-backend/Dockerfile
+@@ -10,7 +10,7 @@ ENV TZ=Asia/Shanghai \
+ #   或执行 tools/build-backend.sh package
+ COPY campus-backend/target/campus-life.jar /app/app.jar
+ 
+-RUN mkdir -p /app/uploads/avatar /app/uploads/post
++RUN mkdir -p /app/uploads/avatar
+ 
+ EXPOSE 8080
+ 
+diff --git a/campus-backend/README.md b/campus-backend/README.md
+index 327202a..ce90a09 100644
+--- a/campus-backend/README.md
++++ b/campus-backend/README.md
+@@ -60,7 +60,6 @@ campus-backend/
+ | 校园卡 | CampusCardController | ❌ | `/card/info`、`/card/recharge`、`/card/consume`、`/card/toggleLost`、`/card/records`、`/card/monthlySummary` |
+ | 资讯 | NewsController | ✅ | `/news/page`、`/news/categories`、`/news/{id}`、`/news/latest` |
+ | 失物招领 | LostFoundController | 列表/详情公开 | `/lostFound/list`、`/lostFound/detail/{id}`、`/lostFound/publish`、`/lostFound/complete/{id}`、`/lostFound/{id}` (DELETE) |
+-| 校园广场 | PostController | ❌ | `/post/list`、`/post/my`、`/post/publish`、`/post/image`、`/post/{id}` (DELETE)、`/post/{id}/like`、`/post/{id}/comments` (GET/POST) |
+ 
+ **统一响应格式**：
+ 
+diff --git a/campus-backend/src/main/java/com/campus/life/common/ResultCode.java b/campus-backend/src/main/java/com/campus/life/common/ResultCode.java
+index 8cceded..7b1fe01 100644
+--- a/campus-backend/src/main/java/com/campus/life/common/ResultCode.java
++++ b/campus-backend/src/main/java/com/campus/life/common/ResultCode.java
+@@ -47,7 +47,7 @@ public enum ResultCode {
+     AVATAR_TYPE_UNSUPPORTED(1021, "头像仅支持 JPG / PNG / GIF / WEBP / BMP 格式"),
+     AVATAR_TOO_LARGE(1022, "头像文件不能超过 2MB"),
+     AVATAR_SAVE_FAILED(1023, "头像保存失败，请稍后重试"),
+-    /** multipart 解析阶段超限（早于业务层校验），头像/动态配图共用 */
++    /** multipart 解析阶段超限（早于业务层校验） */
+     UPLOAD_TOO_LARGE(1024, "上传文件过大，请压缩后重试"),
+ 
+     BOOK_NOT_EXIST(1101, "图书不存在"),
+@@ -66,11 +66,6 @@ public enum ResultCode {
+     ATTENDANCE_LOCATION_INVALID(1302, "不在考勤范围内，定位校验失败"),
+     ATTENDANCE_NOT_EXIST(1303, "考勤记录不存在"),
+ 
+-    HOMEWORK_NOT_EXIST(1401, "作业不存在"),
+-    HOMEWORK_DEADLINE_PASSED(1402, "作业已过截止时间，无法提交"),
+-    HOMEWORK_ALREADY_SUBMITTED(1403, "作业已提交，请勿重复提交"),
+-    HOMEWORK_SUBMISSION_NOT_EXIST(1404, "作业提交记录不存在"),
+-
+     LEAVE_NOT_EXIST(1501, "请假申请不存在"),
+     LEAVE_TIME_CONFLICT(1502, "请假时间与已有申请冲突"),
+     LEAVE_ALREADY_REVIEWED(1503, "请假申请已审批，不可重复操作"),
+@@ -113,15 +108,6 @@ public enum ResultCode {
+     CLASS_NOT_MINE(2007, "无权查看其他班级信息"),
+     CLASS_HAS_STUDENT(2008, "该班级下仍有学生，请先移出学生后再删除"),
+ 
+-    // 校园广场模块（3xxx）
+-    POST_NOT_EXIST(3001, "动态不存在或已被删除"),
+-    POST_NO_PERMISSION(3002, "无权操作他人动态"),
+-    POST_CONTENT_EMPTY(3003, "动态内容不能为空"),
+-    POST_IMAGE_EMPTY(3004, "请选择要上传的图片"),
+-    POST_IMAGE_TYPE_UNSUPPORTED(3005, "图片仅支持 JPG / PNG / GIF / WEBP / BMP 格式"),
+-    POST_IMAGE_TOO_LARGE(3006, "单张图片不能超过 5MB"),
+-    POST_IMAGE_SAVE_FAILED(3007, "图片保存失败，请稍后重试"),
+-
+     // AI 校园助手模块（4xxx）
+     AI_NOT_CONFIGURED(4001, "AI 助手未配置，请先设置模型 API Key"),
+     AI_SERVICE_ERROR(4002, "AI 服务调用失败，请稍后重试"),
+diff --git a/campus-backend/src/main/java/com/campus/life/config/WebMvcConfig.java b/campus-backend/src/main/java/com/campus/life/config/WebMvcConfig.java
+index 9e7bdc4..36a1123 100644
+--- a/campus-backend/src/main/java/com/campus/life/config/WebMvcConfig.java
++++ b/campus-backend/src/main/java/com/campus/life/config/WebMvcConfig.java
+@@ -44,8 +44,6 @@ public class WebMvcConfig implements WebMvcConfigurer {
+     public void addResourceHandlers(ResourceHandlerRegistry registry) {
+         registry.addResourceHandler("/uploads/avatar/**")
+                 .addResourceLocations(fileStorageService.getAvatarRootLocation());
+-        registry.addResourceHandler("/uploads/post/**")
+-                .addResourceLocations(fileStorageService.getPostImageRootLocation());
+     }
+ 
+     @Override
+diff --git a/campus-backend/src/main/java/com/campus/life/controller/AdminPostController.java b/campus-backend/src/main/java/com/campus/life/controller/AdminPostController.java
+deleted file mode 100644
+index 6312f3a..0000000
+--- a/campus-backend/src/main/java/com/campus/life/controller/AdminPostController.java
++++ /dev/null
+@@ -1,63 +0,0 @@
+-package com.campus.life.controller;
+-
+-import com.campus.life.common.PageResult;
+-import com.campus.life.common.Result;
+-import com.campus.life.common.UserType;
+-import com.campus.life.dto.AdminPostVO;
+-import com.campus.life.service.AdminGuard;
+-import com.campus.life.service.PostService;
+-import lombok.RequiredArgsConstructor;
+-import org.springframework.web.bind.annotation.*;
+-
+-/**
+- * 管理员校园广场 Controller
+- * 路径前缀：/admin/post —— 需登录且为管理员角色（AdminGuard 校验）
+- *
+- * <p>动态分存于 student_post / teacher_post 两套表，两表主键各自自增会撞号，
+- * 因此列表与详情都必须由前端指明 userType（缺省按学生处理）。
+- *
+- * <p>管理端**不做匿名脱敏**：匿名动态在此展示真实作者（账号 + 姓名），
+- * 这是「匿名发布」能够被治理的前提。因此本模块只读、不提供写接口，
+- * 避免管理员误改用户内容；如需下架动态，应另行走 status 处置流程。
+- */
+-@RestController
+-@RequestMapping("/admin/post")
+-@RequiredArgsConstructor
+-public class AdminPostController {
+-
+-    private final AdminGuard adminGuard;
+-    private final PostService postService;
+-
+-    /**
+-     * 动态列表（含匿名动态与已隐藏动态，展示真实作者）
+-     * GET /api/admin/post/list?current=1&size=10&userType=STUDENT&keyword=&anonymous=
+-     *
+-     * @param anonymous 匿名筛选：1-只看匿名，0-只看实名，不传-全部
+-     */
+-    @GetMapping("/list")
+-    public Result<PageResult<AdminPostVO>> list(@RequestParam(required = false, defaultValue = "1") Long current,
+-                                                @RequestParam(required = false, defaultValue = "10") Long size,
+-                                                @RequestParam(required = false) String userType,
+-                                                @RequestParam(required = false) String keyword,
+-                                                @RequestParam(required = false) Integer anonymous) {
+-        adminGuard.check();
+-        return Result.success(PageResult.of(
+-                postService.adminList(current, size, keyword, anonymous, resolveType(userType))));
+-    }
+-
+-    /**
+-     * 动态详情（完整内容 + 配图 + 评论列表，展示真实作者）
+-     * GET /api/admin/post/{id}?userType=STUDENT
+-     */
+-    @GetMapping("/{id}")
+-    public Result<AdminPostVO> detail(@PathVariable Long id,
+-                                      @RequestParam(required = false) String userType) {
+-        adminGuard.check();
+-        return Result.success(postService.adminDetail(id, resolveType(userType)));
+-    }
+-
+-    /** 非法 / 缺失的身份一律按学生处理（前端始终会传，此处仅容错，避免 500） */
+-    private UserType resolveType(String userType) {
+-        return UserType.from(userType) == UserType.TEACHER ? UserType.TEACHER : UserType.STUDENT;
+-    }
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/controller/HomeworkController.java b/campus-backend/src/main/java/com/campus/life/controller/HomeworkController.java
+deleted file mode 100644
+index 1c6fc43..0000000
+--- a/campus-backend/src/main/java/com/campus/life/controller/HomeworkController.java
++++ /dev/null
+@@ -1,67 +0,0 @@
+-package com.campus.life.controller;
+-
+-import com.campus.life.common.Result;
+-import com.campus.life.dto.HomeworkCreateRequest;
+-import com.campus.life.dto.HomeworkSubmitRequest;
+-import com.campus.life.dto.HomeworkVO;
+-import com.campus.life.entity.HomeworkSubmission;
+-import com.campus.life.service.HomeworkService;
+-import com.campus.life.utils.UserContext;
+-import jakarta.validation.Valid;
+-import lombok.RequiredArgsConstructor;
+-import org.springframework.web.bind.annotation.*;
+-
+-import java.util.List;
+-
+-/**
+- * 作业控制器
+- * 路径前缀：/homework
+- */
+-@RestController
+-@RequestMapping("/homework")
+-@RequiredArgsConstructor
+-public class HomeworkController {
+-
+-    private final HomeworkService homeworkService;
+-
+-    /**
+-     * 创建作业（教师）
+-     * POST /api/homework
+-     */
+-    @PostMapping
+-    public Result<HomeworkVO> createHomework(@Valid @RequestBody HomeworkCreateRequest request) {
+-        Long teacherId = UserContext.getUserId();
+-        return Result.success(homeworkService.createHomework(teacherId, request), "创建成功");
+-    }
+-
+-    /**
+-     * 查询课程作业列表
+-     * GET /api/homework/course/{courseId}
+-     */
+-    @GetMapping("/course/{courseId}")
+-    public Result<List<HomeworkVO>> getCourseHomeworks(@PathVariable Long courseId) {
+-        return Result.success(homeworkService.getCourseHomeworks(courseId));
+-    }
+-
+-    /**
+-     * 提交作业
+-     * POST /api/homework/{id}/submit
+-     */
+-    @PostMapping("/{id}/submit")
+-    public Result<HomeworkSubmission> submitHomework(@PathVariable Long id,
+-                                                    @Valid @RequestBody HomeworkSubmitRequest request) {
+-        Long userId = UserContext.getUserId();
+-        request.setHomeworkId(id);
+-        return Result.success(homeworkService.submitHomework(userId, request), "提交成功");
+-    }
+-
+-    /**
+-     * 查询我的提交记录
+-     * GET /api/homework/my/submissions
+-     */
+-    @GetMapping("/my/submissions")
+-    public Result<List<HomeworkSubmission>> getMySubmissions() {
+-        Long userId = UserContext.getUserId();
+-        return Result.success(homeworkService.getMySubmissions(userId));
+-    }
+-}
+\ No newline at end of file
+diff --git a/campus-backend/src/main/java/com/campus/life/controller/PostController.java b/campus-backend/src/main/java/com/campus/life/controller/PostController.java
+deleted file mode 100644
+index d9adf1b..0000000
+--- a/campus-backend/src/main/java/com/campus/life/controller/PostController.java
++++ /dev/null
+@@ -1,110 +0,0 @@
+-package com.campus.life.controller;
+-
+-import com.campus.life.common.PageResult;
+-import com.campus.life.common.Result;
+-import com.campus.life.dto.PostCommentRequest;
+-import com.campus.life.dto.PostCommentVO;
+-import com.campus.life.dto.PostCreateRequest;
+-import com.campus.life.dto.PostVO;
+-import com.campus.life.service.PostService;
+-import jakarta.validation.Valid;
+-import lombok.RequiredArgsConstructor;
+-import org.springframework.web.bind.annotation.*;
+-import org.springframework.web.multipart.MultipartFile;
+-
+-import java.util.List;
+-
+-/**
+- * 校园广场动态 Controller
+- * 路径前缀：/post
+- *
+- * <p>全部接口均需登录（不在 JwtInterceptor 白名单内）：动态按当前登录用户身份
+- * 在学生 / 教师两套动态表之间派发，因此必须携带 Token 才能确定查询范围。
+- */
+-@RestController
+-@RequestMapping("/post")
+-@RequiredArgsConstructor
+-public class PostController {
+-
+-    private final PostService postService;
+-
+-    /**
+-     * 动态列表（分页 + 话题筛选 + 关键词搜索）
+-     * GET /api/post/list?current=1&size=10&topic=全部&keyword=食堂
+-     */
+-    @GetMapping("/list")
+-    public Result<PageResult<PostVO>> list(@RequestParam(required = false, defaultValue = "1") Long current,
+-                                          @RequestParam(required = false, defaultValue = "10") Long size,
+-                                          @RequestParam(required = false) String topic,
+-                                          @RequestParam(required = false) String keyword) {
+-        return Result.success(PageResult.of(postService.list(current, size, topic, keyword)));
+-    }
+-
+-    /**
+-     * 我的动态
+-     * GET /api/post/my?current=1&size=10
+-     */
+-    @GetMapping("/my")
+-    public Result<PageResult<PostVO>> my(@RequestParam(required = false, defaultValue = "1") Long current,
+-                                        @RequestParam(required = false, defaultValue = "10") Long size) {
+-        return Result.success(PageResult.of(postService.myList(current, size)));
+-    }
+-
+-    /**
+-     * 发布动态
+-     * POST /api/post/publish
+-     */
+-    @PostMapping("/publish")
+-    public Result<PostVO> publish(@Valid @RequestBody PostCreateRequest request) {
+-        return Result.success(postService.publish(request), "发布成功");
+-    }
+-
+-    /**
+-     * 上传动态配图
+-     * POST /api/post/image  （Content-Type: multipart/form-data，文件字段名 file）
+-     *
+-     * 返回相对地址，前端把地址放进 PostCreateRequest.images 再调用发布接口。
+-     */
+-    @PostMapping("/image")
+-    public Result<String> uploadImage(@RequestParam(value = "file", required = false) MultipartFile file) {
+-        return Result.success(postService.uploadImage(file), "上传成功");
+-    }
+-
+-    /**
+-     * 删除自己的动态
+-     * DELETE /api/post/{id}
+-     */
+-    @DeleteMapping("/{id}")
+-    public Result<Void> delete(@PathVariable Long id) {
+-        postService.delete(id);
+-        return Result.success(null, "删除成功");
+-    }
+-
+-    /**
+-     * 点赞 / 取消点赞
+-     * POST /api/post/{id}/like
+-     */
+-    @PostMapping("/{id}/like")
+-    public Result<PostVO> toggleLike(@PathVariable Long id) {
+-        return Result.success(postService.toggleLike(id), "操作成功");
+-    }
+-
+-    /**
+-     * 评论列表
+-     * GET /api/post/{id}/comments
+-     */
+-    @GetMapping("/{id}/comments")
+-    public Result<List<PostCommentVO>> listComments(@PathVariable Long id) {
+-        return Result.success(postService.listComments(id));
+-    }
+-
+-    /**
+-     * 发表评论
+-     * POST /api/post/{id}/comments
+-     */
+-    @PostMapping("/{id}/comments")
+-    public Result<PostCommentVO> addComment(@PathVariable Long id,
+-                                            @Valid @RequestBody PostCommentRequest request) {
+-        return Result.success(postService.addComment(id, request), "评论成功");
+-    }
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/dto/AdminPostCommentVO.java b/campus-backend/src/main/java/com/campus/life/dto/AdminPostCommentVO.java
+deleted file mode 100644
+index ca67855..0000000
+--- a/campus-backend/src/main/java/com/campus/life/dto/AdminPostCommentVO.java
++++ /dev/null
+@@ -1,37 +0,0 @@
+-package com.campus.life.dto;
+-
+-import lombok.Data;
+-import lombok.NoArgsConstructor;
+-
+-import java.time.LocalDateTime;
+-
+-/**
+- * 管理端动态评论 VO
+- *
+- * <p>与 {@link PostCommentVO} 的差异同 {@link AdminPostVO}：不做匿名脱敏，
+- * 额外下发评论人账号（学号 / 工号）与真实姓名，供管理员追溯。
+- */
+-@Data
+-@NoArgsConstructor
+-public class AdminPostCommentVO {
+-
+-    private Long id;
+-
+-    private Long userId;
+-
+-    /** 评论人身份：STUDENT / TEACHER */
+-    private String userType;
+-
+-    /** 评论人账号：学号 / 工号 */
+-    private String authorAccount;
+-
+-    /** 评论人真实姓名 */
+-    private String authorName;
+-
+-    /** 评论人头像（相对地址） */
+-    private String authorAvatar;
+-
+-    private String content;
+-
+-    private LocalDateTime createTime;
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/dto/AdminPostVO.java b/campus-backend/src/main/java/com/campus/life/dto/AdminPostVO.java
+deleted file mode 100644
+index b8e4a35..0000000
+--- a/campus-backend/src/main/java/com/campus/life/dto/AdminPostVO.java
++++ /dev/null
+@@ -1,62 +0,0 @@
+-package com.campus.life.dto;
+-
+-import lombok.Data;
+-import lombok.NoArgsConstructor;
+-
+-import java.time.LocalDateTime;
+-import java.util.ArrayList;
+-import java.util.List;
+-
+-/**
+- * 管理端校园广场动态 VO
+- *
+- * <p>与面向学生/教师的 {@link PostVO} 差异：**不做匿名脱敏**。
+- * 匿名动态对普通用户隐藏作者身份，但管理员必须能看到真实作者，
+- * 否则无法对匿名内容做治理，因此此处额外下发作者账号（学号 / 工号）与真实姓名。
+- *
+- * <p>动态存于 student_post / teacher_post 两套表且主键各自自增会撞号，
+- * 故 {@code userType} 必须由调用方指明。
+- */
+-@Data
+-@NoArgsConstructor
+-public class AdminPostVO {
+-
+-    private Long id;
+-
+-    /** 作者主键（学生ID / 教师ID） */
+-    private Long userId;
+-
+-    /** 作者身份：STUDENT / TEACHER */
+-    private String userType;
+-
+-    /** 作者账号：学号 / 工号 */
+-    private String authorAccount;
+-
+-    /** 作者真实姓名 */
+-    private String authorName;
+-
+-    /** 作者头像（相对地址） */
+-    private String authorAvatar;
+-
+-    /** 发布时是否匿名 */
+-    private Boolean anonymous = false;
+-
+-    private String content;
+-
+-    /** 图片URL列表（实体里是逗号分隔字符串，这里还原为数组） */
+-    private List<String> images = new ArrayList<>();
+-
+-    private String topic;
+-
+-    private Integer likeCount;
+-
+-    private Integer commentCount;
+-
+-    /** 状态：0-隐藏 1-正常 */
+-    private Integer status;
+-
+-    private LocalDateTime createTime;
+-
+-    /** 评论列表；仅详情接口填充，列表接口为 null */
+-    private List<AdminPostCommentVO> comments;
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/dto/HomeworkCreateRequest.java b/campus-backend/src/main/java/com/campus/life/dto/HomeworkCreateRequest.java
+deleted file mode 100644
+index a93e5cd..0000000
+--- a/campus-backend/src/main/java/com/campus/life/dto/HomeworkCreateRequest.java
++++ /dev/null
+@@ -1,42 +0,0 @@
+-package com.campus.life.dto;
+-
+-import jakarta.validation.constraints.NotBlank;
+-import jakarta.validation.constraints.NotNull;
+-import lombok.AllArgsConstructor;
+-import lombok.Data;
+-import lombok.NoArgsConstructor;
+-
+-import java.time.LocalDateTime;
+-
+-/**
+- * 创建作业请求
+- */
+-@Data
+-@NoArgsConstructor
+-@AllArgsConstructor
+-public class HomeworkCreateRequest {
+-
+-    /** 课程ID */
+-    @NotNull(message = "课程ID不能为空")
+-    private Long courseId;
+-
+-    /** 课程名称 */
+-    @NotBlank(message = "课程名称不能为空")
+-    private String courseName;
+-
+-    /** 作业标题 */
+-    @NotBlank(message = "作业标题不能为空")
+-    private String title;
+-
+-    /** 作业内容 */
+-    @NotBlank(message = "作业内容不能为空")
+-    private String content;
+-
+-    /** 作业类型：assignment/paper/report */
+-    @NotBlank(message = "作业类型不能为空")
+-    private String type;
+-
+-    /** 截止时间 */
+-    @NotNull(message = "截止时间不能为空")
+-    private LocalDateTime deadline;
+-}
+\ No newline at end of file
+diff --git a/campus-backend/src/main/java/com/campus/life/dto/HomeworkSubmitRequest.java b/campus-backend/src/main/java/com/campus/life/dto/HomeworkSubmitRequest.java
+deleted file mode 100644
+index ef86cbe..0000000
+--- a/campus-backend/src/main/java/com/campus/life/dto/HomeworkSubmitRequest.java
++++ /dev/null
+@@ -1,27 +0,0 @@
+-package com.campus.life.dto;
+-
+-import jakarta.validation.constraints.NotBlank;
+-import jakarta.validation.constraints.NotNull;
+-import lombok.AllArgsConstructor;
+-import lombok.Data;
+-import lombok.NoArgsConstructor;
+-
+-/**
+- * 提交作业请求
+- */
+-@Data
+-@NoArgsConstructor
+-@AllArgsConstructor
+-public class HomeworkSubmitRequest {
+-
+-    /** 作业ID */
+-    @NotNull(message = "作业ID不能为空")
+-    private Long homeworkId;
+-
+-    /** 提交内容 */
+-    @NotBlank(message = "提交内容不能为空")
+-    private String content;
+-
+-    /** 附件 */
+-    private String attachments;
+-}
+\ No newline at end of file
+diff --git a/campus-backend/src/main/java/com/campus/life/dto/HomeworkVO.java b/campus-backend/src/main/java/com/campus/life/dto/HomeworkVO.java
+deleted file mode 100644
+index be746e2..0000000
+--- a/campus-backend/src/main/java/com/campus/life/dto/HomeworkVO.java
++++ /dev/null
+@@ -1,54 +0,0 @@
+-package com.campus.life.dto;
+-
+-import jakarta.validation.constraints.NotNull;
+-import lombok.AllArgsConstructor;
+-import lombok.Data;
+-import lombok.NoArgsConstructor;
+-
+-/**
+- * 作业响应VO
+- */
+-@Data
+-@NoArgsConstructor
+-@AllArgsConstructor
+-public class HomeworkVO {
+-
+-    private Long id;
+-
+-    private java.time.LocalDateTime createTime;
+-
+-    private java.time.LocalDateTime updateTime;
+-
+-    /** 课程ID */
+-    private Long courseId;
+-
+-    /** 课程名称 */
+-    private String courseName;
+-
+-    /** 教师ID */
+-    private Long teacherId;
+-
+-    /** 作业标题 */
+-    private String title;
+-
+-    /** 作业内容 */
+-    private String content;
+-
+-    /** 作业类型：assignment/paper/report */
+-    private String type;
+-
+-    /** 截止时间 */
+-    private java.time.LocalDateTime deadline;
+-
+-    /** 附件 */
+-    private String attachments;
+-
+-    /** 状态：published/closed */
+-    private String status;
+-
+-    /** 教师姓名 */
+-    private String teacherName;
+-
+-    /** 提交数 */
+-    private Integer submissionCount;
+-}
+\ No newline at end of file
+diff --git a/campus-backend/src/main/java/com/campus/life/dto/PostCommentRequest.java b/campus-backend/src/main/java/com/campus/life/dto/PostCommentRequest.java
+deleted file mode 100644
+index 97240a8..0000000
+--- a/campus-backend/src/main/java/com/campus/life/dto/PostCommentRequest.java
++++ /dev/null
+@@ -1,19 +0,0 @@
+-package com.campus.life.dto;
+-
+-import jakarta.validation.constraints.NotBlank;
+-import jakarta.validation.constraints.Size;
+-import lombok.Data;
+-
+-/**
+- * 动态评论请求
+- */
+-@Data
+-public class PostCommentRequest {
+-
+-    @NotBlank(message = "评论内容不能为空")
+-    @Size(max = 200, message = "评论内容不能超过 200 字")
+-    private String content;
+-
+-    /** 父评论ID（选填，为空表示一级评论） */
+-    private Long parentId;
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/dto/PostCommentVO.java b/campus-backend/src/main/java/com/campus/life/dto/PostCommentVO.java
+deleted file mode 100644
+index cdf1b61..0000000
+--- a/campus-backend/src/main/java/com/campus/life/dto/PostCommentVO.java
++++ /dev/null
+@@ -1,38 +0,0 @@
+-package com.campus.life.dto;
+-
+-import lombok.Data;
+-import lombok.NoArgsConstructor;
+-
+-import java.time.LocalDateTime;
+-
+-/**
+- * 动态评论响应 VO
+- */
+-@Data
+-@NoArgsConstructor
+-public class PostCommentVO {
+-
+-    private Long id;
+-
+-    private Long postId;
+-
+-    private Long userId;
+-
+-    /** 评论人身份：STUDENT / TEACHER */
+-    private String userType;
+-
+-    /** 评论人昵称 */
+-    private String nickname;
+-
+-    /** 评论人头像（相对地址） */
+-    private String avatar;
+-
+-    private String content;
+-
+-    private Long parentId;
+-
+-    /** 是否当前登录用户自己发布 */
+-    private Boolean mine = false;
+-
+-    private LocalDateTime createTime;
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/dto/PostCreateRequest.java b/campus-backend/src/main/java/com/campus/life/dto/PostCreateRequest.java
+deleted file mode 100644
+index 81a38bb..0000000
+--- a/campus-backend/src/main/java/com/campus/life/dto/PostCreateRequest.java
++++ /dev/null
+@@ -1,32 +0,0 @@
+-package com.campus.life.dto;
+-
+-import jakarta.validation.constraints.NotBlank;
+-import jakarta.validation.constraints.Size;
+-import lombok.Data;
+-
+-import java.util.List;
+-
+-/**
+- * 校园广场动态发布请求
+- */
+-@Data
+-public class PostCreateRequest {
+-
+-    @NotBlank(message = "动态内容不能为空")
+-    @Size(max = 500, message = "动态内容不能超过 500 字")
+-    private String content;
+-
+-    /** 话题（选填，对应前端话题标签；不传表示「全部」下的无话题动态） */
+-    @Size(max = 50, message = "话题长度不能超过 50 字")
+-    private String topic;
+-
+-    /** 图片URL列表（前端传数组，后端拼接成逗号分隔字符串） */
+-    @Size(max = 9, message = "最多上传 9 张图片")
+-    private List<String> images;
+-
+-    /**
+-     * 是否匿名发布（选填，不传视为实名）。
+-     * 匿名动态对其他学生/教师隐藏作者身份，管理员在后台仍可查看真实作者。
+-     */
+-    private Boolean anonymous;
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/dto/PostVO.java b/campus-backend/src/main/java/com/campus/life/dto/PostVO.java
+deleted file mode 100644
+index a5c68a8..0000000
+--- a/campus-backend/src/main/java/com/campus/life/dto/PostVO.java
++++ /dev/null
+@@ -1,60 +0,0 @@
+-package com.campus.life.dto;
+-
+-import lombok.Data;
+-import lombok.NoArgsConstructor;
+-
+-import java.time.LocalDateTime;
+-import java.util.ArrayList;
+-import java.util.List;
+-
+-/**
+- * 校园广场动态响应 VO
+- *
+- * <p>相比实体额外补全了作者昵称/头像（跨 student / teacher 表查询）与
+- * 当前用户的点赞状态，避免前端二次请求。
+- */
+-@Data
+-@NoArgsConstructor
+-public class PostVO {
+-
+-    private Long id;
+-
+-    private Long userId;
+-
+-    /** 作者身份：STUDENT / TEACHER */
+-    private String userType;
+-
+-    /** 作者昵称 */
+-    private String nickname;
+-
+-    /** 作者头像（相对地址，前端拼域名） */
+-    private String avatar;
+-
+-    private String content;
+-
+-    /** 图片URL列表（实体里是逗号分隔字符串，这里还原为数组） */
+-    private List<String> images = new ArrayList<>();
+-
+-    private String videoUrl;
+-
+-    private String topic;
+-
+-    private Integer likeCount;
+-
+-    private Integer commentCount;
+-
+-    /** 当前登录用户是否已点赞 */
+-    private Boolean liked = false;
+-
+-    /** 是否当前登录用户自己发布 */
+-    private Boolean mine = false;
+-
+-    /**
+-     * 是否匿名发布。
+-     * 匿名时 userId 不下发、nickname 统一为「匿名用户」、avatar 为空字符串，
+-     * 对本人与他人都一致脱敏；本人仍可通过 {@code mine=true} 看到删除入口。
+-     */
+-    private Boolean anonymous = false;
+-
+-    private LocalDateTime createTime;
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/entity/Homework.java b/campus-backend/src/main/java/com/campus/life/entity/Homework.java
+deleted file mode 100644
+index 72f1335..0000000
+--- a/campus-backend/src/main/java/com/campus/life/entity/Homework.java
++++ /dev/null
+@@ -1,43 +0,0 @@
+-package com.campus.life.entity;
+-
+-import com.baomidou.mybatisplus.annotation.TableName;
+-import lombok.Data;
+-import lombok.EqualsAndHashCode;
+-
+-import java.time.LocalDateTime;
+-
+-/**
+- * 作业实体
+- */
+-@Data
+-@EqualsAndHashCode(callSuper = true)
+-@TableName("teacher_homework")
+-public class Homework extends BaseEntity {
+-
+-    /** 课程ID */
+-    private Long courseId;
+-
+-    /** 课程名称 */
+-    private String courseName;
+-
+-    /** 教师ID */
+-    private Long teacherId;
+-
+-    /** 作业标题 */
+-    private String title;
+-
+-    /** 作业内容 */
+-    private String content;
+-
+-    /** 作业类型：assignment-作业，paper-论文，report-报告 */
+-    private String type;
+-
+-    /** 截止时间 */
+-    private LocalDateTime deadline;
+-
+-    /** 附件 */
+-    private String attachments;
+-
+-    /** 状态：published-已发布，closed-已关闭 */
+-    private String status;
+-}
+\ No newline at end of file
+diff --git a/campus-backend/src/main/java/com/campus/life/entity/HomeworkSubmission.java b/campus-backend/src/main/java/com/campus/life/entity/HomeworkSubmission.java
+deleted file mode 100644
+index 9b300e1..0000000
+--- a/campus-backend/src/main/java/com/campus/life/entity/HomeworkSubmission.java
++++ /dev/null
+@@ -1,44 +0,0 @@
+-package com.campus.life.entity;
+-
+-import com.baomidou.mybatisplus.annotation.TableName;
+-import lombok.Data;
+-import lombok.EqualsAndHashCode;
+-
+-import java.math.BigDecimal;
+-import java.time.LocalDateTime;
+-
+-/**
+- * 作业提交记录实体
+- */
+-@Data
+-@EqualsAndHashCode(callSuper = true)
+-@TableName("student_homework_submission")
+-public class HomeworkSubmission extends BaseEntity {
+-
+-    /** 作业ID */
+-    private Long homeworkId;
+-
+-    /** 用户ID */
+-    private Long userId;
+-
+-    /** 提交内容 */
+-    private String content;
+-
+-    /** 附件 */
+-    private String attachments;
+-
+-    /** 成绩 */
+-    private BigDecimal score;
+-
+-    /** 教师评语 */
+-    private String comment;
+-
+-    /** 提交时间 */
+-    private LocalDateTime submitTime;
+-
+-    /** 批改时间 */
+-    private LocalDateTime gradeTime;
+-
+-    /** 状态：submitted-已提交，graded-已批改，late-迟交 */
+-    private String status;
+-}
+\ No newline at end of file
+diff --git a/campus-backend/src/main/java/com/campus/life/entity/Post.java b/campus-backend/src/main/java/com/campus/life/entity/Post.java
+deleted file mode 100644
+index 3e2a8f3..0000000
+--- a/campus-backend/src/main/java/com/campus/life/entity/Post.java
++++ /dev/null
+@@ -1,60 +0,0 @@
+-package com.campus.life.entity;
+-
+-import com.baomidou.mybatisplus.annotation.FieldFill;
+-import com.baomidou.mybatisplus.annotation.IdType;
+-import com.baomidou.mybatisplus.annotation.TableField;
+-import com.baomidou.mybatisplus.annotation.TableId;
+-import lombok.Data;
+-import lombok.EqualsAndHashCode;
+-
+-import java.io.Serializable;
+-import java.time.LocalDateTime;
+-
+-/**
+- * 校园广场动态实体基类
+- *
+- * <p>student_post / teacher_post 两套表字段完全一致，由子类指定具体表名。
+- *
+- * <p><b>注意</b>：这两张表没有 {@code deleted} 列（见 split_users_v3.sql 2.20 / 3.16），
+- * 因此<b>不继承 BaseEntity</b>，也不走 MyBatis-Plus 逻辑删除，删除即物理删除。
+- */
+-@Data
+-@EqualsAndHashCode
+-public abstract class Post implements Serializable {
+-
+-    @TableId(type = IdType.AUTO)
+-    private Long id;
+-
+-    /** 发布人ID（学生ID / 教师ID） */
+-    private Long userId;
+-
+-    /** 动态内容 */
+-    private String content;
+-
+-    /** 图片URL，逗号分隔 */
+-    private String images;
+-
+-    /** 视频URL */
+-    private String videoUrl;
+-
+-    /** 话题 */
+-    private String topic;
+-
+-    /** 是否匿名发布：0-实名 1-匿名 */
+-    private Integer anonymous;
+-
+-    /** 点赞数 */
+-    private Integer likeCount;
+-
+-    /** 评论数 */
+-    private Integer commentCount;
+-
+-    /** 状态：0-隐藏 1-正常 */
+-    private Integer status;
+-
+-    @TableField(fill = FieldFill.INSERT)
+-    private LocalDateTime createTime;
+-
+-    @TableField(fill = FieldFill.INSERT_UPDATE)
+-    private LocalDateTime updateTime;
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/entity/PostComment.java b/campus-backend/src/main/java/com/campus/life/entity/PostComment.java
+deleted file mode 100644
+index 436c4a7..0000000
+--- a/campus-backend/src/main/java/com/campus/life/entity/PostComment.java
++++ /dev/null
+@@ -1,40 +0,0 @@
+-package com.campus.life.entity;
+-
+-import com.baomidou.mybatisplus.annotation.FieldFill;
+-import com.baomidou.mybatisplus.annotation.IdType;
+-import com.baomidou.mybatisplus.annotation.TableField;
+-import com.baomidou.mybatisplus.annotation.TableId;
+-import lombok.Data;
+-import lombok.EqualsAndHashCode;
+-
+-import java.io.Serializable;
+-import java.time.LocalDateTime;
+-
+-/**
+- * 动态评论实体基类
+- *
+- * <p>student_post_comment / teacher_post_comment 字段一致；两表均无 {@code deleted} 列，
+- * 因此同样不继承 BaseEntity。
+- */
+-@Data
+-@EqualsAndHashCode
+-public abstract class PostComment implements Serializable {
+-
+-    @TableId(type = IdType.AUTO)
+-    private Long id;
+-
+-    /** 动态ID */
+-    private Long postId;
+-
+-    /** 评论人ID */
+-    private Long userId;
+-
+-    /** 评论内容 */
+-    private String content;
+-
+-    /** 父评论ID（为空表示一级评论） */
+-    private Long parentId;
+-
+-    @TableField(fill = FieldFill.INSERT)
+-    private LocalDateTime createTime;
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/entity/PostLike.java b/campus-backend/src/main/java/com/campus/life/entity/PostLike.java
+deleted file mode 100644
+index 9fe2dbc..0000000
+--- a/campus-backend/src/main/java/com/campus/life/entity/PostLike.java
++++ /dev/null
+@@ -1,34 +0,0 @@
+-package com.campus.life.entity;
+-
+-import com.baomidou.mybatisplus.annotation.FieldFill;
+-import com.baomidou.mybatisplus.annotation.IdType;
+-import com.baomidou.mybatisplus.annotation.TableField;
+-import com.baomidou.mybatisplus.annotation.TableId;
+-import lombok.Data;
+-import lombok.EqualsAndHashCode;
+-
+-import java.io.Serializable;
+-import java.time.LocalDateTime;
+-
+-/**
+- * 动态点赞实体基类
+- *
+- * <p>唯一索引 uk_post_user(post_id, user_id) 保证同一用户对同一动态只能点一次赞。
+- * 两表均无 {@code deleted} 列，取消点赞走物理删除。
+- */
+-@Data
+-@EqualsAndHashCode
+-public abstract class PostLike implements Serializable {
+-
+-    @TableId(type = IdType.AUTO)
+-    private Long id;
+-
+-    /** 动态ID */
+-    private Long postId;
+-
+-    /** 点赞人ID */
+-    private Long userId;
+-
+-    @TableField(fill = FieldFill.INSERT)
+-    private LocalDateTime createTime;
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/entity/StudentPost.java b/campus-backend/src/main/java/com/campus/life/entity/StudentPost.java
+deleted file mode 100644
+index 5c6a754..0000000
+--- a/campus-backend/src/main/java/com/campus/life/entity/StudentPost.java
++++ /dev/null
+@@ -1,14 +0,0 @@
+-package com.campus.life.entity;
+-
+-import com.baomidou.mybatisplus.annotation.TableName;
+-import lombok.Data;
+-import lombok.EqualsAndHashCode;
+-
+-/**
+- * 学生校园广场动态实体（student_post 表）
+- */
+-@Data
+-@EqualsAndHashCode(callSuper = true)
+-@TableName("student_post")
+-public class StudentPost extends Post {
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/entity/StudentPostComment.java b/campus-backend/src/main/java/com/campus/life/entity/StudentPostComment.java
+deleted file mode 100644
+index 2d54ba0..0000000
+--- a/campus-backend/src/main/java/com/campus/life/entity/StudentPostComment.java
++++ /dev/null
+@@ -1,14 +0,0 @@
+-package com.campus.life.entity;
+-
+-import com.baomidou.mybatisplus.annotation.TableName;
+-import lombok.Data;
+-import lombok.EqualsAndHashCode;
+-
+-/**
+- * 学生动态评论实体（student_post_comment 表）
+- */
+-@Data
+-@EqualsAndHashCode(callSuper = true)
+-@TableName("student_post_comment")
+-public class StudentPostComment extends PostComment {
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/entity/StudentPostLike.java b/campus-backend/src/main/java/com/campus/life/entity/StudentPostLike.java
+deleted file mode 100644
+index 32bb99c..0000000
+--- a/campus-backend/src/main/java/com/campus/life/entity/StudentPostLike.java
++++ /dev/null
+@@ -1,14 +0,0 @@
+-package com.campus.life.entity;
+-
+-import com.baomidou.mybatisplus.annotation.TableName;
+-import lombok.Data;
+-import lombok.EqualsAndHashCode;
+-
+-/**
+- * 学生动态点赞实体（student_post_like 表）
+- */
+-@Data
+-@EqualsAndHashCode(callSuper = true)
+-@TableName("student_post_like")
+-public class StudentPostLike extends PostLike {
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/entity/TeacherPost.java b/campus-backend/src/main/java/com/campus/life/entity/TeacherPost.java
+deleted file mode 100644
+index bdfb851..0000000
+--- a/campus-backend/src/main/java/com/campus/life/entity/TeacherPost.java
++++ /dev/null
+@@ -1,14 +0,0 @@
+-package com.campus.life.entity;
+-
+-import com.baomidou.mybatisplus.annotation.TableName;
+-import lombok.Data;
+-import lombok.EqualsAndHashCode;
+-
+-/**
+- * 教师校园广场动态实体（teacher_post 表）
+- */
+-@Data
+-@EqualsAndHashCode(callSuper = true)
+-@TableName("teacher_post")
+-public class TeacherPost extends Post {
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/entity/TeacherPostComment.java b/campus-backend/src/main/java/com/campus/life/entity/TeacherPostComment.java
+deleted file mode 100644
+index ce976a1..0000000
+--- a/campus-backend/src/main/java/com/campus/life/entity/TeacherPostComment.java
++++ /dev/null
+@@ -1,14 +0,0 @@
+-package com.campus.life.entity;
+-
+-import com.baomidou.mybatisplus.annotation.TableName;
+-import lombok.Data;
+-import lombok.EqualsAndHashCode;
+-
+-/**
+- * 教师动态评论实体（teacher_post_comment 表）
+- */
+-@Data
+-@EqualsAndHashCode(callSuper = true)
+-@TableName("teacher_post_comment")
+-public class TeacherPostComment extends PostComment {
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/entity/TeacherPostLike.java b/campus-backend/src/main/java/com/campus/life/entity/TeacherPostLike.java
+deleted file mode 100644
+index aa07aa9..0000000
+--- a/campus-backend/src/main/java/com/campus/life/entity/TeacherPostLike.java
++++ /dev/null
+@@ -1,14 +0,0 @@
+-package com.campus.life.entity;
+-
+-import com.baomidou.mybatisplus.annotation.TableName;
+-import lombok.Data;
+-import lombok.EqualsAndHashCode;
+-
+-/**
+- * 教师动态点赞实体（teacher_post_like 表）
+- */
+-@Data
+-@EqualsAndHashCode(callSuper = true)
+-@TableName("teacher_post_like")
+-public class TeacherPostLike extends PostLike {
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/mapper/HomeworkMapper.java b/campus-backend/src/main/java/com/campus/life/mapper/HomeworkMapper.java
+deleted file mode 100644
+index 1fa8e10..0000000
+--- a/campus-backend/src/main/java/com/campus/life/mapper/HomeworkMapper.java
++++ /dev/null
+@@ -1,12 +0,0 @@
+-package com.campus.life.mapper;
+-
+-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+-import com.campus.life.entity.Homework;
+-import org.apache.ibatis.annotations.Mapper;
+-
+-/**
+- * 作业 Mapper
+- */
+-@Mapper
+-public interface HomeworkMapper extends BaseMapper<Homework> {
+-}
+\ No newline at end of file
+diff --git a/campus-backend/src/main/java/com/campus/life/mapper/HomeworkSubmissionMapper.java b/campus-backend/src/main/java/com/campus/life/mapper/HomeworkSubmissionMapper.java
+deleted file mode 100644
+index aac843b..0000000
+--- a/campus-backend/src/main/java/com/campus/life/mapper/HomeworkSubmissionMapper.java
++++ /dev/null
+@@ -1,12 +0,0 @@
+-package com.campus.life.mapper;
+-
+-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+-import com.campus.life.entity.HomeworkSubmission;
+-import org.apache.ibatis.annotations.Mapper;
+-
+-/**
+- * 作业提交 Mapper
+- */
+-@Mapper
+-public interface HomeworkSubmissionMapper extends BaseMapper<HomeworkSubmission> {
+-}
+\ No newline at end of file
+diff --git a/campus-backend/src/main/java/com/campus/life/mapper/StudentPostCommentMapper.java b/campus-backend/src/main/java/com/campus/life/mapper/StudentPostCommentMapper.java
+deleted file mode 100644
+index dac727f..0000000
+--- a/campus-backend/src/main/java/com/campus/life/mapper/StudentPostCommentMapper.java
++++ /dev/null
+@@ -1,10 +0,0 @@
+-package com.campus.life.mapper;
+-
+-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+-import com.campus.life.entity.StudentPostComment;
+-
+-/**
+- * 学生动态评论 Mapper
+- */
+-public interface StudentPostCommentMapper extends BaseMapper<StudentPostComment> {
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/mapper/StudentPostLikeMapper.java b/campus-backend/src/main/java/com/campus/life/mapper/StudentPostLikeMapper.java
+deleted file mode 100644
+index 3c43b62..0000000
+--- a/campus-backend/src/main/java/com/campus/life/mapper/StudentPostLikeMapper.java
++++ /dev/null
+@@ -1,10 +0,0 @@
+-package com.campus.life.mapper;
+-
+-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+-import com.campus.life.entity.StudentPostLike;
+-
+-/**
+- * 学生动态点赞 Mapper
+- */
+-public interface StudentPostLikeMapper extends BaseMapper<StudentPostLike> {
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/mapper/StudentPostMapper.java b/campus-backend/src/main/java/com/campus/life/mapper/StudentPostMapper.java
+deleted file mode 100644
+index c385ac9..0000000
+--- a/campus-backend/src/main/java/com/campus/life/mapper/StudentPostMapper.java
++++ /dev/null
+@@ -1,10 +0,0 @@
+-package com.campus.life.mapper;
+-
+-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+-import com.campus.life.entity.StudentPost;
+-
+-/**
+- * 学生校园广场动态 Mapper
+- */
+-public interface StudentPostMapper extends BaseMapper<StudentPost> {
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/mapper/TeacherPostCommentMapper.java b/campus-backend/src/main/java/com/campus/life/mapper/TeacherPostCommentMapper.java
+deleted file mode 100644
+index 320a45a..0000000
+--- a/campus-backend/src/main/java/com/campus/life/mapper/TeacherPostCommentMapper.java
++++ /dev/null
+@@ -1,10 +0,0 @@
+-package com.campus.life.mapper;
+-
+-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+-import com.campus.life.entity.TeacherPostComment;
+-
+-/**
+- * 教师动态评论 Mapper
+- */
+-public interface TeacherPostCommentMapper extends BaseMapper<TeacherPostComment> {
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/mapper/TeacherPostLikeMapper.java b/campus-backend/src/main/java/com/campus/life/mapper/TeacherPostLikeMapper.java
+deleted file mode 100644
+index a775cfc..0000000
+--- a/campus-backend/src/main/java/com/campus/life/mapper/TeacherPostLikeMapper.java
++++ /dev/null
+@@ -1,10 +0,0 @@
+-package com.campus.life.mapper;
+-
+-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+-import com.campus.life.entity.TeacherPostLike;
+-
+-/**
+- * 教师动态点赞 Mapper
+- */
+-public interface TeacherPostLikeMapper extends BaseMapper<TeacherPostLike> {
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/mapper/TeacherPostMapper.java b/campus-backend/src/main/java/com/campus/life/mapper/TeacherPostMapper.java
+deleted file mode 100644
+index 4cee0e7..0000000
+--- a/campus-backend/src/main/java/com/campus/life/mapper/TeacherPostMapper.java
++++ /dev/null
+@@ -1,10 +0,0 @@
+-package com.campus.life.mapper;
+-
+-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+-import com.campus.life.entity.TeacherPost;
+-
+-/**
+- * 教师校园广场动态 Mapper
+- */
+-public interface TeacherPostMapper extends BaseMapper<TeacherPost> {
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/service/FileStorageService.java b/campus-backend/src/main/java/com/campus/life/service/FileStorageService.java
+index e50e6a6..077bf26 100644
+--- a/campus-backend/src/main/java/com/campus/life/service/FileStorageService.java
++++ b/campus-backend/src/main/java/com/campus/life/service/FileStorageService.java
+@@ -5,16 +5,13 @@ import org.springframework.web.multipart.MultipartFile;
+ 
+ /**
+  * 文件存储服务
+- * 当前仅用于头像上传，后续可扩展为通用附件上传（作业附件 / 失物图片等）。
++ * 当前仅用于头像上传，后续可扩展为通用附件上传。
+  */
+ public interface FileStorageService {
+ 
+     /** 头像单文件大小上限：2MB */
+     long MAX_AVATAR_SIZE = 2L * 1024 * 1024;
+ 
+-    /** 动态配图单文件大小上限：5MB */
+-    long MAX_POST_IMAGE_SIZE = 5L * 1024 * 1024;
+-
+     /**
+      * 保存用户头像
+      *
+@@ -25,18 +22,6 @@ public interface FileStorageService {
+      */
+     String saveAvatar(MultipartFile file, UserType userType, Long userId);
+ 
+-    /**
+-     * 保存校园广场动态配图
+-     *
+-     * <p>校验规则与头像一致（扩展名白名单 + 服务端生成文件名），仅目录与大小上限不同。
+-     *
+-     * @param file     上传的图片文件
+-     * @param userType 身份类型（用于生成文件名前缀）
+-     * @param userId   用户主键（用于生成文件名前缀）
+-     * @return 可直接对外访问的相对 URL，如 /uploads/post/ps_s12_2026092521010123ab.jpg
+-     */
+-    String savePostImage(MultipartFile file, UserType userType, Long userId);
+-
+     /**
+      * 删除头像文件；仅处理本站存储路径，外链与异常输入静默忽略
+      *
+@@ -48,9 +33,4 @@ public interface FileStorageService {
+      * 获取头像目录的 Spring 静态资源位置（file: 协议的绝对路径，以 / 结尾）
+      */
+     String getAvatarRootLocation();
+-
+-    /**
+-     * 获取动态配图目录的 Spring 静态资源位置（file: 协议的绝对路径，以 / 结尾）
+-     */
+-    String getPostImageRootLocation();
+ }
+diff --git a/campus-backend/src/main/java/com/campus/life/service/HomeworkService.java b/campus-backend/src/main/java/com/campus/life/service/HomeworkService.java
+deleted file mode 100644
+index d9b44ea..0000000
+--- a/campus-backend/src/main/java/com/campus/life/service/HomeworkService.java
++++ /dev/null
+@@ -1,50 +0,0 @@
+-package com.campus.life.service;
+-
+-import com.baomidou.mybatisplus.extension.service.IService;
+-import com.campus.life.dto.HomeworkCreateRequest;
+-import com.campus.life.dto.HomeworkSubmitRequest;
+-import com.campus.life.dto.HomeworkVO;
+-import com.campus.life.entity.Homework;
+-import com.campus.life.entity.HomeworkSubmission;
+-
+-import java.util.List;
+-
+-/**
+- * 作业服务接口
+- */
+-public interface HomeworkService extends IService<Homework> {
+-
+-    /**
+-     * 创建作业
+-     *
+-     * @param teacherId 教师ID
+-     * @param request   创建作业请求
+-     * @return 作业VO
+-     */
+-    HomeworkVO createHomework(Long teacherId, HomeworkCreateRequest request);
+-
+-    /**
+-     * 获取课程的作业列表
+-     *
+-     * @param courseId 课程ID
+-     * @return 作业VO列表
+-     */
+-    List<HomeworkVO> getCourseHomeworks(Long courseId);
+-
+-    /**
+-     * 提交作业
+-     *
+-     * @param userId  用户ID
+-     * @param request 提交作业请求
+-     * @return 作业提交记录
+-     */
+-    HomeworkSubmission submitHomework(Long userId, HomeworkSubmitRequest request);
+-
+-    /**
+-     * 获取我的作业提交记录
+-     *
+-     * @param userId 用户ID
+-     * @return 作业提交记录列表
+-     */
+-    List<HomeworkSubmission> getMySubmissions(Long userId);
+-}
+\ No newline at end of file
+diff --git a/campus-backend/src/main/java/com/campus/life/service/PostService.java b/campus-backend/src/main/java/com/campus/life/service/PostService.java
+deleted file mode 100644
+index d7b1bf8..0000000
+--- a/campus-backend/src/main/java/com/campus/life/service/PostService.java
++++ /dev/null
+@@ -1,71 +0,0 @@
+-package com.campus.life.service;
+-
+-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+-import com.campus.life.common.UserType;
+-import com.campus.life.dto.AdminPostVO;
+-import com.campus.life.dto.PostCommentRequest;
+-import com.campus.life.dto.PostCommentVO;
+-import com.campus.life.dto.PostCreateRequest;
+-import com.campus.life.dto.PostVO;
+-import org.springframework.web.multipart.MultipartFile;
+-
+-import java.util.List;
+-
+-/**
+- * 校园广场动态服务
+- *
+- * <p>与失物招领一致，按当前登录用户身份在 student_post / teacher_post
+- * 两套表之间派发：学生只能看到并操作学生动态，教师只能看到并操作教师动态。
+- */
+-public interface PostService {
+-
+-    /**
+-     * 分页查询动态列表
+-     *
+-     * @param topic   话题筛选；为空 / "全部" / "all" 表示不筛选
+-     * @param keyword 关键词，对动态内容与话题做模糊匹配；为空表示不筛选
+-     */
+-    Page<PostVO> list(Long current, Long size, String topic, String keyword);
+-
+-    /** 当前登录用户发布的动态 */
+-    Page<PostVO> myList(Long current, Long size);
+-
+-    /** 发布动态 */
+-    PostVO publish(PostCreateRequest request);
+-
+-    /** 删除自己的动态（含评论与点赞级联清理） */
+-    void delete(Long id);
+-
+-    /** 点赞 / 取消点赞（幂等切换），返回更新后的动态 */
+-    PostVO toggleLike(Long id);
+-
+-    /** 动态的评论列表（按时间正序） */
+-    List<PostCommentVO> listComments(Long postId);
+-
+-    /** 发表评论 */
+-    PostCommentVO addComment(Long postId, PostCommentRequest request);
+-
+-    /**
+-     * 上传动态配图
+-     *
+-     * @return 可直接对外访问的相对地址，如 /uploads/post/ps_s1_20260925210101a1b2.jpg
+-     */
+-    String uploadImage(MultipartFile file);
+-
+-    // MARK: - 管理端
+-
+-    /**
+-     * 管理端：动态分页列表
+-     *
+-     * <p>与 {@link #list} 不同：不过滤 {@code status}（管理员需看到被隐藏的动态）、
+-     * 不按当前登录身份派发表，并**不做匿名脱敏**（下发真实作者账号与姓名）。
+-     *
+-     * @param keyword   关键词，匹配内容 / 话题；为空不筛选
+-     * @param anonymous 匿名筛选：1-只看匿名，0-只看实名，null-全部
+-     * @param type      动态归属表：STUDENT / TEACHER（两表主键会撞号，必须显式指定）
+-     */
+-    Page<AdminPostVO> adminList(Long current, Long size, String keyword, Integer anonymous, UserType type);
+-
+-    /** 管理端：动态详情（含配图与评论，展示真实作者） */
+-    AdminPostVO adminDetail(Long id, UserType type);
+-}
+diff --git a/campus-backend/src/main/java/com/campus/life/service/impl/FileStorageServiceImpl.java b/campus-backend/src/main/java/com/campus/life/service/impl/FileStorageServiceImpl.java
+index ef6d86c..11f4f3b 100644
+--- a/campus-backend/src/main/java/com/campus/life/service/impl/FileStorageServiceImpl.java
++++ b/campus-backend/src/main/java/com/campus/life/service/impl/FileStorageServiceImpl.java
+@@ -59,30 +59,16 @@ public class FileStorageServiceImpl implements FileStorageService {
+     @Value("${file.upload.avatar-url-prefix:/uploads/avatar/}")
+     private String avatarUrlPrefix;
+ 
+-    @Value("${file.upload.post-dir:./uploads/post}")
+-    private String postDir;
+-
+-    @Value("${file.upload.post-url-prefix:/uploads/post/}")
+-    private String postUrlPrefix;
+-
+     /** 头像目录绝对路径 */
+     private Path avatarRoot;
+ 
+     /** 对外访问前缀，统一保证以 / 开头并以 / 结尾 */
+     private String normalizedUrlPrefix;
+ 
+-    /** 动态配图目录绝对路径 */
+-    private Path postRoot;
+-
+-    /** 动态配图对外访问前缀，统一保证以 / 开头并以 / 结尾 */
+-    private String normalizedPostUrlPrefix;
+-
+     @PostConstruct
+     public void init() {
+         this.avatarRoot = initRoot(avatarDir, "头像");
+         this.normalizedUrlPrefix = normalizePrefix(avatarUrlPrefix, "/uploads/avatar/");
+-        this.postRoot = initRoot(postDir, "动态配图");
+-        this.normalizedPostUrlPrefix = normalizePrefix(postUrlPrefix, "/uploads/post/");
+     }
+ 
+     /** 解析目录为绝对路径并确保存在 */
+@@ -117,14 +103,6 @@ public class FileStorageServiceImpl implements FileStorageService {
+                 ResultCode.AVATAR_TYPE_UNSUPPORTED, ResultCode.AVATAR_SAVE_FAILED);
+     }
+ 
+-    @Override
+-    public String savePostImage(MultipartFile file, UserType userType, Long userId) {
+-        return saveImage(file, postRoot, normalizedPostUrlPrefix, "ps_", userType, userId,
+-                MAX_POST_IMAGE_SIZE, "动态配图",
+-                ResultCode.POST_IMAGE_EMPTY, ResultCode.POST_IMAGE_TOO_LARGE,
+-                ResultCode.POST_IMAGE_TYPE_UNSUPPORTED, ResultCode.POST_IMAGE_SAVE_FAILED);
+-    }
+-
+     /**
+      * 图片落盘的统一实现：校验 → 服务端生成文件名 → 写入 → 返回相对 URL
+      */
+@@ -196,11 +174,6 @@ public class FileStorageServiceImpl implements FileStorageService {
+         return locationOf(avatarRoot);
+     }
+ 
+-    @Override
+-    public String getPostImageRootLocation() {
+-        return locationOf(postRoot);
+-    }
+-
+     private String locationOf(Path root) {
+         String location = root.toUri().toString();
+         // Spring 的 resource location 必须以 / 结尾，否则最后一级目录会被当作文件名前缀
+@@ -226,7 +199,7 @@ public class FileStorageServiceImpl implements FileStorageService {
+ 
+     /**
+      * 生成服务端文件名：<前缀><身份首字母><主键>_<时间戳><4位随机>.<扩展名>
+-     * 例：av_s12_20260923010203a1b2.jpg（头像） / ps_t3_2026092521010123ab.jpg（动态配图）
++     * 例：av_s12_20260923010203a1b2.jpg（头像）
+      */
+     private String buildFileName(String namePrefix, UserType userType, Long userId, String extension) {
+         String typeTag = userType == null
+diff --git a/campus-backend/src/main/java/com/campus/life/service/impl/HomeworkServiceImpl.java b/campus-backend/src/main/java/com/campus/life/service/impl/HomeworkServiceImpl.java
+deleted file mode 100644
+index f4b75cc..0000000
+--- a/campus-backend/src/main/java/com/campus/life/service/impl/HomeworkServiceImpl.java
++++ /dev/null
+@@ -1,145 +0,0 @@
+-package com.campus.life.service.impl;
+-
+-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+-import com.campus.life.common.BusinessException;
+-import com.campus.life.common.ResultCode;
+-import com.campus.life.dto.HomeworkCreateRequest;
+-import com.campus.life.dto.HomeworkSubmitRequest;
+-import com.campus.life.dto.HomeworkVO;
+-import com.campus.life.entity.Homework;
+-import com.campus.life.entity.HomeworkSubmission;
+-import com.campus.life.mapper.HomeworkMapper;
+-import com.campus.life.mapper.HomeworkSubmissionMapper;
+-import com.campus.life.service.HomeworkService;
+-import lombok.RequiredArgsConstructor;
+-import lombok.extern.slf4j.Slf4j;
+-import org.springframework.stereotype.Service;
+-import org.springframework.transaction.annotation.Transactional;
+-
+-import java.time.LocalDateTime;
+-import java.util.List;
+-import java.util.stream.Collectors;
+-
+-/**
+- * 作业服务实现
+- */
+-@Slf4j
+-@Service
+-@RequiredArgsConstructor
+-public class HomeworkServiceImpl extends ServiceImpl<HomeworkMapper, Homework> implements HomeworkService {
+-
+-    private final HomeworkSubmissionMapper homeworkSubmissionMapper;
+-
+-    @Override
+-    @Transactional(rollbackFor = Exception.class)
+-    public HomeworkVO createHomework(Long teacherId, HomeworkCreateRequest request) {
+-        validateDeadline(request.getDeadline());
+-
+-        Homework homework = new Homework();
+-        homework.setCourseId(request.getCourseId());
+-        homework.setCourseName(request.getCourseName());
+-        homework.setTeacherId(teacherId);
+-        homework.setTitle(request.getTitle());
+-        homework.setContent(request.getContent());
+-        homework.setType(request.getType());
+-        homework.setDeadline(request.getDeadline());
+-        homework.setStatus("published");
+-        save(homework);
+-
+-        log.info("创建作业 | teacherId={} | homeworkId={} | title={}", teacherId, homework.getId(), homework.getTitle());
+-
+-        return toVO(homework, teacherId, 0);
+-    }
+-
+-    @Override
+-    public List<HomeworkVO> getCourseHomeworks(Long courseId) {
+-        List<Homework> list = list(new LambdaQueryWrapper<Homework>()
+-                .eq(Homework::getCourseId, courseId)
+-                .eq(Homework::getStatus, "published")
+-                .orderByDesc(Homework::getDeadline));
+-        return list.stream()
+-                .map(h -> {
+-                    long submissionCount = homeworkSubmissionMapper.selectCount(
+-                            new LambdaQueryWrapper<HomeworkSubmission>()
+-                                    .eq(HomeworkSubmission::getHomeworkId, h.getId()));
+-                    return toVO(h, h.getTeacherId(), (int) submissionCount);
+-                })
+-                .collect(Collectors.toList());
+-    }
+-
+-    @Override
+-    @Transactional(rollbackFor = Exception.class)
+-    public HomeworkSubmission submitHomework(Long userId, HomeworkSubmitRequest request) {
+-        Homework homework = getById(request.getHomeworkId());
+-        if (homework == null) {
+-            throw new BusinessException(ResultCode.HOMEWORK_NOT_EXIST);
+-        }
+-
+-        checkDuplicateSubmission(userId, homework.getId());
+-
+-        boolean deadlinePassed = LocalDateTime.now().isAfter(homework.getDeadline());
+-
+-        HomeworkSubmission submission = new HomeworkSubmission();
+-        submission.setHomeworkId(homework.getId());
+-        submission.setUserId(userId);
+-        submission.setContent(request.getContent());
+-        submission.setAttachments(request.getAttachments());
+-        submission.setSubmitTime(LocalDateTime.now());
+-        submission.setStatus(deadlinePassed ? "late" : "submitted");
+-        homeworkSubmissionMapper.insert(submission);
+-
+-        log.info("提交作业 | userId={} | homeworkId={} | status={}", userId, homework.getId(), submission.getStatus());
+-
+-        return submission;
+-    }
+-
+-    @Override
+-    public List<HomeworkSubmission> getMySubmissions(Long userId) {
+-        return homeworkSubmissionMapper.selectList(new LambdaQueryWrapper<HomeworkSubmission>()
+-                .eq(HomeworkSubmission::getUserId, userId)
+-                .orderByDesc(HomeworkSubmission::getSubmitTime));
+-    }
+-
+-    /**
+-     * 校验截止时间不能早于当前时间
+-     */
+-    private void validateDeadline(LocalDateTime deadline) {
+-        if (deadline.isBefore(LocalDateTime.now())) {
+-            throw new BusinessException("截止时间不能早于当前时间");
+-        }
+-    }
+-
+-    /**
+-     * 重复提交检查：同一用户对同一作业只能提交一次
+-     */
+-    private void checkDuplicateSubmission(Long userId, Long homeworkId) {
+-        Long count = homeworkSubmissionMapper.selectCount(new LambdaQueryWrapper<HomeworkSubmission>()
+-                .eq(HomeworkSubmission::getUserId, userId)
+-                .eq(HomeworkSubmission::getHomeworkId, homeworkId));
+-        if (count > 0) {
+-            throw new BusinessException(ResultCode.HOMEWORK_ALREADY_SUBMITTED);
+-        }
+-    }
+-
+-    /**
+-     * 转换为 VO
+-     */
+-    private HomeworkVO toVO(Homework homework, Long teacherId, int submissionCount) {
+-        HomeworkVO vo = new HomeworkVO();
+-        vo.setId(homework.getId());
+-        vo.setCreateTime(homework.getCreateTime());
+-        vo.setUpdateTime(homework.getUpdateTime());
+-        vo.setCourseId(homework.getCourseId());
+-        vo.setCourseName(homework.getCourseName());
+-        vo.setTeacherId(teacherId);
+-        vo.setTitle(homework.getTitle());
+-        vo.setContent(homework.getContent());
+-        vo.setType(homework.getType());
+-        vo.setDeadline(homework.getDeadline());
+-        vo.setAttachments(homework.getAttachments());
+-        vo.setStatus(homework.getStatus());
+-        vo.setSubmissionCount(submissionCount);
+-        return vo;
+-    }
+-}
+\ No newline at end of file
+diff --git a/campus-backend/src/main/java/com/campus/life/service/impl/PostServiceImpl.java b/campus-backend/src/main/java/com/campus/life/service/impl/PostServiceImpl.java
+deleted file mode 100644
+index 825bde5..0000000
+--- a/campus-backend/src/main/java/com/campus/life/service/impl/PostServiceImpl.java
++++ /dev/null
+@@ -1,749 +0,0 @@
+-package com.campus.life.service.impl;
+-
+-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+-import com.campus.life.common.BusinessException;
+-import com.campus.life.common.ResultCode;
+-import com.campus.life.common.UserType;
+-import com.campus.life.dto.AdminPostCommentVO;
+-import com.campus.life.dto.AdminPostVO;
+-import com.campus.life.dto.PostCommentRequest;
+-import com.campus.life.dto.PostCommentVO;
+-import com.campus.life.dto.PostCreateRequest;
+-import com.campus.life.dto.PostVO;
+-import com.campus.life.entity.Post;
+-import com.campus.life.entity.PostComment;
+-import com.campus.life.entity.PostLike;
+-import com.campus.life.entity.Student;
+-import com.campus.life.entity.StudentPost;
+-import com.campus.life.entity.StudentPostComment;
+-import com.campus.life.entity.StudentPostLike;
+-import com.campus.life.entity.Teacher;
+-import com.campus.life.entity.TeacherPost;
+-import com.campus.life.entity.TeacherPostComment;
+-import com.campus.life.entity.TeacherPostLike;
+-import com.campus.life.mapper.StudentMapper;
+-import com.campus.life.mapper.StudentPostCommentMapper;
+-import com.campus.life.mapper.StudentPostLikeMapper;
+-import com.campus.life.mapper.StudentPostMapper;
+-import com.campus.life.mapper.TeacherMapper;
+-import com.campus.life.mapper.TeacherPostCommentMapper;
+-import com.campus.life.mapper.TeacherPostLikeMapper;
+-import com.campus.life.mapper.TeacherPostMapper;
+-import com.campus.life.service.FileStorageService;
+-import com.campus.life.service.PostService;
+-import com.campus.life.utils.UserContext;
+-import lombok.RequiredArgsConstructor;
+-import lombok.extern.slf4j.Slf4j;
+-import org.springframework.stereotype.Service;
+-import org.springframework.transaction.annotation.Transactional;
+-import org.springframework.util.CollectionUtils;
+-import org.springframework.util.StringUtils;
+-import org.springframework.web.multipart.MultipartFile;
+-
+-import java.util.ArrayList;
+-import java.util.Collections;
+-import java.util.HashMap;
+-import java.util.HashSet;
+-import java.util.List;
+-import java.util.Map;
+-import java.util.Set;
+-import java.util.stream.Collectors;
+-
+-/**
+- * 校园广场动态服务实现
+- *
+- * <p>按当前登录用户类型在 student_* / teacher_* 两套表之间派发；
+- * 列表接口批量补全「作者昵称/头像」与「当前用户点赞状态」，避免 N+1 查询。
+- */
+-@Slf4j
+-@Service
+-@RequiredArgsConstructor
+-public class PostServiceImpl implements PostService {
+-
+-    /** 动态状态：1-正常 */
+-    private static final int STATUS_NORMAL = 1;
+-
+-    /** 匿名标记：1-匿名 */
+-    private static final Integer ANONYMOUS_YES = 1;
+-
+-    /** 匿名动态对普通用户展示的统一昵称（真实姓名只在管理端可见） */
+-    private static final String ANONYMOUS_NICKNAME = "匿名用户";
+-
+-    /** 前端「全部」话题的两种写法 */
+-    private static final String TOPIC_ALL = "全部";
+-    private static final String TOPIC_ALL_EN = "all";
+-
+-    private final StudentPostMapper studentPostMapper;
+-    private final TeacherPostMapper teacherPostMapper;
+-    private final StudentPostCommentMapper studentCommentMapper;
+-    private final TeacherPostCommentMapper teacherCommentMapper;
+-    private final StudentPostLikeMapper studentLikeMapper;
+-    private final TeacherPostLikeMapper teacherLikeMapper;
+-    private final StudentMapper studentMapper;
+-    private final TeacherMapper teacherMapper;
+-    private final FileStorageService fileStorageService;
+-
+-    // MARK: - 查询
+-
+-    @Override
+-    public Page<PostVO> list(Long current, Long size, String topic, String keyword) {
+-        long cur = current == null || current < 1 ? 1L : current;
+-        long sz = size == null || size < 1 ? 10L : size;
+-
+-        if (currentType() == UserType.TEACHER) {
+-            LambdaQueryWrapper<TeacherPost> wrapper = new LambdaQueryWrapper<TeacherPost>()
+-                    .eq(TeacherPost::getStatus, STATUS_NORMAL);
+-            applyTopicFilter(wrapper, topic, TeacherPost::getTopic);
+-            applyKeywordFilter(wrapper, keyword, TeacherPost::getContent, TeacherPost::getTopic);
+-            wrapper.orderByDesc(TeacherPost::getCreateTime);
+-            Page<TeacherPost> page = teacherPostMapper.selectPage(new Page<>(cur, sz), wrapper);
+-            return buildPage(page, page.getRecords(), UserType.TEACHER);
+-        }
+-
+-        LambdaQueryWrapper<StudentPost> wrapper = new LambdaQueryWrapper<StudentPost>()
+-                .eq(StudentPost::getStatus, STATUS_NORMAL);
+-        applyTopicFilter(wrapper, topic, StudentPost::getTopic);
+-        applyKeywordFilter(wrapper, keyword, StudentPost::getContent, StudentPost::getTopic);
+-        wrapper.orderByDesc(StudentPost::getCreateTime);
+-        Page<StudentPost> page = studentPostMapper.selectPage(new Page<>(cur, sz), wrapper);
+-        return buildPage(page, page.getRecords(), UserType.STUDENT);
+-    }
+-
+-    @Override
+-    public Page<PostVO> myList(Long current, Long size) {
+-        long cur = current == null || current < 1 ? 1L : current;
+-        long sz = size == null || size < 1 ? 10L : size;
+-        Long userId = requireLogin();
+-
+-        if (currentType() == UserType.TEACHER) {
+-            LambdaQueryWrapper<TeacherPost> wrapper = new LambdaQueryWrapper<TeacherPost>()
+-                    .eq(TeacherPost::getUserId, userId)
+-                    .eq(TeacherPost::getStatus, STATUS_NORMAL)
+-                    .orderByDesc(TeacherPost::getCreateTime);
+-            Page<TeacherPost> page = teacherPostMapper.selectPage(new Page<>(cur, sz), wrapper);
+-            return buildPage(page, page.getRecords(), UserType.TEACHER);
+-        }
+-
+-        LambdaQueryWrapper<StudentPost> wrapper = new LambdaQueryWrapper<StudentPost>()
+-                .eq(StudentPost::getUserId, userId)
+-                .eq(StudentPost::getStatus, STATUS_NORMAL)
+-                .orderByDesc(StudentPost::getCreateTime);
+-        Page<StudentPost> page = studentPostMapper.selectPage(new Page<>(cur, sz), wrapper);
+-        return buildPage(page, page.getRecords(), UserType.STUDENT);
+-    }
+-
+-    // MARK: - 发布 / 删除
+-
+-    @Override
+-    @Transactional(rollbackFor = Exception.class)
+-    public PostVO publish(PostCreateRequest request) {
+-        Long userId = requireLogin();
+-        String content = request.getContent() == null ? "" : request.getContent().trim();
+-        if (content.isEmpty()) {
+-            throw new BusinessException(ResultCode.POST_CONTENT_EMPTY);
+-        }
+-
+-        UserType type = currentType();
+-        Post post = newPostRecord();
+-        post.setUserId(userId);
+-        post.setContent(content);
+-
+-        String topic = request.getTopic() == null ? "" : request.getTopic().trim();
+-        post.setTopic(topic.isEmpty() ? null : topic);
+-
+-        // 匿名发布：不传 / false 一律落 0（实名），避免 null 与 0 并存导致筛选条件漏行
+-        post.setAnonymous(Boolean.TRUE.equals(request.getAnonymous()) ? 1 : 0);
+-
+-        if (!CollectionUtils.isEmpty(request.getImages())) {
+-            String images = request.getImages().stream()
+-                    .filter(StringUtils::hasText)
+-                    .map(String::trim)
+-                    .collect(Collectors.joining(","));
+-            post.setImages(images.isEmpty() ? null : images);
+-        }
+-
+-        post.setLikeCount(0);
+-        post.setCommentCount(0);
+-        post.setStatus(STATUS_NORMAL);
+-        insertPost(post);
+-
+-        log.info("发布校园动态 | userType={} | userId={} | postId={}", type, userId, post.getId());
+-        List<PostVO> vos = toPostVOList(Collections.singletonList(post), type);
+-        return vos.isEmpty() ? new PostVO() : vos.get(0);
+-    }
+-
+-    @Override
+-    @Transactional(rollbackFor = Exception.class)
+-    public void delete(Long id) {
+-        UserType type = currentType();
+-        Long userId = requireLogin();
+-        Post post = selectPostById(id, type);
+-        if (post == null) {
+-            throw new BusinessException(ResultCode.POST_NOT_EXIST);
+-        }
+-        if (!userId.equals(post.getUserId())) {
+-            throw new BusinessException(ResultCode.POST_NO_PERMISSION);
+-        }
+-
+-        // 两张表都没有 deleted 列，删除即物理删除；评论与点赞一并清理，避免脏数据
+-        deletePostRow(id, type);
+-        deleteCommentsByPost(id, type);
+-        deleteLikesByPost(id, type);
+-        log.info("删除校园动态 | userType={} | userId={} | postId={}", type, userId, id);
+-    }
+-
+-    // MARK: - 点赞
+-
+-    @Override
+-    @Transactional(rollbackFor = Exception.class)
+-    public PostVO toggleLike(Long id) {
+-        UserType type = currentType();
+-        Long userId = requireLogin();
+-        Post post = selectPostById(id, type);
+-        if (post == null) {
+-            throw new BusinessException(ResultCode.POST_NOT_EXIST);
+-        }
+-
+-        int likeCount = post.getLikeCount() == null ? 0 : post.getLikeCount();
+-        PostLike existing = selectLike(id, userId, type);
+-        if (existing != null) {
+-            deleteLikeRow(existing, type);
+-            likeCount = Math.max(0, likeCount - 1);
+-        } else {
+-            insertLike(newLikeRecord(id, userId), type);
+-            likeCount = likeCount + 1;
+-        }
+-
+-        post.setLikeCount(likeCount);
+-        updatePost(post);
+-
+-        List<PostVO> vos = toPostVOList(Collections.singletonList(post), type);
+-        return vos.isEmpty() ? new PostVO() : vos.get(0);
+-    }
+-
+-    // MARK: - 评论
+-
+-    @Override
+-    public List<PostCommentVO> listComments(Long postId) {
+-        UserType type = currentType();
+-        Post post = selectPostById(postId, type);
+-        if (post == null) {
+-            throw new BusinessException(ResultCode.POST_NOT_EXIST);
+-        }
+-        Long userId = UserContext.getUserId();
+-
+-        if (type == UserType.TEACHER) {
+-            List<TeacherPostComment> rows = teacherCommentMapper.selectList(
+-                    new LambdaQueryWrapper<TeacherPostComment>()
+-                            .eq(TeacherPostComment::getPostId, postId)
+-                            .orderByAsc(TeacherPostComment::getCreateTime));
+-            return toCommentVOList(rows, type, userId);
+-        }
+-
+-        List<StudentPostComment> rows = studentCommentMapper.selectList(
+-                new LambdaQueryWrapper<StudentPostComment>()
+-                        .eq(StudentPostComment::getPostId, postId)
+-                        .orderByAsc(StudentPostComment::getCreateTime));
+-        return toCommentVOList(rows, type, userId);
+-    }
+-
+-    @Override
+-    @Transactional(rollbackFor = Exception.class)
+-    public PostCommentVO addComment(Long postId, PostCommentRequest request) {
+-        UserType type = currentType();
+-        Long userId = requireLogin();
+-        Post post = selectPostById(postId, type);
+-        if (post == null) {
+-            throw new BusinessException(ResultCode.POST_NOT_EXIST);
+-        }
+-
+-        PostComment comment = newCommentRecord();
+-        comment.setPostId(postId);
+-        comment.setUserId(userId);
+-        comment.setContent(request.getContent().trim());
+-        comment.setParentId(request.getParentId());
+-        insertComment(comment, type);
+-
+-        int commentCount = post.getCommentCount() == null ? 0 : post.getCommentCount();
+-        post.setCommentCount(commentCount + 1);
+-        updatePost(post);
+-
+-        List<PostCommentVO> vos = toCommentVOList(Collections.singletonList(comment), type, userId);
+-        return vos.isEmpty() ? new PostCommentVO() : vos.get(0);
+-    }
+-
+-    // MARK: - 图片
+-
+-    @Override
+-    public String uploadImage(MultipartFile file) {
+-        return fileStorageService.savePostImage(file, currentType(), UserContext.getUserId());
+-    }
+-
+-    // MARK: - 列表组装
+-
+-    private <T> void applyTopicFilter(LambdaQueryWrapper<T> wrapper,
+-                                     String topic,
+-                                     com.baomidou.mybatisplus.core.toolkit.support.SFunction<T, String> topicColumn) {
+-        if (!StringUtils.hasText(topic)) {
+-            return;
+-        }
+-        String value = topic.trim();
+-        if (TOPIC_ALL.equals(value) || TOPIC_ALL_EN.equalsIgnoreCase(value)) {
+-            return;
+-        }
+-        wrapper.eq(topicColumn, value);
+-    }
+-
+-    /**
+-     * 关键词模糊匹配：命中「动态内容」或「话题」任一列即可。
+-     * 与 applyTopicFilter 一致，空关键词直接跳过，不影响原有查询结果。
+-     */
+-    private <T> void applyKeywordFilter(LambdaQueryWrapper<T> wrapper,
+-                                        String keyword,
+-                                        com.baomidou.mybatisplus.core.toolkit.support.SFunction<T, String> contentColumn,
+-                                        com.baomidou.mybatisplus.core.toolkit.support.SFunction<T, String> topicColumn) {
+-        if (!StringUtils.hasText(keyword)) {
+-            return;
+-        }
+-        String value = keyword.trim();
+-        if (value.isEmpty()) {
+-            return;
+-        }
+-        wrapper.and(w -> w.like(contentColumn, value).or().like(topicColumn, value));
+-    }
+-
+-    private Page<PostVO> buildPage(Page<?> source, List<? extends Post> records, UserType type) {
+-        Page<PostVO> result = new Page<>(source.getCurrent(), source.getSize());
+-        result.setTotal(source.getTotal());
+-        result.setRecords(toPostVOList(records, type));
+-        return result;
+-    }
+-
+-    private List<PostVO> toPostVOList(List<? extends Post> posts, UserType type) {
+-        List<PostVO> list = new ArrayList<>();
+-        if (CollectionUtils.isEmpty(posts)) {
+-            return list;
+-        }
+-
+-        Long currentUserId = UserContext.getUserId();
+-
+-        // 1. 批量取作者昵称 / 头像，避免逐条查询
+-        Set<Long> authorIds = new HashSet<>();
+-        List<Long> postIds = new ArrayList<>();
+-        for (Post post : posts) {
+-            if (post.getUserId() != null) {
+-                authorIds.add(post.getUserId());
+-            }
+-            postIds.add(post.getId());
+-        }
+-        Map<Long, String> nicknameMap = new HashMap<>();
+-        Map<Long, String> avatarMap = new HashMap<>();
+-        loadAuthorInfo(new ArrayList<>(authorIds), type, nicknameMap, avatarMap);
+-
+-        // 2. 批量取当前用户的点赞集合
+-        Set<Long> likedPostIds = loadLikedPostIds(postIds, currentUserId, type);
+-
+-        for (Post post : posts) {
+-            PostVO vo = new PostVO();
+-            boolean anonymous = ANONYMOUS_YES.equals(post.getAnonymous());
+-            boolean mine = currentUserId != null && currentUserId.equals(post.getUserId());
+-
+-            vo.setId(post.getId());
+-            vo.setUserType(type.name());
+-            vo.setAnonymous(anonymous);
+-            vo.setMine(mine);
+-            // 匿名动态一律隐藏作者身份（对本人和他人一致，避免「本人视图泄露」这种边界）；
+-            // 本人仍能通过 mine=true 看到删除入口，从而识别并管理自己发的匿名帖。
+-            if (anonymous) {
+-                vo.setUserId(null);
+-                vo.setNickname(ANONYMOUS_NICKNAME);
+-                vo.setAvatar("");
+-            } else {
+-                vo.setUserId(post.getUserId());
+-                vo.setNickname(nicknameMap.getOrDefault(post.getUserId(), ""));
+-                vo.setAvatar(avatarMap.getOrDefault(post.getUserId(), ""));
+-            }
+-            vo.setContent(post.getContent());
+-            vo.setImages(splitImages(post.getImages()));
+-            vo.setVideoUrl(post.getVideoUrl());
+-            vo.setTopic(post.getTopic());
+-            vo.setLikeCount(post.getLikeCount() == null ? 0 : post.getLikeCount());
+-            vo.setCommentCount(post.getCommentCount() == null ? 0 : post.getCommentCount());
+-            vo.setLiked(likedPostIds.contains(post.getId()));
+-            vo.setCreateTime(post.getCreateTime());
+-            list.add(vo);
+-        }
+-        return list;
+-    }
+-
+-    private List<PostCommentVO> toCommentVOList(List<? extends PostComment> comments,
+-                                                UserType type,
+-                                                Long currentUserId) {
+-        List<PostCommentVO> list = new ArrayList<>();
+-        if (CollectionUtils.isEmpty(comments)) {
+-            return list;
+-        }
+-
+-        Set<Long> authorIds = new HashSet<>();
+-        for (PostComment comment : comments) {
+-            if (comment.getUserId() != null) {
+-                authorIds.add(comment.getUserId());
+-            }
+-        }
+-        Map<Long, String> nicknameMap = new HashMap<>();
+-        Map<Long, String> avatarMap = new HashMap<>();
+-        loadAuthorInfo(new ArrayList<>(authorIds), type, nicknameMap, avatarMap);
+-
+-        for (PostComment comment : comments) {
+-            PostCommentVO vo = new PostCommentVO();
+-            vo.setId(comment.getId());
+-            vo.setPostId(comment.getPostId());
+-            vo.setUserId(comment.getUserId());
+-            vo.setUserType(type.name());
+-            vo.setNickname(nicknameMap.getOrDefault(comment.getUserId(), ""));
+-            vo.setAvatar(avatarMap.getOrDefault(comment.getUserId(), ""));
+-            vo.setContent(comment.getContent());
+-            vo.setParentId(comment.getParentId());
+-            vo.setMine(currentUserId != null && currentUserId.equals(comment.getUserId()));
+-            vo.setCreateTime(comment.getCreateTime());
+-            list.add(vo);
+-        }
+-        return list;
+-    }
+-
+-    private void loadAuthorInfo(List<Long> authorIds,
+-                                UserType type,
+-                                Map<Long, String> nicknameMap,
+-                                Map<Long, String> avatarMap) {
+-        if (CollectionUtils.isEmpty(authorIds)) {
+-            return;
+-        }
+-        if (type == UserType.TEACHER) {
+-            List<Teacher> teachers = teacherMapper.selectBatchIds(authorIds);
+-            for (Teacher teacher : teachers) {
+-                nicknameMap.put(teacher.getId(), teacher.getName());
+-                avatarMap.put(teacher.getId(), teacher.getAvatar());
+-            }
+-        } else {
+-            List<Student> students = studentMapper.selectBatchIds(authorIds);
+-            for (Student student : students) {
+-                nicknameMap.put(student.getId(), student.getName());
+-                avatarMap.put(student.getId(), student.getAvatar());
+-            }
+-        }
+-    }
+-
+-    private Set<Long> loadLikedPostIds(List<Long> postIds, Long userId, UserType type) {
+-        Set<Long> liked = new HashSet<>();
+-        if (userId == null || CollectionUtils.isEmpty(postIds)) {
+-            return liked;
+-        }
+-        if (type == UserType.TEACHER) {
+-            List<TeacherPostLike> rows = teacherLikeMapper.selectList(
+-                    new LambdaQueryWrapper<TeacherPostLike>()
+-                            .eq(TeacherPostLike::getUserId, userId)
+-                            .in(TeacherPostLike::getPostId, postIds));
+-            for (TeacherPostLike row : rows) {
+-                liked.add(row.getPostId());
+-            }
+-        } else {
+-            List<StudentPostLike> rows = studentLikeMapper.selectList(
+-                    new LambdaQueryWrapper<StudentPostLike>()
+-                            .eq(StudentPostLike::getUserId, userId)
+-                            .in(StudentPostLike::getPostId, postIds));
+-            for (StudentPostLike row : rows) {
+-                liked.add(row.getPostId());
+-            }
+-        }
+-        return liked;
+-    }
+-
+-    private List<String> splitImages(String images) {
+-        List<String> result = new ArrayList<>();
+-        if (!StringUtils.hasText(images)) {
+-            return result;
+-        }
+-        String[] parts = images.split(",");
+-        for (String part : parts) {
+-            String value = part.trim();
+-            if (!value.isEmpty()) {
+-                result.add(value);
+-            }
+-        }
+-        return result;
+-    }
+-
+-    // MARK: - 双表派发基础方法
+-
+-    private UserType currentType() {
+-        UserType type = UserContext.getUserTypeEnum();
+-        return type == null ? UserType.STUDENT : type;
+-    }
+-
+-    private Long requireLogin() {
+-        Long userId = UserContext.getUserId();
+-        if (userId == null) {
+-            throw new BusinessException(ResultCode.UNAUTHORIZED, "未登录");
+-        }
+-        return userId;
+-    }
+-
+-    private Post newPostRecord() {
+-        return currentType() == UserType.TEACHER ? new TeacherPost() : new StudentPost();
+-    }
+-
+-    private PostComment newCommentRecord() {
+-        return currentType() == UserType.TEACHER ? new TeacherPostComment() : new StudentPostComment();
+-    }
+-
+-    private PostLike newLikeRecord(Long postId, Long userId) {
+-        PostLike like = currentType() == UserType.TEACHER ? new TeacherPostLike() : new StudentPostLike();
+-        like.setPostId(postId);
+-        like.setUserId(userId);
+-        return like;
+-    }
+-
+-    private Post selectPostById(Long id, UserType type) {
+-        if (id == null) {
+-            return null;
+-        }
+-        return type == UserType.TEACHER ? teacherPostMapper.selectById(id) : studentPostMapper.selectById(id);
+-    }
+-
+-    private void insertPost(Post post) {
+-        if (post instanceof TeacherPost) {
+-            teacherPostMapper.insert((TeacherPost) post);
+-        } else {
+-            studentPostMapper.insert((StudentPost) post);
+-        }
+-    }
+-
+-    private void updatePost(Post post) {
+-        if (post instanceof TeacherPost) {
+-            teacherPostMapper.updateById((TeacherPost) post);
+-        } else {
+-            studentPostMapper.updateById((StudentPost) post);
+-        }
+-    }
+-
+-    private void deletePostRow(Long id, UserType type) {
+-        if (type == UserType.TEACHER) {
+-            teacherPostMapper.deleteById(id);
+-        } else {
+-            studentPostMapper.deleteById(id);
+-        }
+-    }
+-
+-    private void insertComment(PostComment comment, UserType type) {
+-        if (comment instanceof TeacherPostComment) {
+-            teacherCommentMapper.insert((TeacherPostComment) comment);
+-        } else {
+-            studentCommentMapper.insert((StudentPostComment) comment);
+-        }
+-    }
+-
+-    private void deleteCommentsByPost(Long postId, UserType type) {
+-        if (type == UserType.TEACHER) {
+-            teacherCommentMapper.delete(new LambdaQueryWrapper<TeacherPostComment>()
+-                    .eq(TeacherPostComment::getPostId, postId));
+-        } else {
+-            studentCommentMapper.delete(new LambdaQueryWrapper<StudentPostComment>()
+-                    .eq(StudentPostComment::getPostId, postId));
+-        }
+-    }
+-
+-    private PostLike selectLike(Long postId, Long userId, UserType type) {
+-        if (type == UserType.TEACHER) {
+-            List<TeacherPostLike> rows = teacherLikeMapper.selectList(new LambdaQueryWrapper<TeacherPostLike>()
+-                    .eq(TeacherPostLike::getPostId, postId)
+-                    .eq(TeacherPostLike::getUserId, userId));
+-            return rows.isEmpty() ? null : rows.get(0);
+-        }
+-        List<StudentPostLike> rows = studentLikeMapper.selectList(new LambdaQueryWrapper<StudentPostLike>()
+-                .eq(StudentPostLike::getPostId, postId)
+-                .eq(StudentPostLike::getUserId, userId));
+-        return rows.isEmpty() ? null : rows.get(0);
+-    }
+-
+-    private void insertLike(PostLike like, UserType type) {
+-        if (like instanceof TeacherPostLike) {
+-            teacherLikeMapper.insert((TeacherPostLike) like);
+-        } else {
+-            studentLikeMapper.insert((StudentPostLike) like);
+-        }
+-    }
+-
+-    private void deleteLikeRow(PostLike like, UserType type) {
+-        if (type == UserType.TEACHER) {
+-            teacherLikeMapper.deleteById(like.getId());
+-        } else {
+-            studentLikeMapper.deleteById(like.getId());
+-        }
+-    }
+-
+-    private void deleteLikesByPost(Long postId, UserType type) {
+-        if (type == UserType.TEACHER) {
+-            teacherLikeMapper.delete(new LambdaQueryWrapper<TeacherPostLike>()
+-                    .eq(TeacherPostLike::getPostId, postId));
+-        } else {
+-            studentLikeMapper.delete(new LambdaQueryWrapper<StudentPostLike>()
+-                    .eq(StudentPostLike::getPostId, postId));
+-        }
+-    }
+-
+-    // MARK: - 管理端（不做匿名脱敏，展示真实作者）
+-
+-    @Override
+-    public Page<AdminPostVO> adminList(Long current, Long size, String keyword, Integer anonymous, UserType type) {
+-        long cur = current == null || current < 1 ? 1L : current;
+-        long sz = size == null || size < 1 ? 10L : size;
+-        UserType target = type == UserType.TEACHER ? UserType.TEACHER : UserType.STUDENT;
+-
+-        if (target == UserType.TEACHER) {
+-            LambdaQueryWrapper<TeacherPost> wrapper = new LambdaQueryWrapper<>();
+-            // 管理员要看全部动态，故不像前台那样过滤 status
+-            if (anonymous != null) {
+-                wrapper.eq(TeacherPost::getAnonymous, anonymous);
+-            }
+-            applyKeywordFilter(wrapper, keyword, TeacherPost::getContent, TeacherPost::getTopic);
+-            wrapper.orderByDesc(TeacherPost::getCreateTime);
+-            Page<TeacherPost> page = teacherPostMapper.selectPage(new Page<>(cur, sz), wrapper);
+-            return buildAdminPage(page, page.getRecords(), UserType.TEACHER);
+-        }
+-
+-        LambdaQueryWrapper<StudentPost> wrapper = new LambdaQueryWrapper<>();
+-        if (anonymous != null) {
+-            wrapper.eq(StudentPost::getAnonymous, anonymous);
+-        }
+-        applyKeywordFilter(wrapper, keyword, StudentPost::getContent, StudentPost::getTopic);
+-        wrapper.orderByDesc(StudentPost::getCreateTime);
+-        Page<StudentPost> page = studentPostMapper.selectPage(new Page<>(cur, sz), wrapper);
+-        return buildAdminPage(page, page.getRecords(), UserType.STUDENT);
+-    }
+-
+-    @Override
+-    public AdminPostVO adminDetail(Long id, UserType type) {
+-        UserType target = type == UserType.TEACHER ? UserType.TEACHER : UserType.STUDENT;
+-        Post post = selectPostById(id, target);
+-        if (post == null) {
+-            throw new BusinessException(ResultCode.POST_NOT_EXIST);
+-        }
+-        List<AdminPostVO> vos = toAdminVOList(Collections.singletonList(post), target);
+-        AdminPostVO vo = vos.isEmpty() ? new AdminPostVO() : vos.get(0);
+-        vo.setComments(selectAdminComments(id, target));
+-        return vo;
+-    }
+-
+-    private Page<AdminPostVO> buildAdminPage(Page<?> source, List<? extends Post> records, UserType type) {
+-        Page<AdminPostVO> result = new Page<>(source.getCurrent(), source.getSize());
+-        result.setTotal(source.getTotal());
+-        result.setRecords(toAdminVOList(records, type));
+-        return result;
+-    }
+-
+-    private List<AdminPostVO> toAdminVOList(List<? extends Post> posts, UserType type) {
+-        List<AdminPostVO> list = new ArrayList<>();
+-        if (CollectionUtils.isEmpty(posts)) {
+-            return list;
+-        }
+-        Set<Long> authorIds = new HashSet<>();
+-        for (Post post : posts) {
+-            if (post.getUserId() != null) {
+-                authorIds.add(post.getUserId());
+-            }
+-        }
+-        List<Long> ids = new ArrayList<>(authorIds);
+-        Map<Long, String> nicknameMap = new HashMap<>();
+-        Map<Long, String> avatarMap = new HashMap<>();
+-        loadAuthorInfo(ids, type, nicknameMap, avatarMap);
+-        Map<Long, String> accountMap = loadAuthorAccount(ids, type);
+-
+-        for (Post post : posts) {
+-            AdminPostVO vo = new AdminPostVO();
+-            vo.setId(post.getId());
+-            vo.setUserId(post.getUserId());
+-            vo.setUserType(type.name());
+-            vo.setAuthorAccount(accountMap.getOrDefault(post.getUserId(), ""));
+-            vo.setAuthorName(nicknameMap.getOrDefault(post.getUserId(), ""));
+-            vo.setAuthorAvatar(avatarMap.getOrDefault(post.getUserId(), ""));
+-            vo.setAnonymous(ANONYMOUS_YES.equals(post.getAnonymous()));
+-            vo.setContent(post.getContent());
+-            vo.setImages(splitImages(post.getImages()));
+-            vo.setTopic(post.getTopic());
+-            vo.setLikeCount(post.getLikeCount() == null ? 0 : post.getLikeCount());
+-            vo.setCommentCount(post.getCommentCount() == null ? 0 : post.getCommentCount());
+-            vo.setStatus(post.getStatus());
+-            vo.setCreateTime(post.getCreateTime());
+-            list.add(vo);
+-        }
+-        return list;
+-    }
+-
+-    /** 管理端评论列表（时间正序，含真实作者；仅供详情接口使用） */
+-    private List<AdminPostCommentVO> selectAdminComments(Long postId, UserType type) {
+-        List<? extends PostComment> rows;
+-        if (type == UserType.TEACHER) {
+-            rows = teacherCommentMapper.selectList(new LambdaQueryWrapper<TeacherPostComment>()
+-                    .eq(TeacherPostComment::getPostId, postId)
+-                    .orderByAsc(TeacherPostComment::getCreateTime));
+-        } else {
+-            rows = studentCommentMapper.selectList(new LambdaQueryWrapper<StudentPostComment>()
+-                    .eq(StudentPostComment::getPostId, postId)
+-                    .orderByAsc(StudentPostComment::getCreateTime));
+-        }
+-        return toAdminCommentList(rows, type);
+-    }
+-
+-    private List<AdminPostCommentVO> toAdminCommentList(List<? extends PostComment> comments, UserType type) {
+-        List<AdminPostCommentVO> list = new ArrayList<>();
+-        if (CollectionUtils.isEmpty(comments)) {
+-            return list;
+-        }
+-        Set<Long> authorIds = new HashSet<>();
+-        for (PostComment comment : comments) {
+-            if (comment.getUserId() != null) {
+-                authorIds.add(comment.getUserId());
+-            }
+-        }
+-        List<Long> ids = new ArrayList<>(authorIds);
+-        Map<Long, String> nicknameMap = new HashMap<>();
+-        Map<Long, String> avatarMap = new HashMap<>();
+-        loadAuthorInfo(ids, type, nicknameMap, avatarMap);
+-        Map<Long, String> accountMap = loadAuthorAccount(ids, type);
+-
+-        for (PostComment comment : comments) {
+-            AdminPostCommentVO vo = new AdminPostCommentVO();
+-            vo.setId(comment.getId());
+-            vo.setUserId(comment.getUserId());
+-            vo.setUserType(type.name());
+-            vo.setAuthorAccount(accountMap.getOrDefault(comment.getUserId(), ""));
+-            vo.setAuthorName(nicknameMap.getOrDefault(comment.getUserId(), ""));
+-            vo.setAuthorAvatar(avatarMap.getOrDefault(comment.getUserId(), ""));
+-            vo.setContent(comment.getContent());
+-            vo.setCreateTime(comment.getCreateTime());
+-            list.add(vo);
+-        }
+-        return list;
+-    }
+-
+-    /** 批量取作者账号：学生取学号、教师取工号，供管理员定位到人 */
+-    private Map<Long, String> loadAuthorAccount(List<Long> authorIds, UserType type) {
+-        Map<Long, String> map = new HashMap<>();
+-        if (CollectionUtils.isEmpty(authorIds)) {
+-            return map;
+-        }
+-        if (type == UserType.TEACHER) {
+-            List<Teacher> teachers = teacherMapper.selectBatchIds(authorIds);
+-            for (Teacher teacher : teachers) {
+-                map.put(teacher.getId(), teacher.getEmployeeId());
+-            }
+-        } else {
+-            List<Student> students = studentMapper.selectBatchIds(authorIds);
+-            for (Student student : students) {
+-                map.put(student.getId(), student.getStudentId());
+-            }
+-        }
+-        return map;
+-    }
+-}
+diff --git a/campus-backend/src/main/resources/application.yml b/campus-backend/src/main/resources/application.yml
+index 01d0af1..81b9edb 100644
+--- a/campus-backend/src/main/resources/application.yml
++++ b/campus-backend/src/main/resources/application.yml
+@@ -27,10 +27,6 @@ file:
+     avatar-dir: ./uploads/avatar
+     # 头像对外访问前缀（需与 WebMvcConfig 中的静态资源映射保持一致）
+     avatar-url-prefix: /uploads/avatar/
+-    # 校园广场动态配图存储目录
+-    post-dir: ./uploads/post
+-    # 动态配图对外访问前缀
+-    post-url-prefix: /uploads/post/
+ 
+ # MyBatis-Plus 配置
+ mybatis-plus:
+diff --git a/campus-backend/tools/verify_post_api.sh b/campus-backend/tools/verify_post_api.sh
+deleted file mode 100644
+index 26b30ac..0000000
+--- a/campus-backend/tools/verify_post_api.sh
++++ /dev/null
+@@ -1,313 +0,0 @@
+-#!/usr/bin/env bash
+-# ---------------------------------------------------------------------------
+-# 校园广场动态模块接口冒烟测试
+-#
+-# 用法：先启动后端（默认 http://localhost:8080/api），然后
+-#   bash campus-backend/tools/verify_post_api.sh
+-#
+-# 覆盖：发布（含话题/配图）、分页列表、话题筛选、我的动态、点赞切换、
+-# 评论增查、配图上传，以及负例（未登录 / 空内容 / 超长内容 / 超量图片 /
+-# 跨身份越权 / 删除他人动态 / 非图片 / 超限图片）。
+-#
+-# 副作用与复位：脚本会真实写入动态/评论/点赞与图片文件，
+-# 运行结束前按记录的 ID 物理回滚（两张 post 表均无 deleted 列，删除即物理删除）。
+-# ---------------------------------------------------------------------------
+-set -u
+-export PATH="/usr/bin:/bin:/c/Windows/System32:/c/Windows:$PATH"
+-
+-BASE="${BASE:-http://localhost:8080/api}"
+-STUDENT1="${STUDENT1:-2021001001}"
+-STUDENT2="${STUDENT2:-2021001002}"
+-TEACHER1="${TEACHER1:-t001}"
+-PASSWORD="${PASSWORD:-123456}"
+-MYSQL="${MYSQL:-/c/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe}"
+-DB="${DB:-campus_life}"
+-PROJ="$(cd "$(dirname "$0")/../.." && pwd)"
+-
+-OK=0
+-NG=0
+-TMP_DIR=$(mktemp -d)
+-CREATED_IDS=""
+-UPLOADED_URLS=""
+-TH="Authorization: Bearer"
+-
+-cleanup() {
+-  local id url
+-  for id in $CREATED_IDS; do
+-    "$MYSQL" -uroot -p123456 -N "$DB" -e "
+-      DELETE FROM student_post_comment WHERE post_id=$id;
+-      DELETE FROM student_post_like    WHERE post_id=$id;
+-      DELETE FROM student_post         WHERE id=$id;
+-      DELETE FROM teacher_post_comment WHERE post_id=$id;
+-      DELETE FROM teacher_post_like    WHERE post_id=$id;
+-      DELETE FROM teacher_post         WHERE id=$id;
+-    " >/dev/null 2>&1
+-  done
+-  for url in $UPLOADED_URLS; do
+-    [ -n "$url" ] && find "$PROJ" -path "*uploads/post/$(basename "$url")" -delete 2>/dev/null
+-  done
+-  rm -rf "$TMP_DIR" 2>/dev/null
+-}
+-trap cleanup EXIT
+-
+-login() {
+-  curl -s --noproxy '*' -X POST "$BASE/auth/login" \
+-    -H "Content-Type: application/json" \
+-    -d "{\"account\":\"$1\",\"password\":\"$2\"}" \
+-    | sed -n 's/.*"token":"\([^"]*\)".*/\1/p'
+-}
+-
+-assert() { # $1=label $2=期望业务码 $3=响应体
+-  local label="$1" want="$2" json="$3" got
+-  got=$(echo "$json" | sed -n 's/.*"code":\([0-9]*\).*/\1/p' | head -1)
+-  if [ "$got" = "$want" ]; then
+-    OK=$((OK + 1)); printf '  [PASS] %-38s code=%s\n' "$label" "$got"
+-  else
+-    NG=$((NG + 1)); printf '  [FAIL] %-38s want=%s got=%s\n         %s\n' \
+-      "$label" "$want" "$got" "$(echo "$json" | head -c 240)"
+-  fi
+-}
+-
+-assert_http() { # $1=label $2=期望 http $3=实际 http
+-  local label="$1" want="$2" got="$3"
+-  if [ "$got" = "$want" ]; then
+-    OK=$((OK + 1)); printf '  [PASS] %-38s http=%s\n' "$label" "$got"
+-  else
+-    NG=$((NG + 1)); printf '  [FAIL] %-38s want=%s got=%s\n' "$label" "$want" "$got"
+-  fi
+-}
+-
+-# 断言字段值：$1=label $2=响应体 $3=期望（固定字符串匹配，避免正则元字符误解析）
+-assert_has() {
+-  local label="$1" json="$2" want="$3"
+-  if echo "$json" | grep -qF -- "$want"; then
+-    OK=$((OK + 1)); printf '  [PASS] %-38s 含 %s\n' "$label" "$want"
+-  else
+-    NG=$((NG + 1)); printf '  [FAIL] %-38s 未含 %s\n         %s\n' "$label" "$want" "$(echo "$json" | head -c 240)"
+-  fi
+-}
+-
+-# 取 JSON 首个 id 字段值（`"id":` 不会误匹配 `"userId":`）
+-id_of() { echo "$1" | sed -n 's/.*"id":\([0-9]*\).*/\1/p' | head -1; }
+-
+-# 取 total 字段
+-total_of() { echo "$1" | sed -n 's/.*"total":\([0-9]*\).*/\1/p' | head -1; }
+-
+-publish() { # $1=token $2=body
+-  curl -s --noproxy '*' -X POST "$BASE/post/publish" \
+-    -H "$TH $1" -H "Content-Type: application/json" -d "$2"
+-}
+-
+-upload_post_image() { # $1=token $2=file
+-  curl -s --noproxy '*' -X POST "$BASE/post/image" -H "$TH $1" -F "file=@$2"
+-}
+-
+-# ---------------------------------------------------------------------------
+-# 测试素材
+-# ---------------------------------------------------------------------------
+-# 最小合法 PNG（1x1 透明像素）
+-echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==' \
+-  | base64 -d > "$TMP_DIR/ok.png" 2>/dev/null
+-# 非图片（扩展名不在白名单）
+-echo 'not an image at all' > "$TMP_DIR/fake.txt"
+-# 6MB：超过业务层 5MB 上限（multipart 上限 10MB，因此会走到业务校验）
+-dd if=/dev/zero of="$TMP_DIR/post_big.png" bs=1024 count=6144 >/dev/null 2>&1
+-# 501 字内容（超过 500 上限）
+-LONG_CONTENT=$(head -c 501 /dev/zero | tr '\0' 'a')
+-
+-echo "=========================================="
+-echo " 校园广场动态模块接口冒烟测试"
+-echo " BASE=$BASE"
+-echo "=========================================="
+-
+-T_S1=$(login "$STUDENT1" "$PASSWORD")
+-T_S2=$(login "$STUDENT2" "$PASSWORD")
+-T_T1=$(login "$TEACHER1" "$PASSWORD")
+-if [ -z "$T_S1" ] || [ -z "$T_S2" ] || [ -z "$T_T1" ]; then
+-  echo "登录失败，请确认后端已启动且测试账号密码为 123456"
+-  echo "  student1=${T_S1:+ok} student2=${T_S2:+ok} teacher1=${T_T1:+ok}"
+-  exit 1
+-fi
+-echo "登录成功：$STUDENT1 / $STUDENT2 / $TEACHER1"
+-
+-echo ""
+-echo "=== 1. 鉴权 ==="
+-assert_http "未登录访问动态列表被拦截" 401 \
+-  "$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' "$BASE/post/list")"
+-assert_http "未登录发布被拦截" 401 \
+-  "$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -X POST "$BASE/post/publish" \
+-     -H "Content-Type: application/json" -d '{"content":"x"}')"
+-
+-echo ""
+-echo "=== 2. 发布 ==="
+-R=$(publish "$T_S1" '{"content":"冒烟测试动态A：图书馆复习中"}')
+-assert "学生发布动态（无话题）" 200 "$R"
+-assert_has "响应身份为学生" "$R" '"userType":"STUDENT"'
+-assert_has "回显作者昵称" "$R" '"nickname":"张三"'
+-assert_has "点赞数初始为 0" "$R" '"likeCount":0'
+-ID_A=$(id_of "$R"); CREATED_IDS="$CREATED_IDS $ID_A"
+-
+-R=$(publish "$T_S1" '{"content":"冒烟测试动态B：二食堂麻辣香锅","topic":"美食分享","images":["/uploads/post/demo1.jpg","/uploads/post/demo2.jpg"]}')
+-assert "学生发布动态（话题+配图）" 200 "$R"
+-assert_has "回显话题" "$R" '"topic":"美食分享"'
+-assert_has "配图还原为数组" "$R" '"/uploads/post/demo1.jpg"'
+-ID_B=$(id_of "$R"); CREATED_IDS="$CREATED_IDS $ID_B"
+-
+-echo ""
+-echo "=== 3. 发布负例 ==="
+-assert "空内容被拒" 400 "$(publish "$T_S1" '{"content":"   "}')"
+-assert "超过 500 字被拒" 400 "$(publish "$T_S1" "{\"content\":\"$LONG_CONTENT\"}")"
+-assert "超过 9 张图被拒" 400 "$(publish "$T_S1" '{"content":"图太多","images":["1","2","3","4","5","6","7","8","9","10"]}')"
+-
+-echo ""
+-echo "=== 4. 列表与话题筛选 ==="
+-R=$(curl -s --noproxy '*' "$BASE/post/list?current=1&size=50" -H "$TH $T_S1")
+-assert "查询动态列表" 200 "$R"
+-assert_has "列表含刚发布的动态A" "$R" '冒烟测试动态A'
+-TOTAL_ALL=$(total_of "$R")
+-if [ "${TOTAL_ALL:-0}" -ge 2 ]; then
+-  OK=$((OK + 1)); printf '  [PASS] %-38s total=%s\n' "列表总数不少于 2" "$TOTAL_ALL"
+-else
+-  NG=$((NG + 1)); printf '  [FAIL] %-38s want>=2 got=%s\n' "列表总数不少于 2" "$TOTAL_ALL"
+-fi
+-
+-R=$(curl -s --noproxy '*' -G "$BASE/post/list" -H "$TH $T_S1" \
+-      --data-urlencode "topic=美食分享")
+-assert "按话题筛选（美食分享）" 200 "$R"
+-assert_has "筛选结果含动态B" "$R" '冒烟测试动态B'
+-TOTAL_TOPIC=$(total_of "$R")
+-if [ "${TOTAL_TOPIC:-0}" -ge 1 ]; then
+-  OK=$((OK + 1)); printf '  [PASS] %-38s total=%s\n' "话题筛选命中" "$TOTAL_TOPIC"
+-else
+-  NG=$((NG + 1)); printf '  [FAIL] %-38s want>=1 got=%s\n' "话题筛选命中" "$TOTAL_TOPIC"
+-fi
+-
+-R=$(curl -s --noproxy '*' -G "$BASE/post/list" -H "$TH $T_S1" \
+-      --data-urlencode "topic=不存在的话题XYZ")
+-assert "按不存在话题筛选" 200 "$R"
+-if [ "$(total_of "$R")" = "0" ]; then
+-  OK=$((OK + 1)); printf '  [PASS] %-38s total=0\n' "不存在话题返回空列表"
+-else
+-  NG=$((NG + 1)); printf '  [FAIL] %-38s want=0 got=%s\n' "不存在话题返回空列表" "$(total_of "$R")"
+-fi
+-
+-R=$(curl -s --noproxy '*' -G "$BASE/post/list" -H "$TH $T_S1" \
+-      --data-urlencode "topic=全部")
+-assert "话题「全部」不筛选" 200 "$R"
+-if [ "$(total_of "$R")" = "$TOTAL_ALL" ]; then
+-  OK=$((OK + 1)); printf '  [PASS] %-38s total=%s\n' "「全部」与不带话题一致" "$TOTAL_ALL"
+-else
+-  NG=$((NG + 1)); printf '  [FAIL] %-38s want=%s got=%s\n' "「全部」与不带话题一致" "$TOTAL_ALL" "$(total_of "$R")"
+-fi
+-
+-echo ""
+-echo "=== 5. 我的动态 ==="
+-R=$(curl -s --noproxy '*' "$BASE/post/my?current=1&size=50" -H "$TH $T_S1")
+-assert "查询我的动态" 200 "$R"
+-assert_has "我的动态含动态A" "$R" '冒烟测试动态A'
+-assert_has "全部标记为本人发布" "$R" '"mine":true'
+-if [ "$(total_of "$R")" -ge 2 ]; then
+-  OK=$((OK + 1)); printf '  [PASS] %-38s total=%s\n' "我的动态总数不少于 2" "$(total_of "$R")"
+-else
+-  NG=$((NG + 1)); printf '  [FAIL] %-38s want>=2 got=%s\n' "我的动态总数不少于 2" "$(total_of "$R")"
+-fi
+-
+-echo ""
+-echo "=== 6. 点赞切换 ==="
+-R=$(curl -s --noproxy '*' -X POST "$BASE/post/$ID_A/like" -H "$TH $T_S1")
+-assert "点赞成功" 200 "$R"
+-assert_has "点赞后 liked=true" "$R" '"liked":true'
+-assert_has "点赞后 likeCount=1" "$R" '"likeCount":1'
+-
+-R=$(curl -s --noproxy '*' -X POST "$BASE/post/$ID_A/like" -H "$TH $T_S1")
+-assert "取消点赞成功" 200 "$R"
+-assert_has "取消后 liked=false" "$R" '"liked":false'
+-assert_has "取消后 likeCount=0" "$R" '"likeCount":0'
+-
+-assert "点赞不存在的动态被拒" 3001 \
+-  "$(curl -s --noproxy '*' -X POST "$BASE/post/99999999/like" -H "$TH $T_S1")"
+-
+-echo ""
+-echo "=== 7. 评论 ==="
+-R=$(curl -s --noproxy '*' "$BASE/post/$ID_A/comments" -H "$TH $T_S1")
+-assert "查询评论列表（初始为空）" 200 "$R"
+-assert_has "初始评论为空数组" "$R" '"data":[]'
+-
+-R=$(curl -s --noproxy '*' -X POST "$BASE/post/$ID_A/comments" \
+-      -H "$TH $T_S1" -H "Content-Type: application/json" \
+-      -d '{"content":"一起复习吧，我也在准备期末"}')
+-assert "发表评论" 200 "$R"
+-assert_has "评论回显昵称" "$R" '"nickname":"张三"'
+-assert_has "评论标记为本人" "$R" '"mine":true'
+-
+-R=$(curl -s --noproxy '*' "$BASE/post/$ID_A/comments" -H "$TH $T_S2")
+-assert "另一学生查询同一动态评论" 200 "$R"
+-assert_has "评论列表含新评论" "$R" '一起复习吧'
+-assert_has "他人评论 mine=false" "$R" '"mine":false'
+-
+-assert "空评论被拒" 400 \
+-  "$(curl -s --noproxy '*' -X POST "$BASE/post/$ID_A/comments" \
+-     -H "$TH $T_S1" -H "Content-Type: application/json" -d '{"content":""}')"
+-
+-R=$(curl -s --noproxy '*' "$BASE/post/list?current=1&size=50" -H "$TH $T_S1")
+-assert_has "列表回显评论数已累加" "$R" '"commentCount":1'
+-
+-echo ""
+-echo "=== 8. 身份隔离（教师视角） ==="
+-R=$(curl -s --noproxy '*' "$BASE/post/list?current=1&size=50" -H "$TH $T_T1")
+-assert "教师查询教师动态表" 200 "$R"
+-if [ "$(total_of "$R")" = "0" ]; then
+-  OK=$((OK + 1)); printf '  [PASS] %-38s total=0\n' "教师列表看不到学生动态"
+-else
+-  NG=$((NG + 1)); printf '  [FAIL] %-38s want=0 got=%s\n' "教师列表看不到学生动态" "$(total_of "$R")"
+-fi
+-assert "教师点赞学生动态被拒" 3001 \
+-  "$(curl -s --noproxy '*' -X POST "$BASE/post/$ID_A/like" -H "$TH $T_T1")"
+-assert "教师评论学生动态被拒" 3001 \
+-  "$(curl -s --noproxy '*' -X POST "$BASE/post/$ID_A/comments" -H "$TH $T_T1" \
+-     -H "Content-Type: application/json" -d '{"content":"越权"}')"
+-assert "教师删除学生动态被拒" 3001 \
+-  "$(curl -s --noproxy '*' -X DELETE "$BASE/post/$ID_A" -H "$TH $T_T1")"
+-
+-echo ""
+-echo "=== 9. 删除与越权 ==="
+-R=$(publish "$T_S2" '{"content":"冒烟测试动态C：李四发布"}')
+-assert "学生2发布动态" 200 "$R"
+-ID_C=$(id_of "$R"); CREATED_IDS="$CREATED_IDS $ID_C"
+-
+-assert "学生1删除他人动态被拒" 3002 \
+-  "$(curl -s --noproxy '*' -X DELETE "$BASE/post/$ID_C" -H "$TH $T_S1")"
+-assert "本人删除自己的动态" 200 \
+-  "$(curl -s --noproxy '*' -X DELETE "$BASE/post/$ID_C" -H "$TH $T_S2")"
+-assert "删除后再次删除被拒" 3001 \
+-  "$(curl -s --noproxy '*' -X DELETE "$BASE/post/$ID_C" -H "$TH $T_S2")"
+-# 已物理删除，无需再回滚
+-CREATED_IDS=$(echo "$CREATED_IDS" | sed "s/ $ID_C//")
+-
+-echo ""
+-echo "=== 10. 配图上传 ==="
+-R=$(upload_post_image "$T_S1" "$TMP_DIR/ok.png")
+-assert "上传合法 PNG" 200 "$R"
+-URL=$(echo "$R" | sed -n 's/.*"data":"\([^"]*\)".*/\1/p' | head -1)
+-assert_has "返回动态配图相对地址" "$R" '/uploads/post/'
+-UPLOADED_URLS="$UPLOADED_URLS $URL"
+-
+-if [ -n "$URL" ]; then
+-  assert_http "上传的图片可通过静态映射访问" 200 \
+-    "$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' "$BASE$URL")"
+-else
+-  NG=$((NG + 1)); printf '  [FAIL] %-38s 未取得图片地址\n' "上传的图片可通过静态映射访问"
+-fi
+-
+-assert "非图片扩展名被拒" 3005 "$(upload_post_image "$T_S1" "$TMP_DIR/fake.txt")"
+-assert "超过 5MB 被拒（业务层）" 3006 "$(upload_post_image "$T_S1" "$TMP_DIR/post_big.png")"
+-assert "缺少 file 字段被拒" 3004 \
+-  "$(curl -s --noproxy '*' -X POST "$BASE/post/image" -H "$TH $T_S1" -F "other=1")"
+-assert_http "未登录上传被拦截" 401 \
+-  "$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -X POST "$BASE/post/image" -F "file=@$TMP_DIR/ok.png")"
+-
+-echo ""
+-echo "=========================================="
+-printf ' 结果：PASS=%s  FAIL=%s\n' "$OK" "$NG"
+-echo "=========================================="
+-[ "$NG" -eq 0 ] || exit 1
