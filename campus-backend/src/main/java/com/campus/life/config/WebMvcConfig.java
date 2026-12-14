@@ -44,8 +44,6 @@ public class WebMvcConfig implements WebMvcConfigurer {
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/uploads/avatar/**")
                 .addResourceLocations(fileStorageService.getAvatarRootLocation());
-        registry.addResourceHandler("/uploads/post/**")
-                .addResourceLocations(fileStorageService.getPostImageRootLocation());
     }
 
     @Override

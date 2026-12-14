@@ -27,10 +27,6 @@ file:
     avatar-dir: ./uploads/avatar
     # 头像对外访问前缀（需与 WebMvcConfig 中的静态资源映射保持一致）
     avatar-url-prefix: /uploads/avatar/
-    # 校园广场动态配图存储目录
-    post-dir: ./uploads/post
-    # 动态配图对外访问前缀
-    post-url-prefix: /uploads/post/
 
 # MyBatis-Plus 配置
 mybatis-plus:

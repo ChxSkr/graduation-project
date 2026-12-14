@@ -31,9 +31,10 @@
           <el-icon><Promotion /></el-icon>
           <span>社团管理</span>
         </el-menu-item>
-        <el-menu-item index="/posts">
+        <el-menu-item index="/posts" disabled>
           <el-icon><ChatDotRound /></el-icon>
           <span>校园广场</span>
+          <span class="menu-tag">功能未开发</span>
         </el-menu-item>
         <el-menu-item index="/logs">
           <el-icon><Tickets /></el-icon>
@@ -115,6 +116,15 @@ function doLogout() {
   flex: 1;
   border-right: none;
   background: transparent;
+}
+
+.menu-tag {
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
 }
 
 .aside-footer {
