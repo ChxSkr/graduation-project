@@ -305,7 +305,8 @@ export struct TeacherProfilePage {
               this.switchTeacherTab(1);
             })
             this.MenuRow(IconConstants.DOCUMENT, '作业管理', false, false, () => {
-              this.switchTeacherTab(2);
+              // 作业功能未开发，入口保留仅提示
+              CommonUtil.showToast('功能未开发');
             })
             this.MenuRow(IconConstants.CHECK_CIRCLE, '请假审批', true, true, () => {
               this.switchTeacherTab(3);

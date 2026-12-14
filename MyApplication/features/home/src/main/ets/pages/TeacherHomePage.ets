@@ -118,7 +118,8 @@ export struct TeacherHomePage {
     if (id === 'schedule') {
       this.switchTab(1);
     } else if (id === 'homework') {
-      this.switchTab(2);
+      // 作业功能未开发，入口保留仅提示
+      CommonUtil.showToast('功能未开发');
     } else if (id === 'approval') {
       this.switchTab(3);
     } else if (id === 'grade') {

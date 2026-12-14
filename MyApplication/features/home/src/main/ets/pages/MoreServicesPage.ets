@@ -20,7 +20,7 @@ export struct MoreServicesPage {
     { name: '健康生活', icon: IconConstants.ACTIVITY, route: 'pages/health/HealthPage' },
     { name: '考试安排', icon: IconConstants.EXAM, route: 'pages/exam/ExamPage' },
     { name: '校历查询', icon: IconConstants.CALENDAR, route: 'pages/calendar/CalendarPage' },
-    { name: '校园广场', icon: IconConstants.PLAZA, route: 'pages/square/SquarePage' },
+    { name: '校园广场', icon: IconConstants.PLAZA, route: '' },
     { name: '失物招领', icon: IconConstants.SEARCH, route: 'pages/lostfound/LostFoundPage' },
     { name: '我的发布', icon: IconConstants.CLIPBOARD, route: 'pages/lostfound/MyPublishPage' },
     { name: '编辑资料', icon: IconConstants.PERSON, route: 'pages/profile/EditProfilePage' },
@@ -47,6 +47,11 @@ export struct MoreServicesPage {
 
   // MARK: - 交互方法
   private onServiceClick(service: ServiceItem): void {
+    // 入口保留但功能未开发（如校园广场），仅提示不跳转
+    if (service.route.length === 0) {
+      CommonUtil.showToast('功能未开发');
+      return;
+    }
     router.pushUrl({ url: service.route }).catch((e: Object) => {
       Logger.error('跳转 ' + service.route + ' 失败: ' + JSON.stringify(e));
       CommonUtil.showToast('页面跳转失败');

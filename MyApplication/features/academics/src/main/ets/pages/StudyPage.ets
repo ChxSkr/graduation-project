@@ -233,8 +233,10 @@ export struct StudyPage {
     let route: string = '';
     if (name === '我的课程') {
       route = 'pages/schedule/SchedulePage';
-    } else if (name === '讨论区') {
-      route = 'pages/square/SquarePage';
+    } else if (name === '讨论区' || name === '作业') {
+      // 校园广场 / 作业功能未开发，入口保留仅提示
+      CommonUtil.showToast('功能未开发');
+      return;
     } else if (name === '统计') {
       route = 'pages/grade/GradePage';
     } else if (name === '资料') {
