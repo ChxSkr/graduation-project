@@ -3,6 +3,6 @@
     "name": "common",
     "type": "har",
     "description": "$string:module_common_desc",
-    "deviceTypes": ["phone", "tablet"]
+    "deviceTypes": ["phone", "tablet", "wearable"]
   }
 }

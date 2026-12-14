@@ -1,0 +1,6 @@
+{
+  "string": [
+    { "name": "module_wearable_desc", "value": "华为穿戴设备健康模块" },
+    { "name": "wearable_app_name", "value": "校园健康" }
+  ]
+}
