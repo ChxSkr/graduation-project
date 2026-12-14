@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="800" viewBox="0 0 1400 800" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<style>text{dominant-baseline:middle}</style>
+<rect x="0" y="0" width="1400" height="800" fill="#FFFFFF"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="#334155"/></marker></defs>
+<text x="700.0" y="40" font-size="21" fill="#0F172A" text-anchor="middle" font-weight="600">04 · 资讯公告模块流程</text>
+<text x="700.0" y="68" font-size="12.5" fill="#475569" text-anchor="middle">管理后台发布 / 上下架，学生端与教师端只读浏览；/news/** 免 Token 公开访问</text>
+<text x="195" y="96" font-size="12.5" fill="#64748B" text-anchor="middle" font-weight="600">管理后台</text>
+<text x="550" y="96" font-size="12.5" fill="#64748B" text-anchor="middle" font-weight="600">Spring Boot 后端</text>
+<text x="920" y="96" font-size="12.5" fill="#64748B" text-anchor="middle" font-weight="600">App（学生 / 教师）</text>
+<text x="1230" y="96" font-size="12.5" fill="#64748B" text-anchor="middle" font-weight="600">数据库</text>
+<rect x="50" y="118" width="290" height="50" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+<text x="195.0" y="133.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">公告管理列表</text>
+<text x="195.0" y="156.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">分类 / 关键词 / 状态筛选</text>
+<rect x="50" y="196" width="290" height="54" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+<text x="195.0" y="213.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">新增 / 编辑（富文本）</text>
+<text x="195.0" y="236.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">预览</text>
+<rect x="50" y="282" width="290" height="50" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+<text x="195.0" y="297.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">上架 / 下架</text>
+<text x="195.0" y="320.045" font-size="12.2" fill="#475569" text-anchor="middle">status = 1 / 0</text>
+<rect x="50" y="368" width="290" height="50" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+<text x="195.0" y="383.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">删除公告</text>
+<text x="195.0" y="406.045" font-size="12.2" fill="#475569" text-anchor="middle">逻辑删除</text>
+<rect x="390" y="118" width="320" height="50" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="550.0" y="133.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">GET /admin/news</text>
+<text x="550.0" y="156.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">不强制 status=1</text>
+<rect x="390" y="196" width="320" height="54" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="550.0" y="213.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">POST / PUT /admin/news</text>
+<text x="550.0" y="236.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">新建默认 status=1</text>
+<rect x="390" y="282" width="320" height="50" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="550.0" y="297.545" font-size="13.5" fill="#0F172A" text-anchor="middle" font-weight="600">PUT /admin/news/{id}/status</text>
+<text x="550.0" y="317.795" font-size="12.2" fill="#475569" text-anchor="middle">仅允许 0 / 1</text>
+<rect x="390" y="368" width="320" height="50" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="550.0" y="383.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">DELETE /admin/news/{id}</text>
+<text x="550.0" y="406.045" font-size="12.2" fill="#475569" text-anchor="middle">逻辑删除</text>
+<rect x="1140" y="110" width="210" height="380" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+<text x="1245.0" y="233.815" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">news</text>
+<text x="1245.0" y="256.315" font-size="12.2" fill="#475569" text-anchor="middle">news_category</text>
+<text x="1245.0" y="275.225" font-size="12.2" fill="#475569" text-anchor="middle"></text>
+<text x="1245.0" y="294.13500000000005" font-size="12.2" fill="#475569" text-anchor="middle">title</text>
+<text x="1245.0" y="313.0450000000001" font-size="12.2" fill="#475569" text-anchor="middle">content</text>
+<text x="1245.0" y="331.9550000000001" font-size="12.2" fill="#475569" text-anchor="middle">category_id</text>
+<text x="1245.0" y="350.8650000000001" font-size="12.2" fill="#475569" text-anchor="middle">status</text>
+<text x="1245.0" y="369.77500000000015" font-size="12.2" fill="#475569" text-anchor="middle">publish_time</text>
+<rect x="760" y="470" width="320" height="54" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="920.0" y="487.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">资讯 Tab：分页 / 分类 / 搜索</text>
+<text x="920.0" y="510.045" font-size="12.2" fill="#475569" text-anchor="middle">首页「最新资讯」预览</text>
+<rect x="760" y="560" width="320" height="50" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="920.0" y="575.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">资讯详情</text>
+<text x="920.0" y="598.045" font-size="12.2" fill="#475569" text-anchor="middle">标题 / 正文 / 发布时间</text>
+<rect x="390" y="470" width="320" height="54" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="550.0" y="487.545" font-size="13.5" fill="#0F172A" text-anchor="middle" font-weight="600">GET /news/page · latest</text>
+<text x="550.0" y="507.795" font-size="12.2" fill="#475569" text-anchor="middle">读取 news，仅 status=1</text>
+<rect x="390" y="560" width="320" height="50" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="550.0" y="575.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">GET /news/{id}</text>
+<text x="550.0" y="598.045" font-size="12.2" fill="#475569" text-anchor="middle">上架资讯详情</text>
+<path d="M 195,168 L 195,196" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 195,250 L 195,282" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 195,332 L 195,368" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 340,143 L 390,143" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 340,223 L 390,223" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 340,307 L 390,307" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 340,393 L 390,393" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 710,143 L 1140,143" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<rect x="908.8" y="121.0" width="32.4" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="925" y="131.0" font-size="11.2" fill="#334155" text-anchor="middle">读写</text>
+<path d="M 710,223 L 1140,223" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="888.192" y="201.0" width="73.616" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="925" y="211.0" font-size="11.2" fill="#334155" text-anchor="middle">插入 / 更新</text>
+<path d="M 710,307 L 1140,307" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="886.848" y="285.0" width="76.30399999999999" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="925" y="295.0" font-size="11.2" fill="#334155" text-anchor="middle">更新 status</text>
+<path d="M 710,393 L 1140,393" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="891.776" y="371.0" width="66.448" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="925" y="381.0" font-size="11.2" fill="#334155" text-anchor="middle">deleted=1</text>
+<path d="M 760,497 L 710,497" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="671.9839999999999" y="449.0" width="126.03200000000004" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="735" y="459.0" font-size="11.2" fill="#334155" text-anchor="middle">公开接口（免 Token）</text>
+<path d="M 760,585 L 710,585" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="50" y="470" width="300" height="210" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="62" y="518.27" font-size="15" fill="#0F172A" text-anchor="start" font-weight="600">未实现 / 演示（不进入上方数据流）</text>
+<text x="62" y="540.77" font-size="12.2" fill="#475569" text-anchor="start">· 置顶 / 重要：无字段无接口</text>
+<text x="62" y="559.68" font-size="12.2" fill="#475569" text-anchor="start">· 附件下载：无附件字段</text>
+<text x="62" y="578.5899999999999" font-size="12.2" fill="#475569" text-anchor="start">· 评论 / 点赞 / 分享：仅 toast</text>
+<text x="62" y="597.4999999999999" font-size="12.2" fill="#475569" text-anchor="start">· 收藏：表存在，无代码</text>
+<text x="62" y="616.4099999999999" font-size="12.2" fill="#475569" text-anchor="start">· 阅读量 / 发布量：无统计</text>
+<text x="62" y="635.3199999999998" font-size="12.2" fill="#475569" text-anchor="start">· 活动列表：App 硬编码 6 条</text>
+<text x="50" y="740" font-size="11.5" fill="#94A3B8" text-anchor="start" font-weight="600">图例</text>
+<rect x="90" y="730" width="22" height="14" rx="4" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.1"/>
+<text x="118" y="740" font-size="11.2" fill="#475569" text-anchor="start">已联调</text>
+<rect x="173.6" y="730" width="22" height="14" rx="4" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.1"/>
+<text x="201.6" y="740" font-size="11.2" fill="#475569" text-anchor="start">管理员</text>
+<rect x="257.2" y="730" width="22" height="14" rx="4" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.1"/>
+<text x="285.2" y="740" font-size="11.2" fill="#475569" text-anchor="start">学生</text>
+<rect x="329.6" y="730" width="22" height="14" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.1"/>
+<text x="357.6" y="740" font-size="11.2" fill="#475569" text-anchor="start">未实现</text>
+</svg>

@@ -1,0 +1,55 @@
+%% E-R 图 · 11-管理后台
+erDiagram
+    admin {
+        bigint id PK "主键ID"
+        varchar account "管理账号"
+        varchar password "密码（BCrypt 加密）"
+        varchar name "姓名"
+        varchar avatar "头像URL"
+        varchar phone "手机号"
+        varchar email "邮箱"
+        tinyint status "账号状态：0-禁用 1-正常"
+        tinyint must_change_pwd "首次登录需改密：0-否 1-是"
+    }
+    admin_operation_log {
+        bigint id PK "主键ID"
+        bigint admin_id "操作管理员ID"
+        varchar username "操作人账号"
+        varchar module "模块"
+        varchar operation "操作描述"
+        varchar method "请求方法"
+        text params "请求参数"
+        varchar ip "IP地址"
+        tinyint result "结果：0-失败 1-成功"
+        text error_msg "错误信息"
+        bigint cost_time "耗时（毫秒）"
+    }
+    student {
+        bigint id PK "主键ID"
+        bigint class_id "班级ID（class_info.id）"
+        varchar student_id "学号"
+        varchar password "密码（BCrypt 加密）"
+        varchar name "姓名"
+        varchar college "学院"
+        varchar major "专业"
+        varchar grade "年级"
+        varchar avatar "头像URL"
+        varchar phone "手机号"
+        varchar email "邮箱"
+        tinyint status "账号状态：0-禁用 1-正常"
+        tinyint must_change_pwd "首次登录需改密：0-否 1-是"
+    }
+    teacher {
+        bigint id PK "主键ID"
+        varchar employee_id "工号"
+        varchar password "密码（BCrypt 加密）"
+        varchar name "姓名"
+        varchar college "学院"
+        varchar title "职称"
+        varchar avatar "头像URL"
+        varchar phone "手机号"
+        varchar email "邮箱"
+        tinyint status "账号状态：0-禁用 1-正常"
+        tinyint must_change_pwd "首次登录需改密：0-否 1-是"
+    }
+    admin ||--o{ admin_operation_log : "操作日志"

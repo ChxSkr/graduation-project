@@ -24,6 +24,8 @@ CREATE TABLE `sys_user` (
     `phone`       VARCHAR(20)  DEFAULT NULL            COMMENT '手机号',
     `email`       VARCHAR(100) DEFAULT NULL            COMMENT '邮箱',
     `status`      TINYINT      NOT NULL DEFAULT 1      COMMENT '账号状态：0-禁用 1-正常',
+    `role`        VARCHAR(20)  NOT NULL DEFAULT 'STUDENT' COMMENT '角色：STUDENT-学生 TEACHER-教师 ADMIN-管理员',
+    `must_change_pwd` TINYINT  NOT NULL DEFAULT 0      COMMENT '首次登录需修改密码：0-否 1-是（管理员导入/重置后置1）',
     `deleted`     TINYINT      NOT NULL DEFAULT 0      COMMENT '逻辑删除：0-未删 1-已删',
     `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -66,7 +68,7 @@ CREATE TABLE `campus_card` (
     `card_no`     VARCHAR(30)    NOT NULL                COMMENT '卡号',
     `balance`     DECIMAL(10,2)  NOT NULL DEFAULT 0      COMMENT '余额',
     `user_name`   VARCHAR(50)    NOT NULL                COMMENT '持卡人姓名',
-    `status`      VARCHAR(10)    NOT NULL DEFAULT 'normal' COMMENT '状态：normal/frozen/lost',
+    `status`      VARCHAR(10)    NOT NULL DEFAULT 'normal' COMMENT '状态：inactive未激活/normal正常/frozen冻结/lost挂失',
     `deleted`     TINYINT        NOT NULL DEFAULT 0,
     `create_time` DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `update_time` DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -165,9 +167,10 @@ CREATE TABLE `lost_found` (
 -- ============================================================
 
 -- 用户数据（密码均为 123456 的 BCrypt 加密）
-INSERT INTO `sys_user` (`student_id`, `password`, `name`, `college`, `major`, `grade`, `phone`, `email`) VALUES
-('2021001001', '$2a$10$bFodZPzPTxOvrx45ntUx6OrfweQNF.ha7WefyLmnoXKEe80vn8yka', '张三', '计算机科学与技术学院', '软件工程', '2021级', '13800138000', 'zhangsan@campus.edu.cn'),
-('2021001002', '$2a$10$bFodZPzPTxOvrx45ntUx6OrfweQNF.ha7WefyLmnoXKEe80vn8yka', '李四', '计算机科学与技术学院', '计算机科学与技术', '2021级', '13800138001', 'lisi@campus.edu.cn');
+INSERT INTO `sys_user` (`student_id`, `password`, `name`, `college`, `major`, `grade`, `phone`, `email`, `role`) VALUES
+('2021001001', '$2a$10$bFodZPzPTxOvrx45ntUx6OrfweQNF.ha7WefyLmnoXKEe80vn8yka', '张三', '计算机科学与技术学院', '软件工程', '2021级', '13800138000', 'zhangsan@campus.edu.cn', 'STUDENT'),
+('2021001002', '$2a$10$bFodZPzPTxOvrx45ntUx6OrfweQNF.ha7WefyLmnoXKEe80vn8yka', '李四', '计算机科学与技术学院', '计算机科学与技术', '2021级', '13800138001', 'lisi@campus.edu.cn', 'STUDENT'),
+('admin', '$2a$10$bFodZPzPTxOvrx45ntUx6OrfweQNF.ha7WefyLmnoXKEe80vn8yka', '系统管理员', '信息中心', NULL, NULL, NULL, 'admin@campus.edu.cn', 'ADMIN');
 
 -- 资讯分类
 INSERT INTO `news_category` (`code`, `name`, `sort`) VALUES

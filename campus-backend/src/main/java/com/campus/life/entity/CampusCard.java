@@ -1,18 +1,17 @@
 package com.campus.life.entity;
 
-import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.math.BigDecimal;
 
 /**
- * 校园卡实体
+ * 校园卡实体基类
+ * student / teacher 两套校园卡表字段一致，由子类指定具体表名
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("campus_card")
-public class CampusCard extends BaseEntity {
+public abstract class CampusCard extends BaseEntity {
 
     /** 用户ID */
     private Long userId;

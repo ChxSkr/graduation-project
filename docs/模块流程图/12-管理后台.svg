@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1120" viewBox="0 0 1500 1120" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<style>text{dominant-baseline:middle}</style>
+<rect x="0" y="0" width="1500" height="1120" fill="#FFFFFF"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="#334155"/></marker></defs>
+<text x="750.0" y="40" font-size="21" fill="#0F172A" text-anchor="middle" font-weight="600">12 · 管理后台模块流程</text>
+<text x="750.0" y="68" font-size="12.5" fill="#475569" text-anchor="middle">Vue 3 + Element Plus，8 个功能页；登录复用 /auth/login 且仅 ADMIN 可进入，写操作由 @AdminOperation 切面落审计日志</text>
+<rect x="40" y="100" width="220" height="58" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+<text x="150.0" y="119.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">管理员</text>
+<text x="150.0" y="142.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">账号 / 密码</text>
+<rect x="300" y="100" width="220" height="58" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+<text x="410.0" y="119.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">LoginView</text>
+<text x="410.0" y="142.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">校验 userType = ADMIN</text>
+<rect x="560" y="100" width="240" height="58" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+<text x="680.0" y="119.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">AdminLayout + 路由守卫</text>
+<text x="680.0" y="142.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">未登录跳 /login</text>
+<rect x="840" y="100" width="280" height="58" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="980.0" y="119.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">JwtInterceptor + AdminGuard</text>
+<text x="980.0" y="142.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">/api/admin/** 校验 ADMIN</text>
+<rect x="1160" y="100" width="300" height="58" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+<text x="1310.0" y="119.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">MySQL campus_life</text>
+<text x="1310.0" y="142.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">三张身份表 + 业务表</text>
+<path d="M 260,129 L 300,129" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="263.8" y="119.0" width="32.4" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="280.0" y="129.0" font-size="11.2" fill="#334155" text-anchor="middle">登录</text>
+<path d="M 520,129 L 560,129" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 800,129 L 840,129" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 1120,129 L 1160,129" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<rect x="1125.592" y="119.0" width="28.816000000000003" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="1140.0" y="129.0" font-size="11.2" fill="#334155" text-anchor="middle">SQL</text>
+<path d="M 680,158 L 680,188" fill="none" stroke="#334155" stroke-width="1.35" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<path d="M 60,188 L 1460,188" fill="none" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<path d="M 1460,188 L 1460,450" fill="none" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<path d="M 60,450 L 1460,450" fill="none" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="40" y="220" width="340" height="150" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+<text x="210.0" y="266.635" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">仪表盘</text>
+<text x="210.0" y="289.135" font-size="12.2" fill="#475569" text-anchor="middle">GET /admin/users/stats</text>
+<text x="210.0" y="308.045" font-size="12.2" fill="#475569" text-anchor="middle">GET /admin/stats/business</text>
+<text x="210.0" y="326.95500000000004" font-size="12.2" fill="#475569" text-anchor="middle">账号 / 校园卡收支 / 六组业务统计</text>
+<path d="M 210,188 L 210,220" fill="none" stroke="#334155" stroke-width="1.35" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="400" y="220" width="340" height="150" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.3"/>
+<text x="570.0" y="266.635" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">用户管理</text>
+<text x="570.0" y="289.135" font-size="12.2" fill="#475569" text-anchor="middle">GET/PUT/DELETE /admin/users</text>
+<text x="570.0" y="308.045" font-size="12.2" fill="#475569" text-anchor="middle">import / export / password</text>
+<text x="570.0" y="326.95500000000004" font-size="12.2" fill="#475569" text-anchor="middle">status / batch/status</text>
+<path d="M 570,188 L 570,220" fill="none" stroke="#334155" stroke-width="1.35" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="760" y="220" width="340" height="150" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+<text x="930.0" y="266.635" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">公告管理</text>
+<text x="930.0" y="289.135" font-size="12.2" fill="#475569" text-anchor="middle">GET/POST/PUT/DELETE /admin/news</text>
+<text x="930.0" y="308.045" font-size="12.2" fill="#475569" text-anchor="middle">PUT /admin/news/{id}/status</text>
+<text x="930.0" y="326.95500000000004" font-size="12.2" fill="#475569" text-anchor="middle">富文本新增 / 编辑 / 预览</text>
+<path d="M 930,188 L 930,220" fill="none" stroke="#334155" stroke-width="1.35" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="1120" y="220" width="340" height="150" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.3"/>
+<text x="1290.0" y="266.635" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">课表管理</text>
+<text x="1290.0" y="289.135" font-size="12.2" fill="#475569" text-anchor="middle">POST /admin/course/import</text>
+<text x="1290.0" y="308.045" font-size="12.2" fill="#475569" text-anchor="middle">GET /admin/course/list</text>
+<text x="1290.0" y="326.95500000000004" font-size="12.2" fill="#475569" text-anchor="middle">调课审批 review</text>
+<path d="M 1290,188 L 1290,220" fill="none" stroke="#334155" stroke-width="1.35" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="40" y="470" width="340" height="150" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+<text x="210.0" y="516.635" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">班级管理</text>
+<text x="210.0" y="539.135" font-size="12.2" fill="#475569" text-anchor="middle">/admin/class CRUD + /all</text>
+<text x="210.0" y="558.045" font-size="12.2" fill="#475569" text-anchor="middle">GET /{id}/students</text>
+<text x="210.0" y="576.9549999999999" font-size="12.2" fill="#475569" text-anchor="middle">candidates / 分配 / 移出</text>
+<path d="M 210,450 L 210,470" fill="none" stroke="#334155" stroke-width="1.35" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="400" y="470" width="340" height="150" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.3"/>
+<text x="570.0" y="516.635" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">社团管理</text>
+<text x="570.0" y="539.135" font-size="12.2" fill="#475569" text-anchor="middle">GET /admin/club/list（只读）</text>
+<text x="570.0" y="558.045" font-size="12.2" fill="#475569" text-anchor="middle">GET /club/creation/list</text>
+<text x="570.0" y="576.9549999999999" font-size="12.2" fill="#475569" text-anchor="middle">PUT /club/creation/{id}/review</text>
+<path d="M 570,450 L 570,470" fill="none" stroke="#334155" stroke-width="1.35" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="760" y="470" width="340" height="150" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+<text x="930.0" y="516.635" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">校园广场</text>
+<text x="930.0" y="539.135" font-size="12.2" fill="#475569" text-anchor="middle">GET /admin/post/list</text>
+<text x="930.0" y="558.045" font-size="12.2" fill="#475569" text-anchor="middle">GET /admin/post/{id}</text>
+<text x="930.0" y="576.9549999999999" font-size="12.2" fill="#475569" text-anchor="middle">匿名帖显示真实作者</text>
+<path d="M 930,450 L 930,470" fill="none" stroke="#334155" stroke-width="1.35" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="1120" y="470" width="340" height="150" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.3"/>
+<text x="1290.0" y="516.635" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">操作日志</text>
+<text x="1290.0" y="539.135" font-size="12.2" fill="#475569" text-anchor="middle">GET /admin/logs · /logs/modules</text>
+<text x="1290.0" y="558.045" font-size="12.2" fill="#475569" text-anchor="middle">DELETE /admin/logs（仅 admin）</text>
+<text x="1290.0" y="576.9549999999999" font-size="12.2" fill="#475569" text-anchor="middle">AOP @AdminOperation 自动写入</text>
+<path d="M 1290,450 L 1290,470" fill="none" stroke="#334155" stroke-width="1.35" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="40" y="650" width="1420" height="150" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="52" y="687.18" font-size="15" fill="#0F172A" text-anchor="start" font-weight="600">写操作审计与权限</text>
+<text x="52" y="709.68" font-size="12.2" fill="#475569" text-anchor="start">· 标注 @AdminOperation 的写方法由 AdminOperationLogAspect 环绕记录：操作人、模块、方法、参数、结果、错误、耗时 → admin_operation_log。</text>
+<text x="52" y="728.5899999999999" font-size="12.2" fill="#475569" text-anchor="start">· 日志清理仅内置 account = 'admin' 可执行（前端以账号名判定，后端 AdminGuard 再校验角色）。</text>
+<text x="52" y="747.4999999999999" font-size="12.2" fill="#475569" text-anchor="start">· 用户导入：CSV 粘贴 → 前端解析预览 → POST /admin/users/import；导出由 GET /admin/users/export 直接下载 CSV。</text>
+<text x="52" y="766.4099999999999" font-size="12.2" fill="#475569" text-anchor="start">· 重置密码后 must_change_pwd = 1，用户下次登录被强制改密。</text>
+<rect x="40" y="830" width="1420" height="160" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="52" y="872.18" font-size="15" fill="#0F172A" text-anchor="start" font-weight="600">未实现（不在上方流程内）</text>
+<text x="52" y="894.68" font-size="12.2" fill="#475569" text-anchor="start">· 单个新增用户（只有批量导入）　· 角色管理 / 权限配置　· 数据字典</text>
+<text x="52" y="913.5899999999999" font-size="12.2" fill="#475569" text-anchor="start">· 公告评论审核 / 阅读量统计　· 动态 / 评论删除（广场仅查询）</text>
+<text x="52" y="932.4999999999999" font-size="12.2" fill="#475569" text-anchor="start">· 图书馆（图书 / 借阅 / 座位）管理　· 缴费 / 校园卡流水管理</text>
+<text x="52" y="951.4099999999999" font-size="12.2" fill="#475569" text-anchor="start">· 成绩 / 考试 / 校历维护　· 消息 / 通知群发　· 活动审核与报名管理</text>
+<text x="40" y="1030" font-size="11.5" fill="#94A3B8" text-anchor="start" font-weight="600">图例</text>
+<rect x="80" y="1020" width="22" height="14" rx="4" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.1"/>
+<text x="108" y="1030" font-size="11.2" fill="#475569" text-anchor="start">管理员页面</text>
+<rect x="186.0" y="1020" width="22" height="14" rx="4" fill="#F8FAFC" stroke="#64748B" stroke-width="1.1"/>
+<text x="214.0" y="1030" font-size="11.2" fill="#475569" text-anchor="start">通用页面</text>
+<rect x="280.8" y="1020" width="22" height="14" rx="4" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.1"/>
+<text x="308.8" y="1030" font-size="11.2" fill="#475569" text-anchor="start">后端校验</text>
+<rect x="375.6" y="1020" width="22" height="14" rx="4" fill="#FFFFFF" stroke="#475569" stroke-width="1.1"/>
+<text x="403.6" y="1030" font-size="11.2" fill="#475569" text-anchor="start">数据库</text>
+<rect x="459.20000000000005" y="1020" width="22" height="14" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.1"/>
+<text x="487.20000000000005" y="1030" font-size="11.2" fill="#475569" text-anchor="start">未实现</text>
+<text x="40" y="1070" font-size="11.2" fill="#475569" text-anchor="start">页面实况：仪表盘、用户、公告、课表、班级、社团、广场、操作日志共 8 个；无角色管理、数据字典、活动与图书管理页面。</text>
+</svg>

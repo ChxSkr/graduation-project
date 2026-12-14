@@ -1,0 +1,8 @@
+{
+  "module": {
+    "name": "feature_news",
+    "type": "har",
+    "description": "$string:module_feature_news_desc",
+    "deviceTypes": ["phone", "tablet"]
+  }
+}

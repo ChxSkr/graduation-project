@@ -1,0 +1,30 @@
+{
+  "forms": [
+    {
+      "name": "course_widget",
+      "displayName": "$string:widget_course_display_name",
+      "description": "$string:widget_course_desc",
+      "src": "./ets/widget/pages/CourseWidget.ets",
+      "uiSyntax": "arkts",
+      "isDefault": true,
+      "supportDimensions": ["2*2", "2*4"],
+      "defaultDimension": "2*2",
+      "updateEnabled": true,
+      "updateDuration": 4,
+      "isDynamic": true
+    },
+    {
+      "name": "course_widget_day",
+      "displayName": "$string:widget_course_day_display_name",
+      "description": "$string:widget_course_day_desc",
+      "src": "./ets/widget/pages/CourseWidgetDay.ets",
+      "uiSyntax": "arkts",
+      "isDefault": false,
+      "supportDimensions": ["2*4"],
+      "defaultDimension": "2*4",
+      "updateEnabled": true,
+      "updateDuration": 4,
+      "isDynamic": true
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="880" viewBox="0 0 1400 880" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<style>text{dominant-baseline:middle}</style>
+<rect x="0" y="0" width="1400" height="880" fill="#FFFFFF"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="#334155"/></marker></defs>
+<text x="700.0" y="40" font-size="21" fill="#0F172A" text-anchor="middle" font-weight="600">01 · 认证与权限模块流程</text>
+<text x="700.0" y="68" font-size="12.5" fill="#475569" text-anchor="middle">学生 / 教师 / 管理员统一走 POST /api/auth/login；JWT + 拦截器 + UserContext 贯穿全部业务接口</text>
+<rect x="40" y="88" width="400" height="712" rx="12" fill="#FAFBFC" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="428" y="106" font-size="12.5" fill="#64748B" text-anchor="end" font-weight="600">客户端</text>
+<rect x="650" y="88" width="430" height="712" rx="12" fill="#FAFBFC" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="1068" y="106" font-size="12.5" fill="#64748B" text-anchor="end" font-weight="600">Spring Boot 后端</text>
+<rect x="1100" y="88" width="280" height="712" rx="12" fill="#FAFBFC" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+<text x="1368" y="106" font-size="12.5" fill="#64748B" text-anchor="end" font-weight="600">数据库 campus_life</text>
+<text x="60" y="112" font-size="12.5" fill="#1D4ED8" text-anchor="start" font-weight="600">学生 / 教师 App（HarmonyOS）</text>
+<rect x="80" y="130" width="320" height="48" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="240.0" y="144.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">欢迎页 WelcomePage</text>
+<text x="240.0" y="167.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">纯本地页面，无接口</text>
+<rect x="80" y="200" width="320" height="62" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="240.0" y="221.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">选择身份（学生 / 教师）</text>
+<text x="240.0" y="244.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">输入学号 / 工号 + 密码</text>
+<rect x="80" y="300" width="320" height="66" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="240.0" y="323.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">登录成功，写入本地登录态</text>
+<text x="240.0" y="346.045" font-size="12.2" fill="#475569" text-anchor="middle">token · userType · isCounselor · 用户信息</text>
+<rect x="80" y="405" width="320" height="60" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="240.0" y="425.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">首次登录强制改密页</text>
+<text x="240.0" y="448.045" font-size="12.2" fill="#475569" text-anchor="middle">ChangeFirstPasswordPage</text>
+<rect x="80" y="505" width="320" height="62" rx="10" fill="#EEF4FF" stroke="#2F6FED" stroke-width="1.3"/>
+<text x="240.0" y="517.0899999999999" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">进入主界面</text>
+<text x="240.0" y="539.5899999999999" font-size="12.2" fill="#475569" text-anchor="middle">学生：首页/资讯/课表/广场/我的</text>
+<text x="240.0" y="558.4999999999999" font-size="12.2" fill="#475569" text-anchor="middle">教师：工作台/课表/作业/审批/我的</text>
+<rect x="80" y="615" width="320" height="56" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="240.0" y="633.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">登录失败提示</text>
+<text x="240.0" y="656.045" font-size="12.2" fill="#475569" text-anchor="middle">账号不存在 / 密码错误 / 账号已禁用</text>
+<rect x="80" y="720" width="320" height="52" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+<text x="240.0" y="736.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">管理后台 LoginView</text>
+<text x="240.0" y="759.045" font-size="12.2" fill="#475569" text-anchor="middle">同一接口；登录后进入 8 个功能页</text>
+<rect x="680" y="200" width="380" height="54" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="870.0" y="217.54500000000002" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">POST /api/auth/login</text>
+<text x="870.0" y="240.04500000000002" font-size="12.2" fill="#475569" text-anchor="middle">LoginRequest：account / password / userType</text>
+<rect x="680" y="288" width="380" height="66" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="870.0" y="302.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">IdentityService.findByAccount()</text>
+<text x="870.0" y="324.59" font-size="12.2" fill="#475569" text-anchor="middle">按 userType 提示查对应身份表</text>
+<text x="870.0" y="343.5" font-size="12.2" fill="#475569" text-anchor="middle">未带提示则按 学生 → 教师 → 管理员 顺序</text>
+<rect x="680" y="388" width="380" height="66" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="870.0" y="411.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">BCrypt 校验 + 状态校验</text>
+<text x="870.0" y="434.045" font-size="12.2" fill="#475569" text-anchor="middle">passwordEncoder.matches()；status=0 拒绝</text>
+<rect x="680" y="488" width="380" height="62" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="870.0" y="509.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">签发 JWT</text>
+<text x="870.0" y="532.0450000000001" font-size="12.2" fill="#475569" text-anchor="middle">claims：userId / account / name / userType</text>
+<rect x="680" y="585" width="380" height="66" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="870.0" y="599.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">返回 LoginResponse</text>
+<text x="870.0" y="621.59" font-size="12.2" fill="#475569" text-anchor="middle">token · 过期秒数 · UserInfoVO</text>
+<text x="870.0" y="640.5" font-size="12.2" fill="#475569" text-anchor="middle">mustChangePassword · isCounselor</text>
+<rect x="680" y="700" width="380" height="56" rx="10" fill="#E6F7F4" stroke="#0F9D8A" stroke-width="1.3"/>
+<text x="870.0" y="718.545" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">PUT /api/user/password</text>
+<text x="870.0" y="741.045" font-size="12.2" fill="#475569" text-anchor="middle">更新密码哈希，must_change_pwd 置 0</text>
+<rect x="1120" y="288" width="240" height="80" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+<text x="1240.0" y="309.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">student / teacher / admin</text>
+<text x="1240.0" y="331.59" font-size="12.2" fill="#475569" text-anchor="middle">账号、密码哈希、状态</text>
+<text x="1240.0" y="350.5" font-size="12.2" fill="#475569" text-anchor="middle">must_change_pwd、is_counselor</text>
+<rect x="1120" y="388" width="240" height="80" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+<text x="1240.0" y="409.09" font-size="15" fill="#0F172A" text-anchor="middle" font-weight="600">三张身份表（物理隔离）</text>
+<text x="1240.0" y="431.59" font-size="12.2" fill="#475569" text-anchor="middle">更新 password</text>
+<text x="1240.0" y="450.5" font-size="12.2" fill="#475569" text-anchor="middle">更新 must_change_pwd</text>
+<path d="M 240,178 L 240,200" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 400,226 L 680,226" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="512.6" y="216.0" width="54.8" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="540.0" y="226.0" font-size="11.2" fill="#334155" text-anchor="middle">提交登录</text>
+<path d="M 870,254 L 870,288" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 1060,320 L 1120,320" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<rect x="1062.6" y="310.0" width="54.8" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="1090.0" y="320.0" font-size="11.2" fill="#334155" text-anchor="middle">查询账号</text>
+<path d="M 870,354 L 870,388" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 1060,421 L 1120,421" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<rect x="1051.4" y="411.0" width="77.2" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="1090.0" y="421.0" font-size="11.2" fill="#334155" text-anchor="middle">校验密码哈希</text>
+<path d="M 870,454 L 870,488" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="853.8" y="461.0" width="32.4" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="870.0" y="471.0" font-size="11.2" fill="#334155" text-anchor="middle">通过</text>
+<path d="M 870,550 L 870,585" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<path d="M 680,618 L 500,618 L 500,333 L 400,333" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="350.92" y="310.0" width="198.15999999999997" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="450" y="320.0" font-size="11.2" fill="#334155" text-anchor="middle">token / userType / isCounselor</text>
+<path d="M 240,360 L 240,405" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="166.00799999999998" y="373.0" width="147.98400000000004" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="240" y="383.0" font-size="11.2" fill="#334155" text-anchor="middle">mustChangePassword = 1</text>
+<path d="M 400,435 L 540,435 L 540,728 L 680,728" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="507.0" y="460.0" width="66.0" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="540" y="470.0" font-size="11.2" fill="#334155" text-anchor="middle">提交新密码</text>
+<path d="M 680,714 L 470,714 L 470,536 L 400,536" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="408.6" y="514.0" width="54.8" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="436" y="524.0" font-size="11.2" fill="#334155" text-anchor="middle">改密成功</text>
+<path d="M 680,430 L 480,430 L 480,643 L 400,643" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<text x="190" y="600" font-size="11" fill="#B91C1C" text-anchor="start">失败：账号 / 密码 / 禁用</text>
+<path d="M 240,772 L 240,790 L 1080,790 L 1080,218 L 1060,218" fill="none" stroke="#334155" stroke-width="1.35" marker-end="url(#ah)"/>
+<rect x="633.4" y="768.0" width="133.20000000000002" height="20" rx="3" fill="#FFFFFF" stroke="none"/>
+<text x="700" y="778.0" font-size="11.2" fill="#334155" text-anchor="middle">管理端复用同一登录接口</text>
+<rect x="60" y="812" width="1300" height="52" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="72" y="819.09" font-size="15" fill="#0F172A" text-anchor="start" font-weight="600"></text>
+<text x="72" y="841.59" font-size="12.2" fill="#475569" text-anchor="start">登录后每次请求：Authorization: Bearer &lt;token&gt; → JwtInterceptor 解析 claims 并写入 UserContext；/api/admin/** 另由 AdminGuard.check() 校验 ADMIN 角色。</text>
+<text x="72" y="860.5" font-size="12.2" fill="#475569" text-anchor="start">退出登录仅清理客户端 token / AppStorage / Preferences，服务端 JWT 无状态、不主动失效。</text>
+</svg>

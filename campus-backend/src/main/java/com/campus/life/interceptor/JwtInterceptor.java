@@ -61,8 +61,9 @@ public class JwtInterceptor implements HandlerInterceptor {
             return writeUnauthorized(response, "Token内容无效");
         }
         UserContext.setUserId(userId);
-        UserContext.setStudentId((String) claims.get("studentId"));
+        UserContext.setAccount((String) claims.get("account"));
         UserContext.setName((String) claims.get("name"));
+        UserContext.setUserType((String) claims.get("userType"));
         return true;
     }
 

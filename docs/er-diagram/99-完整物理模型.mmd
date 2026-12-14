@@ -1,0 +1,437 @@
+%% E-R 图 · 完整物理模型（62 张表，仅展示主键与外键）
+erDiagram
+    activity {
+        bigint id PK "主键ID"
+        bigint organizer_id "组织者ID"
+        varchar title "活动标题"
+        varchar status "状态：pending/approved/ongoing/ended/canceled"
+    }
+    admin {
+        bigint id PK "主键ID"
+        varchar account "管理账号"
+        varchar name "姓名"
+    }
+    admin_operation_log {
+        bigint id PK "主键ID"
+        bigint admin_id "操作管理员ID"
+    }
+    book {
+        bigint id PK "主键ID"
+        varchar title "书名"
+    }
+    class_info {
+        bigint id PK "主键ID"
+    }
+    classroom {
+        bigint id PK "主键ID"
+        varchar name "教室名称"
+        varchar type "类型：lecture/lab/computer"
+    }
+    club {
+        bigint id PK "主键ID"
+        bigint leader_id "社长ID"
+        bigint teacher_id "指导教师ID"
+        varchar name "社团名称"
+        tinyint status "状态：0-停用 1-正常"
+    }
+    club_creation_request {
+        bigint id PK "主键ID"
+        bigint applicant_id "申请人ID（student.id）"
+        bigint teacher_id "指导教师ID（teacher.id）"
+        bigint reviewer_id "审核人ID（admin.id）"
+        bigint created_club_id "通过后成立的社团ID"
+        varchar status "状态：pending/approved/rejected"
+    }
+    course_change_request {
+        bigint id PK "主键ID"
+        bigint teacher_id "申请教师ID（teacher.id）"
+        bigint course_id "授课课表ID（teacher_course.id）"
+        bigint approver_id "审批人ID（admin.id）"
+        varchar status "状态：pending/approved/rejected"
+    }
+    exam {
+        bigint id PK "主键ID"
+    }
+    library_seat {
+        bigint id PK "主键ID"
+        varchar status "状态：available/occupied/maintenance"
+    }
+    news {
+        bigint id PK "主键ID"
+        varchar category_code "分类编码"
+        varchar title "标题"
+        tinyint status "状态：0-下架 1-上架"
+    }
+    news_category {
+        bigint id PK "主键ID"
+        varchar code "分类编码：campus/notice/academic/job"
+        varchar name "分类名称"
+    }
+    school_calendar {
+        bigint id PK "主键ID"
+        varchar title "事件标题"
+    }
+    student {
+        bigint id PK "主键ID"
+        bigint class_id "班级ID（class_info.id）"
+        varchar student_id "学号"
+        varchar name "姓名"
+    }
+    student_activity_registration {
+        bigint id PK "主键ID"
+        bigint activity_id "活动ID"
+        bigint user_id "学生ID"
+        varchar status "状态：registered/checked_in/canceled"
+    }
+    student_attendance {
+        bigint id PK "主键ID"
+        bigint course_id "课程ID"
+        bigint user_id "学生ID"
+        varchar status "状态：present/late/absent/leave"
+    }
+    student_borrow_record {
+        bigint id PK "主键ID"
+        bigint book_id "图书ID"
+        bigint user_id "学生ID"
+        varchar status "状态：borrowing/returned/overdue"
+    }
+    student_campus_card {
+        bigint id PK "主键ID"
+        bigint user_id "学生ID"
+        varchar card_no "卡号"
+        varchar status "状态：normal/frozen/lost"
+    }
+    student_card_record {
+        bigint id PK "主键ID"
+        bigint card_id "校园卡ID"
+        bigint user_id "学生ID"
+        varchar type "类型：recharge/consume"
+    }
+    student_club_member {
+        bigint id PK "主键ID"
+        bigint club_id "社团ID"
+        bigint user_id "学生ID"
+        varchar status "状态：pending/approved/rejected"
+    }
+    student_course {
+        bigint id PK "主键ID"
+        bigint user_id "学生ID"
+        varchar name "课程名称"
+    }
+    student_exam_seat {
+        bigint id PK "主键ID"
+        bigint exam_id "考试ID"
+        bigint user_id "学生ID"
+    }
+    student_feedback {
+        bigint id PK "主键ID"
+        bigint user_id "学生ID"
+        varchar type "类型：bug/suggestion/other"
+        varchar status "状态：pending/processing/resolved"
+    }
+    student_grade {
+        bigint id PK "主键ID"
+        bigint user_id "学生ID"
+        varchar status "状态：normal/failed/makeup"
+    }
+    student_homework_submission {
+        bigint id PK "主键ID"
+        bigint homework_id "作业ID"
+        bigint user_id "学生ID"
+        varchar status "状态：pending/submitted/graded"
+    }
+    student_leave_application {
+        bigint id PK "主键ID"
+        bigint user_id "学生ID"
+        bigint course_id "课程ID"
+        bigint approver_id "审批教师ID(teacher.id)"
+        varchar status "状态：pending/approved/rejected"
+    }
+    student_login_device {
+        bigint id PK "主键ID"
+        bigint user_id "学生ID"
+        tinyint status "状态：0-已下线 1-在线"
+    }
+    student_lost_found {
+        bigint id PK "主键ID"
+        bigint user_id "学生ID"
+        varchar type "类型：lost/found"
+        varchar title "标题"
+    }
+    student_message {
+        bigint id PK "主键ID"
+        bigint user_id "接收学生ID"
+        bigint sender_id "发送人ID"
+        varchar type "类型：system/business/comment/like/private"
+        varchar title "标题"
+    }
+    student_message_setting {
+        bigint id PK "主键ID"
+        bigint user_id "学生ID"
+    }
+    student_news_comment {
+        bigint id PK "主键ID"
+        bigint news_id "资讯ID"
+        bigint user_id "学生ID"
+        bigint parent_id "父评论ID"
+        tinyint status "状态：0-隐藏 1-正常"
+    }
+    student_news_favorite {
+        bigint id PK "主键ID"
+        bigint news_id "资讯ID"
+        bigint user_id "学生ID"
+    }
+    student_payment {
+        bigint id PK "主键ID"
+        bigint user_id "学生ID"
+        varchar type "类型：tuition/dormitory/textbook/other"
+        varchar status "状态：pending/paid/failed/refunded"
+    }
+    student_post {
+        bigint id PK "主键ID"
+        bigint user_id "学生ID"
+        tinyint status "状态：0-隐藏 1-正常"
+    }
+    student_post_comment {
+        bigint id PK "主键ID"
+        bigint post_id "动态ID"
+        bigint user_id "学生ID"
+        bigint parent_id "父评论ID"
+    }
+    student_post_like {
+        bigint id PK "主键ID"
+        bigint post_id "动态ID"
+        bigint user_id "学生ID"
+    }
+    student_seat_reservation {
+        bigint id PK "主键ID"
+        bigint seat_id "座位ID"
+        bigint user_id "学生ID"
+        varchar status "状态：reserved/checked_in/checked_out/canceled/violation"
+    }
+    student_second_class_credit {
+        bigint id PK "主键ID"
+        bigint user_id "学生ID"
+        bigint activity_id "关联活动ID"
+    }
+    student_study_course_member {
+        bigint id PK "主键ID"
+        bigint course_id "课程ID"
+        bigint user_id "学生ID"
+    }
+    teacher {
+        bigint id PK "主键ID"
+        varchar employee_id "工号"
+        varchar name "姓名"
+    }
+    teacher_activity_registration {
+        bigint id PK "主键ID"
+        bigint activity_id "活动ID"
+        bigint user_id "教师ID"
+        varchar status "状态：registered/checked_in/canceled"
+    }
+    teacher_borrow_record {
+        bigint id PK "主键ID"
+        bigint book_id "图书ID"
+        bigint user_id "教师ID"
+        varchar status "状态：borrowing/returned/overdue"
+    }
+    teacher_campus_card {
+        bigint id PK "主键ID"
+        bigint user_id "教师ID"
+        varchar card_no "卡号"
+        varchar status "状态：normal/frozen/lost"
+    }
+    teacher_card_record {
+        bigint id PK "主键ID"
+        bigint card_id "校园卡ID"
+        bigint user_id "教师ID"
+        varchar type "类型：recharge/consume"
+    }
+    teacher_club_member {
+        bigint id PK "主键ID"
+        bigint club_id "社团ID"
+        bigint user_id "教师ID"
+        varchar status "状态：pending/approved/rejected"
+    }
+    teacher_course {
+        bigint id PK "主键ID"
+        bigint user_id "教师ID"
+        bigint class_id "授课班级ID（class_info.id）"
+        varchar name "课程名称"
+    }
+    teacher_course_material {
+        bigint id PK "主键ID"
+        bigint course_id "课程ID(teacher_study_course.id)"
+        varchar title "资料标题"
+    }
+    teacher_feedback {
+        bigint id PK "主键ID"
+        bigint user_id "教师ID"
+        varchar type "类型：bug/suggestion/other"
+        varchar status "状态：pending/processing/resolved"
+    }
+    teacher_homework {
+        bigint id PK "主键ID"
+        bigint course_id "课程ID"
+        bigint teacher_id "发布教师ID"
+        varchar title "作业标题"
+    }
+    teacher_login_device {
+        bigint id PK "主键ID"
+        bigint user_id "教师ID"
+        tinyint status "状态：0-已下线 1-在线"
+    }
+    teacher_lost_found {
+        bigint id PK "主键ID"
+        bigint user_id "教师ID"
+        varchar type "类型：lost/found"
+        varchar title "标题"
+    }
+    teacher_message {
+        bigint id PK "主键ID"
+        bigint user_id "接收教师ID"
+        bigint sender_id "发送人ID"
+        varchar type "类型：system/business/comment/like/private"
+        varchar title "标题"
+    }
+    teacher_message_setting {
+        bigint id PK "主键ID"
+        bigint user_id "教师ID"
+    }
+    teacher_news_comment {
+        bigint id PK "主键ID"
+        bigint news_id "资讯ID"
+        bigint user_id "教师ID"
+        bigint parent_id "父评论ID"
+        tinyint status "状态：0-隐藏 1-正常"
+    }
+    teacher_news_favorite {
+        bigint id PK "主键ID"
+        bigint news_id "资讯ID"
+        bigint user_id "教师ID"
+    }
+    teacher_payment {
+        bigint id PK "主键ID"
+        bigint user_id "教师ID"
+        varchar type "类型：utility/union/activity/other"
+        varchar status "状态：pending/paid/failed/refunded"
+    }
+    teacher_post {
+        bigint id PK "主键ID"
+        bigint user_id "教师ID"
+        tinyint status "状态：0-隐藏 1-正常"
+    }
+    teacher_post_comment {
+        bigint id PK "主键ID"
+        bigint post_id "动态ID"
+        bigint user_id "教师ID"
+        bigint parent_id "父评论ID"
+    }
+    teacher_post_like {
+        bigint id PK "主键ID"
+        bigint post_id "动态ID"
+        bigint user_id "教师ID"
+    }
+    teacher_seat_reservation {
+        bigint id PK "主键ID"
+        bigint seat_id "座位ID"
+        bigint user_id "教师ID"
+        varchar status "状态：reserved/checked_in/checked_out/canceled/violation"
+    }
+    teacher_study_course {
+        bigint id PK "主键ID"
+        bigint teacher_id "教师ID"
+        varchar name "课程名称"
+        tinyint status "状态：0-关闭 1-开放"
+    }
+    class_info ||--o{ student : "所属班级"
+    class_info ||--o{ teacher_course : "授课班级"
+    student ||--o{ student_login_device : "登录设备"
+    teacher ||--o{ teacher_login_device : "登录设备"
+    student ||--o{ student_feedback : "提交反馈"
+    teacher ||--o{ teacher_feedback : "提交反馈"
+    student ||--o| student_campus_card : "持有"
+    teacher ||--o| teacher_campus_card : "持有"
+    student_campus_card ||--o{ student_card_record : "消费流水"
+    teacher_campus_card ||--o{ teacher_card_record : "消费流水"
+    student ||--o{ student_card_record : "消费"
+    teacher ||--o{ teacher_card_record : "消费"
+    student ||--o{ student_payment : "缴费"
+    teacher ||--o{ teacher_payment : "缴费"
+    student ||--o{ student_course : "个人课表"
+    student ||--o{ student_grade : "成绩"
+    exam ||--o{ student_exam_seat : "座位分配"
+    student ||--o{ student_exam_seat : "参加考试"
+    teacher ||--o{ teacher_course : "授课"
+    teacher_course ||--o{ course_change_request : "调课申请"
+    teacher ||--o{ course_change_request : "提出申请"
+    admin ||--o{ course_change_request : "审批"
+    news_category ||--o{ news : "分类"
+    news ||--o{ student_news_comment : "评论"
+    student ||--o{ student_news_comment : "发表"
+    news ||--o{ teacher_news_comment : "评论"
+    teacher ||--o{ teacher_news_comment : "发表"
+    news ||--o{ student_news_favorite : "收藏"
+    student ||--o{ student_news_favorite : "收藏"
+    news ||--o{ teacher_news_favorite : "收藏"
+    teacher ||--o{ teacher_news_favorite : "收藏"
+    student_news_comment ||--o{ student_news_comment : "父子回复"
+    teacher_news_comment ||--o{ teacher_news_comment : "父子回复"
+    book ||--o{ student_borrow_record : "被借阅"
+    student ||--o{ student_borrow_record : "借阅人"
+    book ||--o{ teacher_borrow_record : "被借阅"
+    teacher ||--o{ teacher_borrow_record : "借阅人"
+    library_seat ||--o{ student_seat_reservation : "座位预约"
+    student ||--o{ student_seat_reservation : "预约人"
+    library_seat ||--o{ teacher_seat_reservation : "座位预约"
+    teacher ||--o{ teacher_seat_reservation : "预约人"
+    teacher ||--o{ teacher_study_course : "开设线上课程"
+    teacher_study_course ||--o{ student_study_course_member : "选课"
+    student ||--o{ student_study_course_member : "选修"
+    teacher_study_course ||--o{ teacher_course_material : "课程资料"
+    teacher_study_course ||--o{ teacher_homework : "布置作业"
+    teacher ||--o{ teacher_homework : "发布"
+    teacher_homework ||--o{ student_homework_submission : "收到提交"
+    student ||--o{ student_homework_submission : "提交"
+    teacher_study_course ||--o{ student_attendance : "考勤"
+    student ||--o{ student_attendance : "被考勤"
+    student ||--o{ student_leave_application : "请假申请"
+    teacher_study_course ||--o{ student_leave_application : "请假课程"
+    teacher ||--o{ student_leave_application : "审批"
+    student ||--o{ club_creation_request : "提交申请"
+    teacher ||--o{ club_creation_request : "拟任指导教师"
+    admin ||--o{ club_creation_request : "审核"
+    club_creation_request ||--o| club : "通过后成立"
+    student ||--o{ club : "担任社长"
+    teacher ||--o{ club : "指导教师"
+    club ||--o{ student_club_member : "社团成员"
+    student ||--o{ student_club_member : "加入"
+    club ||--o{ teacher_club_member : "社团成员"
+    teacher ||--o{ teacher_club_member : "加入"
+    club ||--o{ activity : "举办活动"
+    activity ||--o{ student_activity_registration : "活动报名"
+    student ||--o{ student_activity_registration : "报名"
+    activity ||--o{ teacher_activity_registration : "活动报名"
+    teacher ||--o{ teacher_activity_registration : "报名"
+    activity ||--o{ student_second_class_credit : "学分来源"
+    student ||--o{ student_second_class_credit : "获得学分"
+    student ||--o{ student_post : "发布动态"
+    student_post ||--o{ student_post_comment : "评论"
+    student ||--o{ student_post_comment : "发表评论"
+    student_post ||--o{ student_post_like : "点赞"
+    student ||--o{ student_post_like : "点赞"
+    student_post_comment ||--o{ student_post_comment : "父子回复"
+    teacher ||--o{ teacher_post : "发布动态"
+    teacher_post ||--o{ teacher_post_comment : "评论"
+    teacher ||--o{ teacher_post_comment : "发表评论"
+    teacher_post ||--o{ teacher_post_like : "点赞"
+    teacher ||--o{ teacher_post_like : "点赞"
+    teacher_post_comment ||--o{ teacher_post_comment : "父子回复"
+    student ||--o{ student_message : "接收消息"
+    teacher ||--o{ teacher_message : "接收消息"
+    student ||--o{ student_message_setting : "推送设置"
+    teacher ||--o{ teacher_message_setting : "推送设置"
+    student ||--o{ student_lost_found : "发布失物"
+    teacher ||--o{ teacher_lost_found : "发布失物"
+    admin ||--o{ admin_operation_log : "操作日志"

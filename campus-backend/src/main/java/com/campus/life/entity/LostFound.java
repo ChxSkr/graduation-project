@@ -1,18 +1,17 @@
 package com.campus.life.entity;
 
-import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.time.LocalDateTime;
 
 /**
- * 失物招领实体
+ * 失物招领实体基类
+ * student / teacher 两套失物招领表字段一致，由子类指定具体表名
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("lost_found")
-public class LostFound extends BaseEntity {
+public abstract class LostFound extends BaseEntity {
 
     /** 发布人ID */
     private Long userId;

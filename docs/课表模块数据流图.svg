@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="560" viewBox="0 0 680 560" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <style>
+    .ent { fill: #EEF4FF; stroke: #2F6FED; stroke-width: 1.2; }
+    .proc { fill: #E6F7F4; stroke: #0F9D8A; stroke-width: 1.2; }
+    .store { fill: #FFFFFF; stroke: #64748B; stroke-width: 1.2; }
+    .boundary { fill: none; stroke: #CBD5E1; stroke-width: 1; stroke-dasharray: 4 4; }
+    .name { fill: #0F172A; font-size: 14px; font-weight: 500; }
+    .note { fill: #475569; font-size: 12px; }
+    .title { fill: #0F172A; font-size: 15px; font-weight: 500; }
+    .flow { stroke: #334155; stroke-width: 1.3; fill: none; marker-end: url(#arrow); }
+    .leader { stroke: #94A3B8; stroke-width: 0.8; fill: none; stroke-dasharray: 3 3; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#334155" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <text class="title" x="340" y="40" text-anchor="middle">课表模块数据流图（模块级）</text>
+  <rect class="boundary" x="190" y="60" width="420" height="430" rx="14"/>
+  <text class="note" x="200" y="78">系统边界</text>
+
+  <rect class="ent" x="40" y="90" width="90" height="44" rx="10"/>
+  <text class="name" x="85" y="116" text-anchor="middle">学生</text>
+  <rect class="ent" x="40" y="210" width="90" height="44" rx="10"/>
+  <text class="name" x="85" y="236" text-anchor="middle">教师</text>
+  <rect class="ent" x="40" y="400" width="90" height="44" rx="10"/>
+  <text class="name" x="85" y="426" text-anchor="middle">管理员</text>
+
+  <rect class="proc" x="230" y="90" width="120" height="44" rx="8"/>
+  <text class="name" x="290" y="116" text-anchor="middle">P1 查询并展示课表</text>
+  <rect class="proc" x="230" y="210" width="120" height="44" rx="8"/>
+  <text class="name" x="290" y="236" text-anchor="middle">P2 提交调课申请</text>
+  <rect class="proc" x="230" y="310" width="120" height="44" rx="8"/>
+  <text class="name" x="290" y="336" text-anchor="middle">P3 审批调课申请</text>
+  <rect class="proc" x="230" y="410" width="120" height="44" rx="8"/>
+  <text class="name" x="290" y="436" text-anchor="middle">P4 导入/更新课表</text>
+
+  <rect class="store" x="470" y="90" width="100" height="44"/>
+  <line x1="479" y1="90" x2="479" y2="134" stroke="#64748B" stroke-width="1.2"/>
+  <text class="name" x="522" y="116" text-anchor="middle">D1 课表数据</text>
+  <rect class="store" x="470" y="260" width="100" height="44"/>
+  <line x1="479" y1="260" x2="479" y2="304" stroke="#64748B" stroke-width="1.2"/>
+  <text class="name" x="522" y="286" text-anchor="middle">D2 调课申请</text>
+  <rect class="store" x="470" y="410" width="100" height="44"/>
+  <line x1="479" y1="410" x2="479" y2="454" stroke="#64748B" stroke-width="1.2"/>
+  <text class="name" x="522" y="436" text-anchor="middle">D3 班级信息</text>
+
+  <line class="flow" x1="130" y1="104" x2="230" y2="104"/>
+  <text class="note" x="145" y="98">查询请求(week)</text>
+  <line class="flow" x1="230" y1="120" x2="130" y2="120"/>
+  <text class="note" x="145" y="136">可视化课表</text>
+  <line class="flow" x1="130" y1="224" x2="230" y2="116"/>
+  <text class="note" x="160" y="178">查询请求(week)</text>
+  <line class="flow" x1="230" y1="124" x2="130" y2="240"/>
+  <text class="note" x="160" y="200">可视化课表</text>
+  <line class="flow" x1="130" y1="232" x2="230" y2="232"/>
+  <text class="note" x="145" y="228">调课申请</text>
+  <line class="flow" x1="230" y1="244" x2="130" y2="244"/>
+  <text class="note" x="145" y="260">回执(pending)</text>
+  <line class="flow" x1="130" y1="414" x2="230" y2="340"/>
+  <text class="note" x="145" y="396">审批指令</text>
+  <line class="flow" x1="230" y1="344" x2="130" y2="430"/>
+  <text class="note" x="145" y="372">待审批列表</text>
+  <line class="flow" x1="130" y1="430" x2="230" y2="440"/>
+  <text class="note" x="145" y="424">导入数据</text>
+  <line class="flow" x1="230" y1="452" x2="130" y2="442"/>
+  <text class="note" x="145" y="468">导入结果</text>
+
+  <line class="flow" x1="350" y1="112" x2="470" y2="112" marker-start="url(#arrow)"/>
+  <text class="note" x="370" y="102">课表数据读写</text>
+  <line class="flow" x1="350" y1="232" x2="470" y2="292"/>
+  <text class="note" x="380" y="252">写入申请</text>
+  <line class="flow" x1="350" y1="332" x2="470" y2="274" marker-start="url(#arrow)"/>
+  <text class="note" x="380" y="312">读取/更新申请</text>
+  <line class="flow" x1="350" y1="324" x2="470" y2="120"/>
+  <text class="note" x="390" y="218">同步课表</text>
+  <line class="flow" x1="350" y1="432" x2="470" y2="432"/>
+  <text class="note" x="380" y="424">班级匹配</text>
+  <path class="flow" d="M350 410 L350 400 L600 400 L600 130 L570 130"/>
+  <line class="leader" x1="600" y1="360" x2="545" y2="360"/>
+  <text class="note" x="470" y="364">写入课表数据</text>
+
+  <text class="note" x="40" y="520">P1 查询并展示课表 · P2 提交调课申请 · P3 审批调课申请 · P4 导入/更新课表　｜　D1 课表数据(student_course/teacher_course) · D2 调课申请 · D3 班级信息</text>
+</svg>

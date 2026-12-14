@@ -33,6 +33,15 @@ public class CampusCardController {
     }
 
     /**
+     * 激活校园卡
+     * POST /api/card/activate
+     */
+    @PostMapping("/activate")
+    public Result<CampusCard> activate() {
+        return Result.success(cardService.activate(), "激活成功");
+    }
+
+    /**
      * 充值
      * POST /api/card/recharge
      */

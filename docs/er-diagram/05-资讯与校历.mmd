@@ -1,0 +1,107 @@
+%% E-R 图 · 05-资讯与校历
+erDiagram
+    admin {
+        bigint id PK "主键ID"
+        varchar account "管理账号"
+        varchar password "密码（BCrypt 加密）"
+        varchar name "姓名"
+        varchar avatar "头像URL"
+        varchar phone "手机号"
+        varchar email "邮箱"
+        tinyint status "账号状态：0-禁用 1-正常"
+        tinyint must_change_pwd "首次登录需改密：0-否 1-是"
+    }
+    news {
+        bigint id PK "主键ID"
+        varchar category_code "分类编码"
+        varchar title "标题"
+        varchar summary "摘要"
+        text content "正文"
+        varchar cover_image "封面图URL"
+        varchar author "作者"
+        int views "阅读量"
+        tinyint status "状态：0-下架 1-上架"
+        datetime publish_time "发布时间"
+    }
+    news_category {
+        bigint id PK "主键ID"
+        varchar code "分类编码：campus/notice/academic/job"
+        varchar name "分类名称"
+        int sort "排序"
+    }
+    school_calendar {
+        bigint id PK "主键ID"
+        varchar title "事件标题"
+        varchar description "描述"
+        varchar event_type "类型：holiday/exam/enroll/activity"
+        date start_date "开始日期"
+        date end_date "结束日期"
+        varchar academic_year "学年"
+    }
+    student {
+        bigint id PK "主键ID"
+        bigint class_id "班级ID（class_info.id）"
+        varchar student_id "学号"
+        varchar password "密码（BCrypt 加密）"
+        varchar name "姓名"
+        varchar college "学院"
+        varchar major "专业"
+        varchar grade "年级"
+        varchar avatar "头像URL"
+        varchar phone "手机号"
+        varchar email "邮箱"
+        tinyint status "账号状态：0-禁用 1-正常"
+        tinyint must_change_pwd "首次登录需改密：0-否 1-是"
+    }
+    student_news_comment {
+        bigint id PK "主键ID"
+        bigint news_id "资讯ID"
+        bigint user_id "学生ID"
+        bigint parent_id "父评论ID"
+        text content "评论内容"
+        int like_count "点赞数"
+        tinyint status "状态：0-隐藏 1-正常"
+    }
+    student_news_favorite {
+        bigint id PK "主键ID"
+        bigint news_id "资讯ID"
+        bigint user_id "学生ID"
+    }
+    teacher {
+        bigint id PK "主键ID"
+        varchar employee_id "工号"
+        varchar password "密码（BCrypt 加密）"
+        varchar name "姓名"
+        varchar college "学院"
+        varchar title "职称"
+        varchar avatar "头像URL"
+        varchar phone "手机号"
+        varchar email "邮箱"
+        tinyint status "账号状态：0-禁用 1-正常"
+        tinyint must_change_pwd "首次登录需改密：0-否 1-是"
+    }
+    teacher_news_comment {
+        bigint id PK "主键ID"
+        bigint news_id "资讯ID"
+        bigint user_id "教师ID"
+        bigint parent_id "父评论ID"
+        text content "评论内容"
+        int like_count "点赞数"
+        tinyint status "状态：0-隐藏 1-正常"
+    }
+    teacher_news_favorite {
+        bigint id PK "主键ID"
+        bigint news_id "资讯ID"
+        bigint user_id "教师ID"
+    }
+    news_category ||--o{ news : "分类"
+    news ||--o{ student_news_comment : "评论"
+    student ||--o{ student_news_comment : "发表"
+    news ||--o{ teacher_news_comment : "评论"
+    teacher ||--o{ teacher_news_comment : "发表"
+    news ||--o{ student_news_favorite : "收藏"
+    student ||--o{ student_news_favorite : "收藏"
+    news ||--o{ teacher_news_favorite : "收藏"
+    teacher ||--o{ teacher_news_favorite : "收藏"
+    student_news_comment ||--o{ student_news_comment : "父子回复"
+    teacher_news_comment ||--o{ teacher_news_comment : "父子回复"

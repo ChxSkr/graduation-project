@@ -1,0 +1,8 @@
+{
+  "module": {
+    "name": "feature_auth",
+    "type": "har",
+    "description": "$string:module_feature_auth_desc",
+    "deviceTypes": ["phone", "tablet"]
+  }
+}

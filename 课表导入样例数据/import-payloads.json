@@ -1,0 +1,45 @@
+{
+  "_comment": "课表导入接口直连 payload。POST /api/admin/course/import ，Header: Authorization: Bearer <管理员token>。两个对象可分别作为请求体直接发送。",
+  "datasetA_2021级软件工程_干净版": {
+    "grade": "2021级",
+    "major": "软件工程",
+    "className": "2021级软件工程1班",
+    "overwrite": true,
+    "courses": [
+      { "name": "软件工程",     "teacher": "王老师", "classroom": "A101", "dayOfWeek": 1, "startSection": 1, "endSection": 2, "weekStart": 1, "weekEnd": 16, "credit": 3.0, "color": "#1890FF", "remark": "专业必修" },
+      { "name": "数据库原理",   "teacher": "王老师", "classroom": "C402", "dayOfWeek": 1, "startSection": 5, "endSection": 6, "weekStart": 1, "weekEnd": 16, "credit": 3.0, "color": "#13C2C2", "remark": "专业必修" },
+      { "name": "计算机网络",   "teacher": "王老师", "classroom": "A201", "dayOfWeek": 2, "startSection": 1, "endSection": 2, "weekStart": 1, "weekEnd": 16, "credit": 3.0, "color": "#52C41A", "remark": "专业必修" },
+      { "name": "操作系统",     "teacher": "王老师", "classroom": "D407", "dayOfWeek": 2, "startSection": 5, "endSection": 6, "weekStart": 1, "weekEnd": 18, "credit": 3.5, "color": "#FA8C16", "remark": "专业必修" },
+      { "name": "软件测试技术", "teacher": "王老师", "classroom": "B203", "dayOfWeek": 3, "startSection": 3, "endSection": 4, "weekStart": 1, "weekEnd": 16, "credit": 2.5, "color": "#FAAD14", "remark": "专业选修" },
+      { "name": "数据结构",     "teacher": "王老师", "classroom": "C305", "dayOfWeek": 3, "startSection": 7, "endSection": 8, "weekStart": 1, "weekEnd": 18, "credit": 3.5, "color": "#722ED1", "remark": "专业必修" },
+      { "name": "软件项目管理", "teacher": "王老师", "classroom": "B110", "dayOfWeek": 4, "startSection": 1, "endSection": 2, "weekStart": 1, "weekEnd": 16, "credit": 2.0, "color": "#EB2F96", "remark": "专业必修" },
+      { "name": "编译原理",     "teacher": "王老师", "classroom": "A301", "dayOfWeek": 4, "startSection": 7, "endSection": 8, "weekStart": 1, "weekEnd": 18, "credit": 3.0, "color": "#A0D911", "remark": "专业必修" },
+      { "name": "大学英语",     "teacher": "王老师", "classroom": "B203", "dayOfWeek": 5, "startSection": 3, "endSection": 4, "weekStart": 1, "weekEnd": 16, "credit": 3.0, "color": "#2F54EB", "remark": "公共必修" }
+    ]
+  },
+  "datasetB_2021级计科_多教师版": {
+    "grade": "2021级",
+    "major": "计算机科学与技术",
+    "className": "2021级计科1班",
+    "overwrite": true,
+    "courses": [
+      { "name": "计算机组成原理",     "teacher": "王老师", "classroom": "A305", "dayOfWeek": 1, "startSection": 1, "endSection": 2, "weekStart": 1, "weekEnd": 16, "credit": 4.0, "color": "#1890FF", "remark": "专业必修" },
+      { "name": "离散数学",           "teacher": "李教授", "classroom": "C201", "dayOfWeek": 1, "startSection": 3, "endSection": 4, "weekStart": 1, "weekEnd": 16, "credit": 4.0, "color": "#13C2C2", "remark": "专业必修" },
+      { "name": "数据结构",           "teacher": "王老师", "classroom": "C305", "dayOfWeek": 2, "startSection": 1, "endSection": 2, "weekStart": 1, "weekEnd": 18, "credit": 3.5, "color": "#52C41A", "remark": "专业必修" },
+      { "name": "概率论与数理统计",   "teacher": "刘老师", "classroom": "B104", "dayOfWeek": 2, "startSection": 5, "endSection": 6, "weekStart": 1, "weekEnd": 16, "credit": 3.0, "color": "#FA8C16", "remark": "公共必修" },
+      { "name": "操作系统",           "teacher": "王老师", "classroom": "D407", "dayOfWeek": 3, "startSection": 3, "endSection": 4, "weekStart": 1, "weekEnd": 18, "credit": 3.5, "color": "#FAAD14", "remark": "专业必修" },
+      { "name": "计算机网络",         "teacher": "陈老师", "classroom": "A201", "dayOfWeek": 4, "startSection": 1, "endSection": 2, "weekStart": 1, "weekEnd": 16, "credit": 3.0, "color": "#722ED1", "remark": "专业必修" },
+      { "name": "大学英语",           "teacher": "赵老师", "classroom": "B203", "dayOfWeek": 4, "startSection": 5, "endSection": 6, "weekStart": 1, "weekEnd": 16, "credit": 3.0, "color": "#EB2F96", "remark": "公共必修" },
+      { "name": "马克思主义基本原理", "teacher": "孙老师", "classroom": "B501", "dayOfWeek": 5, "startSection": 3, "endSection": 4, "weekStart": 1, "weekEnd": 16, "credit": 3.0, "color": "#2F54EB", "remark": "公共必修" }
+    ]
+  },
+  "datasetC_2021级软件工程_教师不存在版_用于验证告警链路": {
+    "grade": "2021级",
+    "major": "软件工程",
+    "className": "2021级软件工程1班",
+    "overwrite": false,
+    "courses": [
+      { "name": "人工智能导论", "teacher": "周教授", "classroom": "A102", "dayOfWeek": 5, "startSection": 7, "endSection": 8, "weekStart": 1, "weekEnd": 16, "credit": 3.0, "color": "#F5222D", "remark": "专业选修（教师不存在，用于验证 messages 提示）" }
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft YaHei, SimHei, PingFang SC, sans-serif","fontSize":"14px","primaryColor":"#eef4ff","primaryTextColor":"#1f2937","primaryBorderColor":"#3b6fd4","lineColor":"#a8b3c7","clusterBkg":"#f7f9fc","clusterBorder":"#b9c9e8","titleColor":"#1f2937"},"flowchart":{"curve":"basis","nodeSpacing":40,"rankSpacing":55,"padding":10,"htmlLabels":true,"subGraphTitleMargin":{"top":12,"bottom":8}},"themeCSS":".cluster-label span, .cluster-label text, .cluster-label p { fill:#1f2937 !important; color:#1f2937 !important; font-weight:600 !important; }"}}%%
+
+graph TB
+    ROOT["管理后台 Web"]:::root
+
+    subgraph G1["入口与总览"]
+        direction LR
+        M01["登录"]:::mod --> M01A["管理员登录"]:::fn
+        M01 --> M01B["路由守卫 · 未登录强制跳转"]:::fn
+        M02["仪表盘"]:::mod --> M02A["运营数据总览"]:::fn
+    end
+
+    subgraph G2["教学基础数据"]
+        direction LR
+        M03["用户管理"]:::mod --> M03A["学生 / 教师列表"]:::fn
+        M03 --> M03B["按学院 / 专业筛选"]:::fn
+        M03 --> M03C["账号新增与批量导入"]:::fn
+        M05["课表管理"]:::mod --> M05A["课程维护"]:::fn
+        M05 --> M05B["排课与调课处理"]:::fn
+        M06["班级管理"]:::mod --> M06A["班级创建与编辑"]:::fn
+        M06 --> M06B["学生分班"]:::fn
+    end
+
+    subgraph G3["内容与社团"]
+        direction LR
+        M04["公告管理"]:::mod --> M04A["资讯发布与编辑"]:::fn
+        M04 --> M04B["分类 / 置顶维护"]:::fn
+        M07["社团管理"]:::mod --> M07A["社团列表"]:::fn
+        M07 --> M07B["创建申请审批"]:::fn
+        M08["校园广场管理"]:::mod --> M08A["动态分页 · 关键词 / 匿名筛选"]:::fn
+        M08 --> M08B["动态详情 · 匿名帖作者溯源"]:::fn
+        M08 --> M08C["评论查看"]:::fn
+    end
+
+    subgraph G4["审计"]
+        direction LR
+        M09["操作日志"]:::mod --> M09A["管理行为审计"]:::fn
+    end
+
+    ROOT --> G1
+    ROOT --> G2
+    ROOT --> G3
+    ROOT --> G4
+
+    classDef root fill:#0f766e,stroke:#0f766e,color:#ffffff,font-size:16px,font-weight:bold
+    classDef mod fill:#ecfdf5,stroke:#0d9488,color:#1f2937,font-size:14px
+    classDef fn fill:#ffffff,stroke:#c3e6df,color:#374151,font-size:13px

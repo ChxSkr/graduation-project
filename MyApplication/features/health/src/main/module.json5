@@ -1,0 +1,8 @@
+{
+  "module": {
+    "name": "feature_health",
+    "type": "har",
+    "description": "$string:module_feature_health_desc",
+    "deviceTypes": ["phone", "tablet"]
+  }
+}

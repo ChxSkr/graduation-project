@@ -60,6 +60,7 @@ campus-backend/
 | 校园卡 | CampusCardController | ❌ | `/card/info`、`/card/recharge`、`/card/consume`、`/card/toggleLost`、`/card/records`、`/card/monthlySummary` |
 | 资讯 | NewsController | ✅ | `/news/page`、`/news/categories`、`/news/{id}`、`/news/latest` |
 | 失物招领 | LostFoundController | 列表/详情公开 | `/lostFound/list`、`/lostFound/detail/{id}`、`/lostFound/publish`、`/lostFound/complete/{id}`、`/lostFound/{id}` (DELETE) |
+| 校园广场 | PostController | ❌ | `/post/list`、`/post/my`、`/post/publish`、`/post/image`、`/post/{id}` (DELETE)、`/post/{id}/like`、`/post/{id}/comments` (GET/POST) |
 
 **统一响应格式**：
 

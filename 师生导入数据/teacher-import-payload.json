@@ -1,0 +1,185 @@
+{
+  "userType": "TEACHER",
+  "users": [
+    {
+      "account": "t002",
+      "password": "123456",
+      "name": "王明华",
+      "college": "计算机与软件工程学院",
+      "title": "教授",
+      "phone": "13900000001",
+      "email": "t002@campus.edu.cn"
+    },
+    {
+      "account": "t003",
+      "password": "123456",
+      "name": "李文轩",
+      "college": "计算机与软件工程学院",
+      "title": "副教授",
+      "phone": "13900000002",
+      "email": "t003@campus.edu.cn"
+    },
+    {
+      "account": "t004",
+      "password": "123456",
+      "name": "张建军",
+      "college": "计算机与软件工程学院",
+      "title": "讲师",
+      "phone": "13900000003",
+      "email": "t004@campus.edu.cn"
+    },
+    {
+      "account": "t005",
+      "password": "123456",
+      "name": "刘雅雯",
+      "college": "计算机与软件工程学院",
+      "title": "教授",
+      "phone": "13900000004",
+      "email": "t005@campus.edu.cn"
+    },
+    {
+      "account": "t006",
+      "password": "123456",
+      "name": "陈佳怡",
+      "college": "计算机与软件工程学院",
+      "title": "副教授",
+      "phone": "13900000005",
+      "email": "t006@campus.edu.cn"
+    },
+    {
+      "account": "t007",
+      "password": "123456",
+      "name": "杨晓彤",
+      "college": "计算机与软件工程学院",
+      "title": "讲师",
+      "phone": "13900000006",
+      "email": "t007@campus.edu.cn"
+    },
+    {
+      "account": "t008",
+      "password": "123456",
+      "name": "赵晓东",
+      "college": "计算机与软件工程学院",
+      "title": "教授",
+      "phone": "13900000007",
+      "email": "t008@campus.edu.cn"
+    },
+    {
+      "account": "t009",
+      "password": "123456",
+      "name": "黄立新",
+      "college": "人工智能学院",
+      "title": "教授",
+      "phone": "13900000008",
+      "email": "t009@campus.edu.cn"
+    },
+    {
+      "account": "t010",
+      "password": "123456",
+      "name": "周振宇",
+      "college": "人工智能学院",
+      "title": "副教授",
+      "phone": "13900000009",
+      "email": "t010@campus.edu.cn"
+    },
+    {
+      "account": "t011",
+      "password": "123456",
+      "name": "吴雨桐",
+      "college": "人工智能学院",
+      "title": "讲师",
+      "phone": "13900000010",
+      "email": "t011@campus.edu.cn"
+    },
+    {
+      "account": "t012",
+      "password": "123456",
+      "name": "徐一鸣",
+      "college": "人工智能学院",
+      "title": "教授",
+      "phone": "13900000011",
+      "email": "t012@campus.edu.cn"
+    },
+    {
+      "account": "t013",
+      "password": "123456",
+      "name": "孙浩然",
+      "college": "计算机科学与技术学院",
+      "title": "教授",
+      "phone": "13900000012",
+      "email": "t013@campus.edu.cn"
+    },
+    {
+      "account": "t014",
+      "password": "123456",
+      "name": "马春霞",
+      "college": "计算机科学与技术学院",
+      "title": "副教授",
+      "phone": "13900000013",
+      "email": "t014@campus.edu.cn"
+    },
+    {
+      "account": "t015",
+      "password": "123456",
+      "name": "朱晓峰",
+      "college": "计算机科学与技术学院",
+      "title": "教授",
+      "phone": "13900000014",
+      "email": "t015@campus.edu.cn"
+    },
+    {
+      "account": "t016",
+      "password": "123456",
+      "name": "胡建平",
+      "college": "网络空间安全学院",
+      "title": "副教授",
+      "phone": "13900000015",
+      "email": "t016@campus.edu.cn"
+    },
+    {
+      "account": "t017",
+      "password": "123456",
+      "name": "郭诗涵",
+      "college": "网络空间安全学院",
+      "title": "讲师",
+      "phone": "13900000016",
+      "email": "t017@campus.edu.cn"
+    },
+    {
+      "account": "t018",
+      "password": "123456",
+      "name": "何宇轩",
+      "college": "网络空间安全学院",
+      "title": "副教授",
+      "phone": "13900000017",
+      "email": "t018@campus.edu.cn"
+    },
+    {
+      "account": "t019",
+      "password": "123456",
+      "name": "高丽娟",
+      "college": "物联网工程学院",
+      "title": "副教授",
+      "phone": "13900000018",
+      "email": "t019@campus.edu.cn"
+    },
+    {
+      "account": "t020",
+      "password": "123456",
+      "name": "罗庆华",
+      "college": "物联网工程学院",
+      "title": "讲师",
+      "phone": "13900000019",
+      "email": "t020@campus.edu.cn"
+    },
+    {
+      "account": "t021",
+      "password": "123456",
+      "name": "谢子豪",
+      "college": "数字媒体学院",
+      "title": "讲师",
+      "phone": "13900000020",
+      "email": "t021@campus.edu.cn"
+    }
+  ]
+}

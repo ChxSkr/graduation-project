@@ -1,0 +1,11 @@
+{
+  "name": "@campus/feature-academics",
+  "version": "1.0.0",
+  "description": "教务学习模块：成绩 / 考试 / 学习 / 图书馆 / 校历",
+  "main": "src/main/ets/index.ets",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    "@campus/common": "file:../../common"
+  }
+}

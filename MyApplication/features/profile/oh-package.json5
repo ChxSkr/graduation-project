@@ -1,0 +1,11 @@
+{
+  "name": "@campus/feature-profile",
+  "version": "1.0.0",
+  "description": "个人中心模块：个人资料 / 编辑资料",
+  "main": "src/main/ets/index.ets",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    "@campus/common": "file:../../common"
+  }
+}

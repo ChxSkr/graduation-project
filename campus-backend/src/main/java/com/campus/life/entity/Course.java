@@ -1,27 +1,23 @@
 package com.campus.life.entity;
 
-import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-import java.math.BigDecimal;
-
 /**
- * 课程实体
+ * 课程实体基类
+ * 学生课表（student_course）与教师授课课表（teacher_course）字段并不完全一致：
+ * 学生课表多 teacher / credit，教师课表多 class_name。故仅抽取公共字段，
+ * 具体课程由 StudentCourse / TeacherCourse 两个独立实体承载。
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("course")
-public class Course extends BaseEntity {
+public abstract class Course extends BaseEntity {
 
-    /** 用户ID */
+    /** 用户ID（学生课表为学生ID，教师课表为教师ID） */
     private Long userId;
 
     /** 课程名称 */
     private String name;
-
-    /** 授课教师 */
-    private String teacher;
 
     /** 教室 */
     private String classroom;
@@ -43,9 +39,6 @@ public class Course extends BaseEntity {
 
     /** 课程卡片颜色 */
     private String color;
-
-    /** 学分 */
-    private BigDecimal credit;
 
     /** 备注 */
     private String remark;

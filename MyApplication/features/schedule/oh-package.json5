@@ -1,0 +1,11 @@
+{
+  "name": "@campus/feature-schedule",
+  "version": "1.0.0",
+  "description": "课表模块：周课表 / 课程详情 / 添加课程",
+  "main": "src/main/ets/index.ets",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    "@campus/common": "file:../../common"
+  }
+}
