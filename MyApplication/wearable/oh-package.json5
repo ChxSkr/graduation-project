@@ -1,0 +1,11 @@
+{
+  "name": "wearable",
+  "version": "1.0.0",
+  "description": "华为穿戴设备（HarmonyOS 手表）健康模块：步数 / 睡眠 / 静息心率",
+  "main": "",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    "@campus/common": "file:../common"
+  }
+}
