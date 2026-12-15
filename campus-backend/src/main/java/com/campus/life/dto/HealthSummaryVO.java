@@ -1,5 +1,6 @@
 package com.campus.life.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
 
 import java.util.List;
@@ -24,6 +25,14 @@ public class HealthSummaryVO {
 
     /** 日均睡眠时长（分钟） */
     private Integer avgSleepMinutes;
+
+    /** 睡眠评分（0~100，时长分 × 0.7 + 规律性分 × 0.3），数据不足为 null */
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    private Integer sleepScore;
+
+    /** 睡眠评分等级：EXCELLENT / GOOD / FAIR / POOR，与 sleepScore 同时为 null */
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    private String sleepScoreLevel;
 
     /** 日均静息心率（次/分），无数据为 null */
     private Integer avgRestHeartRate;
