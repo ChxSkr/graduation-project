@@ -7,7 +7,7 @@
 - **Base URL**: http://localhost:8080/api
 - **Content-Type**: pplication/json; charset=utf-8
 - **日期格式**: yyyy-MM-dd HH:mm:ss (Asia/Shanghai)
-- **序列化**: Jackson (null 值不返回)
+- **序列化**: Jackson (null 值默认不返回；健康摘要的 `sleepScore` / `sleepScoreLevel` 除外，见健康模块)
 
 ---
 
@@ -1020,6 +1020,42 @@ PUT /admin/club/creation/{id}/review
 **驳回**：仅将申请置为 rejected，不写入社团。
 
 > 该接口标注 `@AdminOperation(module = "社团管理", desc = "审批社团创建申请")`，会写入操作日志。
+
+---
+
+## 健康模块 — /health
+
+> 数据表：`health_daily_record`（每人每天一条，同日重复提交即覆盖）。`dataSource`：`manual` / `wearable` / `health_kit`（预留）。
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/health/record` | 保存/更新某天的健康数据 |
+| GET | `/health/summary?days=7` | 近 N 天摘要：每日记录、均值、规则结论、睡眠评分 |
+| POST | `/health/mock/generate?days=7` | 生成近 N 天模拟穿戴数据（演示/联调） |
+| GET | `/health/advice?days=7` | 规则结论 + GLM 个性化生活建议 |
+
+### 健康摘要 HealthSummaryVO（GET /health/summary）
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| days | Integer | 统计天数（1~30，默认 7） |
+| recordDays | Integer | 实际有记录的天数 |
+| records | List\<HealthRecordVO\> | 每日记录，按日期倒序 |
+| avgSteps | Integer | 日均步数 |
+| avgSleepMinutes | Integer | 日均睡眠时长（分钟） |
+| sleepScore | Integer | 睡眠评分 0~100；近 7 天有效睡眠记录不足 3 天时为 null |
+| sleepScoreLevel | String | 睡眠评分等级：EXCELLENT / GOOD / FAIR / POOR；与 `sleepScore` 同时为 null |
+| avgRestHeartRate | Integer | 日均静息心率（次/分），无数据为 null |
+| avgSportMinutes | Integer | 日均运动时长（分钟），无数据为 null |
+| issues | List\<HealthIssueVO\> | 规则引擎分析结论（name / level / message） |
+
+**睡眠评分算法**（固定取最近 7 天数据，与 `days` 参数无关；没有任何睡眠记录时两个字段均为 null，不返回 0 分）：
+
+1. 时长分：取最近一次有效睡眠时长（小时）。7~9 → 100；6~7 或 9~10 → 80；5~6 或 10~11 → 60；低于 5 或高于 11 → 40。
+2. 规律性分：近 7 天有记录日期的睡眠时长标准差，至少 3 天才计算。≤0.5 小时 → 100；≤1 小时 → 80；≤1.5 小时 → 60；否则 40。
+3. 总分 = 四舍五入（时长分 × 0.7 + 规律性分 × 0.3）。等级：≥85 EXCELLENT、≥70 GOOD、≥55 FAIR、其余 POOR。
+
+> `sleepScore` / `sleepScoreLevel` 为新增字段，始终出现在响应中（无数据时为 null），不影响既有字段，向后兼容。
 
 ---
 
