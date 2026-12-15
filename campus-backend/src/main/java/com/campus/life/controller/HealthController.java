@@ -32,7 +32,7 @@ public class HealthController {
     }
 
     /**
-     * 查询近 N 天健康数据摘要（含规则引擎分析结论）
+     * 查询近 N 天健康数据摘要（含规则引擎分析结论与睡眠评分）
      * GET /api/health/summary?days=7
      */
     @GetMapping("/summary")

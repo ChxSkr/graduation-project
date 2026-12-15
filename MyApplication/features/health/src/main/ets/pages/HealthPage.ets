@@ -256,6 +256,102 @@ export struct HealthPage {
     return rest === 0 ? `${hours}h` : `${hours}h${rest}m`;
   }
 
+  // MARK: - 睡眠评分
+  private hasSleepScore(): boolean {
+    const summary = this.summary;
+    if (summary === null) {
+      return false;
+    }
+    const score = summary.sleepScore;
+    if (score === undefined || score === null) {
+      return false;
+    }
+    return !isNaN(score);
+  }
+
+  private sleepScoreValue(): number {
+    const summary = this.summary;
+    if (summary === null) {
+      return 0;
+    }
+    const score = summary.sleepScore;
+    if (score === undefined || score === null || isNaN(score)) {
+      return 0;
+    }
+    return Math.min(100, Math.max(0, Math.round(score)));
+  }
+
+  private sleepScoreLevel(): string {
+    const summary = this.summary;
+    if (summary === null) {
+      return '';
+    }
+    const level = summary.sleepScoreLevel;
+    if (level === undefined || level === null) {
+      return '';
+    }
+    return level;
+  }
+
+  private sleepLevelText(): string {
+    const level = this.sleepScoreLevel();
+    if (level === 'EXCELLENT') {
+      return '优秀';
+    }
+    if (level === 'GOOD') {
+      return '良好';
+    }
+    if (level === 'FAIR') {
+      return '一般';
+    }
+    if (level === 'POOR') {
+      return '较差';
+    }
+    return '';
+  }
+
+  /** 评分徽标文案：无评分显示占位，有评分但等级缺失时不显示等级 */
+  private sleepScoreBadgeText(): string {
+    if (!this.hasSleepScore()) {
+      return this.loadingSummary ? '加载中' : '暂无评分';
+    }
+    return this.sleepLevelText();
+  }
+
+  private sleepLevelColor(): string {
+    const level = this.sleepScoreLevel();
+    if (level === 'EXCELLENT') {
+      return ColorConstants.SUCCESS;
+    }
+    if (level === 'GOOD') {
+      return ColorConstants.TEAL;
+    }
+    if (level === 'FAIR') {
+      return ColorConstants.WARNING;
+    }
+    if (level === 'POOR') {
+      return ColorConstants.ERROR;
+    }
+    return ColorConstants.PRIMARY;
+  }
+
+  private sleepLevelDesc(): string {
+    const level = this.sleepScoreLevel();
+    if (level === 'EXCELLENT') {
+      return '睡眠充足且规律，继续保持当前作息。';
+    }
+    if (level === 'GOOD') {
+      return '整体睡眠不错，注意保持规律作息。';
+    }
+    if (level === 'FAIR') {
+      return '睡眠质量一般，建议适当提前入睡。';
+    }
+    if (level === 'POOR') {
+      return '睡眠质量偏低，建议调整作息并减少熬夜。';
+    }
+    return '仅供日常参考，保持规律作息更有助于睡眠。';
+  }
+
   // MARK: - 导航栏
   @Builder
   NavBar() {
@@ -317,6 +413,12 @@ export struct HealthPage {
         .width('100%')
         .alignItems(VerticalAlign.Top);
       }
+
+      Divider()
+        .color(this.getDividerColor())
+        .strokeWidth(0.5);
+
+      this.SleepScoreBlock();
     }
     .width('100%')
     .padding(16)
@@ -349,6 +451,71 @@ export struct HealthPage {
 
   private formatNumber(value: number): string {
     return `${value}`;
+  }
+
+  @Builder
+  SleepScoreBlock() {
+    Row({ space: 14 }) {
+      Stack() {
+        Progress({
+          value: this.hasSleepScore() ? this.sleepScoreValue() : 0,
+          total: 100,
+          type: ProgressType.Ring
+        })
+          .width(64)
+          .height(64)
+          .color(this.sleepLevelColor())
+          .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_TERTIARY : ColorConstants.BG_TERTIARY)
+          .style({ strokeWidth: 6, enableSmoothEffect: true });
+
+        Column({ space: 0 }) {
+          Text(this.hasSleepScore() ? `${this.sleepScoreValue()}` : '--')
+            .fontSize(20)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(this.hasSleepScore() ? this.sleepLevelColor() : this.getTextTertiary());
+          if (this.hasSleepScore()) {
+            Text('分')
+              .fontSize(9)
+              .fontColor(this.getTextTertiary());
+          }
+        }
+        .alignItems(HorizontalAlign.Center);
+      }
+      .width(64)
+      .height(64);
+
+      Column({ space: 5 }) {
+        Row({ space: 8 }) {
+          Text('睡眠评分')
+            .fontSize(14)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.getTextPrimary());
+          if (this.sleepScoreBadgeText().length > 0) {
+            Text(this.sleepScoreBadgeText())
+              .fontSize(11)
+              .fontColor(this.hasSleepScore() ? this.sleepLevelColor() : this.getTextTertiary())
+              .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+              .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_TERTIARY : ColorConstants.BG_TERTIARY)
+              .borderRadius(9);
+          }
+        }
+        .width('100%');
+
+        Text(this.hasSleepScore() ? this.sleepLevelDesc()
+          : (this.loadingSummary ? '正在获取今日睡眠评分' : '记录睡眠数据后可生成睡眠评分'))
+          .fontSize(12)
+          .fontColor(this.getTextTertiary())
+          .lineHeight(17)
+          .width('100%');
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start);
+    }
+    .width('100%')
+    .alignItems(VerticalAlign.Center)
+    .padding(12)
+    .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_SECONDARY : ColorConstants.BG_SECONDARY)
+    .borderRadius(12);
   }
 
   // MARK: - 近 7 天趋势
