@@ -20,6 +20,11 @@ export class WearableConstants {
   static readonly STEPS: string = '#4ADE80';
   /** 睡眠主色 */
   static readonly SLEEP: string = '#7C9CFF';
+  /** 睡眠评分等级色：优秀 / 良好 / 一般 / 较差 */
+  static readonly SCORE_EXCELLENT: string = '#4ADE80';
+  static readonly SCORE_GOOD: string = '#7C9CFF';
+  static readonly SCORE_FAIR: string = '#FFB454';
+  static readonly SCORE_POOR: string = '#FF6B6B';
   /** 心率主色 */
   static readonly HEART: string = '#FF6B81';
   /** 错误 / 预警 */
