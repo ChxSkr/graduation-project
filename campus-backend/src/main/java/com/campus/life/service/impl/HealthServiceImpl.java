@@ -40,6 +40,16 @@ public class HealthServiceImpl implements HealthService {
 
     private static final Set<String> DATA_SOURCES = Set.of("manual", "wearable", "health_kit");
 
+    /** 睡眠评分固定取最近 7 天数据，与查询的 days 参数无关 */
+    private static final int SLEEP_SCORE_WINDOW_DAYS = 7;
+
+    /** 计算睡眠规律性所需的最少有效记录天数 */
+    private static final int SLEEP_REGULARITY_MIN_DAYS = 3;
+
+    private static final double SLEEP_DURATION_WEIGHT = 0.7;
+
+    private static final double SLEEP_REGULARITY_WEIGHT = 0.3;
+
     private static final String ADVICE_SYSTEM_PROMPT =
             "你是校园健康生活顾问，面向大学生群体。请根据用户提供的生活数据摘要和规则分析结论，"
                     + "给出 3~5 条具体、可执行的个性化生活建议，每条一行、以序号开头，总字数不超过 300 字。"
@@ -156,9 +166,98 @@ public class HealthServiceImpl implements HealthService {
         summary.setAvgSleepMinutes(avgOf(records, HealthDailyRecord::getSleepMinutes, true));
         summary.setAvgRestHeartRate(avgOfNullable(records, HealthDailyRecord::getRestHeartRate));
         summary.setAvgSportMinutes(avgOfNullable(records, HealthDailyRecord::getSportMinutes));
+        applySleepScore(summary, userId);
 
         summary.setIssues(analyze(summary, rangeDays));
         return summary;
+    }
+
+    /**
+     * 睡眠评分：时长分（最近一次有效睡眠）× 0.7 + 规律性分（近 7 天睡眠时长标准差）× 0.3。
+     * <p>
+     * 近 7 天有效睡眠记录少于 3 天时规律性无法计算，评分与等级同时置为 null（不返回 0 分）。
+     */
+    private void applySleepScore(HealthSummaryVO summary, Long userId) {
+        LocalDate startDate = LocalDate.now().minusDays(SLEEP_SCORE_WINDOW_DAYS - 1L);
+        List<HealthDailyRecord> sleepRecords = healthDailyRecordMapper.selectList(
+                new LambdaQueryWrapper<HealthDailyRecord>()
+                        .eq(HealthDailyRecord::getUserId, userId)
+                        .ge(HealthDailyRecord::getRecordDate, startDate)
+                        .isNotNull(HealthDailyRecord::getSleepMinutes)
+                        .orderByDesc(HealthDailyRecord::getRecordDate));
+
+        List<Double> sleepHours = new ArrayList<>();
+        for (HealthDailyRecord record : sleepRecords) {
+            sleepHours.add(record.getSleepMinutes() / 60.0);
+        }
+        if (sleepHours.size() < SLEEP_REGULARITY_MIN_DAYS) {
+            summary.setSleepScore(null);
+            summary.setSleepScoreLevel(null);
+            return;
+        }
+
+        int durationScore = sleepDurationScore(sleepHours.get(0));
+        int regularityScore = sleepRegularityScore(sleepHours);
+        int total = (int) Math.round(durationScore * SLEEP_DURATION_WEIGHT + regularityScore * SLEEP_REGULARITY_WEIGHT);
+        summary.setSleepScore(total);
+        summary.setSleepScoreLevel(sleepScoreLevel(total));
+    }
+
+    /**
+     * 时长分：7~9 小时 100；6~7 或 9~10 小时 80；5~6 或 10~11 小时 60；其余 40
+     */
+    private int sleepDurationScore(double hours) {
+        if (hours >= 7 && hours <= 9) {
+            return 100;
+        }
+        if ((hours >= 6 && hours < 7) || (hours > 9 && hours <= 10)) {
+            return 80;
+        }
+        if ((hours >= 5 && hours < 6) || (hours > 10 && hours <= 11)) {
+            return 60;
+        }
+        return 40;
+    }
+
+    /**
+     * 规律性分：近 7 天睡眠时长标准差 ≤0.5 小时 100、≤1 小时 80、≤1.5 小时 60，否则 40
+     */
+    private int sleepRegularityScore(List<Double> sleepHours) {
+        double mean = 0;
+        for (double hours : sleepHours) {
+            mean += hours;
+        }
+        mean /= sleepHours.size();
+
+        double variance = 0;
+        for (double hours : sleepHours) {
+            variance += (hours - mean) * (hours - mean);
+        }
+        double std = Math.sqrt(variance / sleepHours.size());
+
+        if (std <= 0.5) {
+            return 100;
+        }
+        if (std <= 1.0) {
+            return 80;
+        }
+        if (std <= 1.5) {
+            return 60;
+        }
+        return 40;
+    }
+
+    private String sleepScoreLevel(int score) {
+        if (score >= 85) {
+            return "EXCELLENT";
+        }
+        if (score >= 70) {
+            return "GOOD";
+        }
+        if (score >= 55) {
+            return "FAIR";
+        }
+        return "POOR";
     }
 
     /**
