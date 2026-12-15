@@ -48,6 +48,10 @@ export interface HealthSummaryVO {
   avgRestHeartRate?: number;
   /** 日均运动时长（分钟），无数据为空 */
   avgSportMinutes?: number;
+  /** 睡眠评分（0~100），无评分为空 */
+  sleepScore?: number | null;
+  /** 睡眠评分等级：EXCELLENT / GOOD / FAIR / POOR，无评分为空 */
+  sleepScoreLevel?: string | null;
   /** 规则引擎分析结论 */
   issues: HealthIssueVO[];
 }

@@ -216,6 +216,81 @@ struct WearableIndex {
     return minutes === 0 ? `${hours}h` : `${hours}h${minutes}m`;
   }
 
+  /** 是否有睡眠评分（字段缺失或为 null 时回退为睡眠时长） */
+  private hasSleepScore(): boolean {
+    const summary = this.summary;
+    if (summary === null) {
+      return false;
+    }
+    const score = summary.sleepScore;
+    if (score === undefined || score === null) {
+      return false;
+    }
+    return !isNaN(score);
+  }
+
+  private sleepScoreValue(): number {
+    const summary = this.summary;
+    if (summary === null) {
+      return 0;
+    }
+    const score = summary.sleepScore;
+    if (score === undefined || score === null || isNaN(score)) {
+      return 0;
+    }
+    return Math.min(100, Math.max(0, Math.round(score)));
+  }
+
+  private sleepScoreLevel(): string {
+    const summary = this.summary;
+    if (summary === null) {
+      return '';
+    }
+    const level = summary.sleepScoreLevel;
+    if (level === undefined || level === null) {
+      return '';
+    }
+    return level;
+  }
+
+  /** 睡眠徽章文案：有评分显示「82 分」，否则显示睡眠时长 */
+  private sleepBadgeText(): string {
+    if (this.hasSleepScore()) {
+      return `${this.sleepScoreValue()} 分`;
+    }
+    return this.sleepText();
+  }
+
+  /** 三位数评分时缩小字号，确保「100 分」不超出圆形徽章 */
+  private sleepBadgeFontSize(): number {
+    const base = this.badgeValueFontSize();
+    if (this.hasSleepScore() && this.sleepScoreValue() >= 100) {
+      return Math.max(8, base - 2);
+    }
+    return base;
+  }
+
+  /** 睡眠徽章描边色：有评分按等级取色，否则沿用睡眠主色 */
+  private sleepBadgeColor(): string {
+    if (!this.hasSleepScore()) {
+      return WearableConstants.SLEEP;
+    }
+    const level = this.sleepScoreLevel();
+    if (level === 'EXCELLENT') {
+      return WearableConstants.SCORE_EXCELLENT;
+    }
+    if (level === 'GOOD') {
+      return WearableConstants.SCORE_GOOD;
+    }
+    if (level === 'FAIR') {
+      return WearableConstants.SCORE_FAIR;
+    }
+    if (level === 'POOR') {
+      return WearableConstants.SCORE_POOR;
+    }
+    return WearableConstants.SLEEP;
+  }
+
   private heartText(): string {
     const record = this.todayRecord();
     if (record === null || record.restHeartRate === undefined) {
@@ -411,13 +486,16 @@ struct WearableIndex {
   }
 
   @Builder
-  CircularBadge(label: string, value: string, color: string, dx: number) {
+  CircularBadge(label: string, value: string, color: string, dx: number, fontSize: number) {
     Column({ space: 0 }) {
       Text(value)
-        .fontSize(this.badgeValueFontSize())
+        .width('100%')
+        .fontSize(fontSize)
         .fontWeight(FontWeight.Medium)
         .fontColor(color)
-        .maxLines(1);
+        .textAlign(TextAlign.Center)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis });
       Text(label)
         .fontSize(6.5)
         .fontColor(WearableConstants.TEXT_SECONDARY)
@@ -483,8 +561,10 @@ struct WearableIndex {
           }
         });
 
-      this.CircularBadge('睡眠', this.sleepText(), WearableConstants.SLEEP, -this.badgeOffsetX());
-      this.CircularBadge('静息心率', this.heartText(), WearableConstants.HEART, this.badgeOffsetX());
+      this.CircularBadge('睡眠', this.sleepBadgeText(), this.sleepBadgeColor(),
+        -this.badgeOffsetX(), this.sleepBadgeFontSize());
+      this.CircularBadge('静息心率', this.heartText(), WearableConstants.HEART,
+        this.badgeOffsetX(), this.badgeValueFontSize());
 
       Text(this.statusText())
         .width(this.statusWidth())

@@ -1,0 +1,404 @@
+From fe7c968c9e0ac4224bd51a81edc1b73dab1bdbfc Mon Sep 17 00:00:00 2001
+From: HarmonyOS Client <client@campus.local>
+Date: Tue, 15 Dec 2026 18:59:38 +0800
+Subject: [PATCH] =?UTF-8?q?feat(health):=20=E6=8E=A5=E5=85=A5=E7=9D=A1?=
+ =?UTF-8?q?=E7=9C=A0=E8=AF=84=E5=88=86=E5=B1=95=E7=A4=BA?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+手机健康页今日概览新增睡眠评分卡，手表睡眠徽章按等级显示评分与描边色；sleepScore/sleepScoreLevel 缺失时回退现有展示。
+---
+ .../common/src/main/ets/models/Health.ets     |   4 +
+ .../health/src/main/ets/pages/HealthPage.ets  | 167 ++++++++++++++++++
+ .../main/ets/constants/WearableConstants.ets  |   5 +
+ .../src/main/ets/pages/WearableIndex.ets      |  90 +++++++++-
+ ...00\345\217\221\346\227\245\345\277\227.md" |  26 ++-
+ 5 files changed, 286 insertions(+), 6 deletions(-)
+
+diff --git a/MyApplication/common/src/main/ets/models/Health.ets b/MyApplication/common/src/main/ets/models/Health.ets
+index 78252de..57afc02 100644
+--- a/MyApplication/common/src/main/ets/models/Health.ets
++++ b/MyApplication/common/src/main/ets/models/Health.ets
+@@ -48,6 +48,10 @@ export interface HealthSummaryVO {
+   avgRestHeartRate?: number;
+   /** 日均运动时长（分钟），无数据为空 */
+   avgSportMinutes?: number;
++  /** 睡眠评分（0~100），无评分为空 */
++  sleepScore?: number | null;
++  /** 睡眠评分等级：EXCELLENT / GOOD / FAIR / POOR，无评分为空 */
++  sleepScoreLevel?: string | null;
+   /** 规则引擎分析结论 */
+   issues: HealthIssueVO[];
+ }
+diff --git a/MyApplication/features/health/src/main/ets/pages/HealthPage.ets b/MyApplication/features/health/src/main/ets/pages/HealthPage.ets
+index 186f2f5..cafe4cf 100644
+--- a/MyApplication/features/health/src/main/ets/pages/HealthPage.ets
++++ b/MyApplication/features/health/src/main/ets/pages/HealthPage.ets
+@@ -256,6 +256,102 @@ export struct HealthPage {
+     return rest === 0 ? `${hours}h` : `${hours}h${rest}m`;
+   }
+ 
++  // MARK: - 睡眠评分
++  private hasSleepScore(): boolean {
++    const summary = this.summary;
++    if (summary === null) {
++      return false;
++    }
++    const score = summary.sleepScore;
++    if (score === undefined || score === null) {
++      return false;
++    }
++    return !isNaN(score);
++  }
++
++  private sleepScoreValue(): number {
++    const summary = this.summary;
++    if (summary === null) {
++      return 0;
++    }
++    const score = summary.sleepScore;
++    if (score === undefined || score === null || isNaN(score)) {
++      return 0;
++    }
++    return Math.min(100, Math.max(0, Math.round(score)));
++  }
++
++  private sleepScoreLevel(): string {
++    const summary = this.summary;
++    if (summary === null) {
++      return '';
++    }
++    const level = summary.sleepScoreLevel;
++    if (level === undefined || level === null) {
++      return '';
++    }
++    return level;
++  }
++
++  private sleepLevelText(): string {
++    const level = this.sleepScoreLevel();
++    if (level === 'EXCELLENT') {
++      return '优秀';
++    }
++    if (level === 'GOOD') {
++      return '良好';
++    }
++    if (level === 'FAIR') {
++      return '一般';
++    }
++    if (level === 'POOR') {
++      return '较差';
++    }
++    return '';
++  }
++
++  /** 评分徽标文案：无评分显示占位，有评分但等级缺失时不显示等级 */
++  private sleepScoreBadgeText(): string {
++    if (!this.hasSleepScore()) {
++      return this.loadingSummary ? '加载中' : '暂无评分';
++    }
++    return this.sleepLevelText();
++  }
++
++  private sleepLevelColor(): string {
++    const level = this.sleepScoreLevel();
++    if (level === 'EXCELLENT') {
++      return ColorConstants.SUCCESS;
++    }
++    if (level === 'GOOD') {
++      return ColorConstants.TEAL;
++    }
++    if (level === 'FAIR') {
++      return ColorConstants.WARNING;
++    }
++    if (level === 'POOR') {
++      return ColorConstants.ERROR;
++    }
++    return ColorConstants.PRIMARY;
++  }
++
++  private sleepLevelDesc(): string {
++    const level = this.sleepScoreLevel();
++    if (level === 'EXCELLENT') {
++      return '睡眠充足且规律，继续保持当前作息。';
++    }
++    if (level === 'GOOD') {
++      return '整体睡眠不错，注意保持规律作息。';
++    }
++    if (level === 'FAIR') {
++      return '睡眠质量一般，建议适当提前入睡。';
++    }
++    if (level === 'POOR') {
++      return '睡眠质量偏低，建议调整作息并减少熬夜。';
++    }
++    return '仅供日常参考，保持规律作息更有助于睡眠。';
++  }
++
+   // MARK: - 导航栏
+   @Builder
+   NavBar() {
+@@ -317,6 +413,12 @@ export struct HealthPage {
+         .width('100%')
+         .alignItems(VerticalAlign.Top);
+       }
++
++      Divider()
++        .color(this.getDividerColor())
++        .strokeWidth(0.5);
++
++      this.SleepScoreBlock();
+     }
+     .width('100%')
+     .padding(16)
+@@ -351,6 +453,71 @@ export struct HealthPage {
+     return `${value}`;
+   }
+ 
++  @Builder
++  SleepScoreBlock() {
++    Row({ space: 14 }) {
++      Stack() {
++        Progress({
++          value: this.hasSleepScore() ? this.sleepScoreValue() : 0,
++          total: 100,
++          type: ProgressType.Ring
++        })
++          .width(64)
++          .height(64)
++          .color(this.sleepLevelColor())
++          .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_TERTIARY : ColorConstants.BG_TERTIARY)
++          .style({ strokeWidth: 6, enableSmoothEffect: true });
++
++        Column({ space: 0 }) {
++          Text(this.hasSleepScore() ? `${this.sleepScoreValue()}` : '--')
++            .fontSize(20)
++            .fontWeight(FontWeight.Bold)
++            .fontColor(this.hasSleepScore() ? this.sleepLevelColor() : this.getTextTertiary());
++          if (this.hasSleepScore()) {
++            Text('分')
++              .fontSize(9)
++              .fontColor(this.getTextTertiary());
++          }
++        }
++        .alignItems(HorizontalAlign.Center);
++      }
++      .width(64)
++      .height(64);
++
++      Column({ space: 5 }) {
++        Row({ space: 8 }) {
++          Text('睡眠评分')
++            .fontSize(14)
++            .fontWeight(FontWeight.Medium)
++            .fontColor(this.getTextPrimary());
++          if (this.sleepScoreBadgeText().length > 0) {
++            Text(this.sleepScoreBadgeText())
++              .fontSize(11)
++              .fontColor(this.hasSleepScore() ? this.sleepLevelColor() : this.getTextTertiary())
++              .padding({ left: 8, right: 8, top: 2, bottom: 2 })
++              .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_TERTIARY : ColorConstants.BG_TERTIARY)
++              .borderRadius(9);
++          }
++        }
++        .width('100%');
++
++        Text(this.hasSleepScore() ? this.sleepLevelDesc()
++          : (this.loadingSummary ? '正在获取今日睡眠评分' : '记录睡眠数据后可生成睡眠评分'))
++          .fontSize(12)
++          .fontColor(this.getTextTertiary())
++          .lineHeight(17)
++          .width('100%');
++      }
++      .layoutWeight(1)
++      .alignItems(HorizontalAlign.Start);
++    }
++    .width('100%')
++    .alignItems(VerticalAlign.Center)
++    .padding(12)
++    .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_SECONDARY : ColorConstants.BG_SECONDARY)
++    .borderRadius(12);
++  }
++
+   // MARK: - 近 7 天趋势
+   @Builder
+   TrendCard() {
+diff --git a/MyApplication/wearable/src/main/ets/constants/WearableConstants.ets b/MyApplication/wearable/src/main/ets/constants/WearableConstants.ets
+index 7c0faaa..ce774e4 100644
+--- a/MyApplication/wearable/src/main/ets/constants/WearableConstants.ets
++++ b/MyApplication/wearable/src/main/ets/constants/WearableConstants.ets
+@@ -20,6 +20,11 @@ export class WearableConstants {
+   static readonly STEPS: string = '#4ADE80';
+   /** 睡眠主色 */
+   static readonly SLEEP: string = '#7C9CFF';
++  /** 睡眠评分等级色：优秀 / 良好 / 一般 / 较差 */
++  static readonly SCORE_EXCELLENT: string = '#4ADE80';
++  static readonly SCORE_GOOD: string = '#7C9CFF';
++  static readonly SCORE_FAIR: string = '#FFB454';
++  static readonly SCORE_POOR: string = '#FF6B6B';
+   /** 心率主色 */
+   static readonly HEART: string = '#FF6B81';
+   /** 错误 / 预警 */
+diff --git a/MyApplication/wearable/src/main/ets/pages/WearableIndex.ets b/MyApplication/wearable/src/main/ets/pages/WearableIndex.ets
+index 1c0008d..2d9bccd 100644
+--- a/MyApplication/wearable/src/main/ets/pages/WearableIndex.ets
++++ b/MyApplication/wearable/src/main/ets/pages/WearableIndex.ets
+@@ -216,6 +216,81 @@ struct WearableIndex {
+     return minutes === 0 ? `${hours}h` : `${hours}h${minutes}m`;
+   }
+ 
++  /** 是否有睡眠评分（字段缺失或为 null 时回退为睡眠时长） */
++  private hasSleepScore(): boolean {
++    const summary = this.summary;
++    if (summary === null) {
++      return false;
++    }
++    const score = summary.sleepScore;
++    if (score === undefined || score === null) {
++      return false;
++    }
++    return !isNaN(score);
++  }
++
++  private sleepScoreValue(): number {
++    const summary = this.summary;
++    if (summary === null) {
++      return 0;
++    }
++    const score = summary.sleepScore;
++    if (score === undefined || score === null || isNaN(score)) {
++      return 0;
++    }
++    return Math.min(100, Math.max(0, Math.round(score)));
++  }
++
++  private sleepScoreLevel(): string {
++    const summary = this.summary;
++    if (summary === null) {
++      return '';
++    }
++    const level = summary.sleepScoreLevel;
++    if (level === undefined || level === null) {
++      return '';
++    }
++    return level;
++  }
++
++  /** 睡眠徽章文案：有评分显示「82 分」，否则显示睡眠时长 */
++  private sleepBadgeText(): string {
++    if (this.hasSleepScore()) {
++      return `${this.sleepScoreValue()} 分`;
++    }
++    return this.sleepText();
++  }
++
++  /** 三位数评分时缩小字号，确保「100 分」不超出圆形徽章 */
++  private sleepBadgeFontSize(): number {
++    const base = this.badgeValueFontSize();
++    if (this.hasSleepScore() && this.sleepScoreValue() >= 100) {
++      return Math.max(8, base - 2);
++    }
++    return base;
++  }
++
++  /** 睡眠徽章描边色：有评分按等级取色，否则沿用睡眠主色 */
++  private sleepBadgeColor(): string {
++    if (!this.hasSleepScore()) {
++      return WearableConstants.SLEEP;
++    }
++    const level = this.sleepScoreLevel();
++    if (level === 'EXCELLENT') {
++      return WearableConstants.SCORE_EXCELLENT;
++    }
++    if (level === 'GOOD') {
++      return WearableConstants.SCORE_GOOD;
++    }
++    if (level === 'FAIR') {
++      return WearableConstants.SCORE_FAIR;
++    }
++    if (level === 'POOR') {
++      return WearableConstants.SCORE_POOR;
++    }
++    return WearableConstants.SLEEP;
++  }
++
+   private heartText(): string {
+     const record = this.todayRecord();
+     if (record === null || record.restHeartRate === undefined) {
+@@ -411,13 +486,16 @@ struct WearableIndex {
+   }
+ 
+   @Builder
+-  CircularBadge(label: string, value: string, color: string, dx: number) {
++  CircularBadge(label: string, value: string, color: string, dx: number, fontSize: number) {
+     Column({ space: 0 }) {
+       Text(value)
+-        .fontSize(this.badgeValueFontSize())
++        .width('100%')
++        .fontSize(fontSize)
+         .fontWeight(FontWeight.Medium)
+         .fontColor(color)
+-        .maxLines(1);
++        .textAlign(TextAlign.Center)
++        .maxLines(1)
++        .textOverflow({ overflow: TextOverflow.Ellipsis });
+       Text(label)
+         .fontSize(6.5)
+         .fontColor(WearableConstants.TEXT_SECONDARY)
+@@ -483,8 +561,10 @@ struct WearableIndex {
+           }
+         });
+ 
+-      this.CircularBadge('睡眠', this.sleepText(), WearableConstants.SLEEP, -this.badgeOffsetX());
+-      this.CircularBadge('静息心率', this.heartText(), WearableConstants.HEART, this.badgeOffsetX());
++      this.CircularBadge('睡眠', this.sleepBadgeText(), this.sleepBadgeColor(),
++        -this.badgeOffsetX(), this.sleepBadgeFontSize());
++      this.CircularBadge('静息心率', this.heartText(), WearableConstants.HEART,
++        this.badgeOffsetX(), this.badgeValueFontSize());
+ 
+       Text(this.statusText())
+         .width(this.statusWidth())
+diff --git "a/\345\274\200\345\217\221\346\227\245\345\277\227.md" "b/\345\274\200\345\217\221\346\227\245\345\277\227.md"
+index 2bcfc75..552a552 100644
+--- "a/\345\274\200\345\217\221\346\227\245\345\277\227.md"
++++ "b/\345\274\200\345\217\221\346\227\245\345\277\227.md"
+@@ -18,7 +18,7 @@
+ > - [log/开发日志_2026-12-13.md](log/开发日志_2026-12-13.md)（会话 #142 ~ #153，2026-12-10 ~ 2026-12-13；轮转原因：文件达 50.4KB / 336 行，超过 50KB 阈值）
+ >   - 内容概要：#142 请假辅导员审批改造 / #143 功能模块代码核对 / #144 14 张模块流程图 / #145 AI 助手实测 / #146~#151 中期答辩演示脚本与录制 / #152 App 连后端排查 / #153 健康生活模块。
+ >
+-> 当前统计：累计会话 **162** 次（归档累计 153，覆盖 #001 ~ #153；本文件记录 #154 ~ #162，#159 由并行任务使用，未并入本文件）
++> 当前统计：累计会话 **167** 次（归档累计 153，覆盖 #001 ~ #153；本文件记录 #154 ~ #162、#167，#159、#163 ~ #166 由并行任务使用，未并入本文件）
+ > - 编号规则：编号一律取「当前文件 ∪ 全部归档」的最大值 + 1，勿沿用文件内的旧统计行。
+ 
+ ---
+@@ -282,3 +282,27 @@
+   1. DevEco 中重点验证 `Path` 弧段渲染、`LineCapStyle.Round`、圆形 `ButtonType.Circle` 与 SVG 图标。
+   2. 在 233vp / 194vp 圆形表盘核对徽章、状态行、刷新按钮是否全部在圆内。
+   3. 合并其他分支时，`WearableIndex.ets` 以本圆形实现为准。
++
++---
++
++### 会话 #167 | 2026-12-15 18:58
++- 任务目标：HarmonyOS 客户端接入 `/health/summary` 的 `sleepScore`（0~100，可空）与 `sleepScoreLevel`（EXCELLENT / GOOD / FAIR / POOR，可空）：手机健康页今日概览新增睡眠评分卡，手表今日页睡眠徽章有评分时显示「xx 分」并按等级换描边色；字段缺失时回退现有展示，不改后端与接口路径。
++- 执行步骤：
++  1. 从 latest master（716a653）拉出 `feature/sleep-score-client` 分支。
++  2. `HealthSummaryVO` 增加可空字段 `sleepScore?: number | null` 与 `sleepScoreLevel?: string | null`，未改动接口路径与请求参数。
++  3. 手机端 `HealthPage` 新增评分工具方法：对 undefined / null / NaN 统一守卫，分数夹取到 0~100；等级映射优秀 / 良好 / 一般 / 较差及对应说明、配色（SUCCESS / TEAL / WARNING / ERROR）。
++  4. `TodayCard` 在指标行下方加分隔线与睡眠评分块：左侧 64vp 环形进度显示分数，右侧分数缺失时显示「暂无评分」并给出中性说明；分数存在但等级缺失时不显示等级徽标，避免伪造等级。
++  5. 手表端 `WearableConstants` 增加 `SCORE_EXCELLENT / SCORE_GOOD / SCORE_FAIR / SCORE_POOR`；`WearableIndex` 增加 `sleepBadgeText()` / `sleepBadgeColor()`，有评分显示「82 分」并按等级取描边色，无评分回退 `sleepText()` 与睡眠主色。
++  6. 徽章数值文本增加 `width('100%')`、居中、单行省略，限制在圆形徽章内；三位数评分（100 分）字号再降 2fp，按 233vp / 194vp 表盘估算文本宽度仍小于徽章直径。
++  7. 静态校验：括号配平、private 方法无重名、模型字段与调用点一致、缺失字段分支存在。
++- 文件变更：
++  - 修改：`MyApplication/common/src/main/ets/models/Health.ets`（`HealthSummaryVO` 新增 `sleepScore`、`sleepScoreLevel` 可空字段）
++  - 修改：`MyApplication/features/health/src/main/ets/pages/HealthPage.ets`（新增睡眠评分工具方法、`SleepScoreBlock`，`TodayCard` 内嵌评分块）
++  - 修改：`MyApplication/wearable/src/main/ets/constants/WearableConstants.ets`（新增四个睡眠评分等级色）
++  - 修改：`MyApplication/wearable/src/main/ets/pages/WearableIndex.ets`（睡眠徽章评论文案 / 颜色辅助方法，徽章文本宽度约束）
++  - 修改：`开发日志.md`（累计统计 162 → 167）
++- 测试/验证：未通过（本环境无 DevEco Studio / HarmonyOS SDK / hdc，无法编译与真机验证）；静态校验通过。
++- 下一步建议：
++  1. 在 DevEco 用手机预览器验证评分块深色 / 浅色模式、空态「暂无评分」与长说明换行。
++  2. 在 233vp / 194vp 圆形表盘验证「100 分」文本不溢出徽章，确认 EXCELLENT / GOOD / FAIR / POOR 四色描边可辨识。
++  3. 当前后端 `HealthSummaryVO.java` 尚未产生 `sleepScore` 字段，联调前需由后端补齐；未补齐时客户端按本会话的回退逻辑展示，不会报错。
+-- 
+2.47.3
+
