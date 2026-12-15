@@ -1,0 +1,300 @@
+From 61894a341a7f038b12995da469cda93cfccb44de Mon Sep 17 00:00:00 2001
+From: ChxSkr <870733567@qq.com>
+Date: Tue, 15 Dec 2026 19:05:06 +0800
+Subject: [PATCH] =?UTF-8?q?feat(health):=20=E5=81=A5=E5=BA=B7=E6=91=98?=
+ =?UTF-8?q?=E8=A6=81=E6=96=B0=E5=A2=9E=E7=9D=A1=E7=9C=A0=E8=AF=84=E5=88=86?=
+ =?UTF-8?q?=EF=BC=88=E6=97=B6=E9=95=BF+=E8=A7=84=E5=BE=8B=E6=80=A7?=
+ =?UTF-8?q?=EF=BC=89?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ campus-backend/API_DOCS.md                    | 38 ++++++-
+ .../life/controller/HealthController.java     |  2 +-
+ .../com/campus/life/dto/HealthSummaryVO.java  |  9 ++
+ .../campus/life/service/HealthService.java    |  2 +-
+ .../life/service/impl/HealthServiceImpl.java  | 99 +++++++++++++++++++
+ ...00\345\217\221\346\227\245\345\277\227.md" | 32 +++++-
+ 6 files changed, 178 insertions(+), 4 deletions(-)
+
+diff --git a/campus-backend/API_DOCS.md b/campus-backend/API_DOCS.md
+index 6d5e51b..d199590 100644
+--- a/campus-backend/API_DOCS.md
++++ b/campus-backend/API_DOCS.md
+@@ -7,7 +7,7 @@
+ - **Base URL**: http://localhost:8080/api
+ - **Content-Type**: pplication/json; charset=utf-8
+ - **日期格式**: yyyy-MM-dd HH:mm:ss (Asia/Shanghai)
+-- **序列化**: Jackson (null 值不返回)
++- **序列化**: Jackson (null 值默认不返回；健康摘要的 `sleepScore` / `sleepScoreLevel` 除外，见健康模块)
+ 
+ ---
+ 
+@@ -1023,6 +1023,42 @@ PUT /admin/club/creation/{id}/review
+ 
+ ---
+ 
++## 健康模块 — /health
++
++> 数据表：`health_daily_record`（每人每天一条，同日重复提交即覆盖）。`dataSource`：`manual` / `wearable` / `health_kit`（预留）。
++
++| 方法 | 路径 | 说明 |
++|------|------|------|
++| POST | `/health/record` | 保存/更新某天的健康数据 |
++| GET | `/health/summary?days=7` | 近 N 天摘要：每日记录、均值、规则结论、睡眠评分 |
++| POST | `/health/mock/generate?days=7` | 生成近 N 天模拟穿戴数据（演示/联调） |
++| GET | `/health/advice?days=7` | 规则结论 + GLM 个性化生活建议 |
++
++### 健康摘要 HealthSummaryVO（GET /health/summary）
++
++| 字段 | 类型 | 说明 |
++|------|------|------|
++| days | Integer | 统计天数（1~30，默认 7） |
++| recordDays | Integer | 实际有记录的天数 |
++| records | List\<HealthRecordVO\> | 每日记录，按日期倒序 |
++| avgSteps | Integer | 日均步数 |
++| avgSleepMinutes | Integer | 日均睡眠时长（分钟） |
++| sleepScore | Integer | 睡眠评分 0~100；近 7 天有效睡眠记录不足 3 天时为 null |
++| sleepScoreLevel | String | 睡眠评分等级：EXCELLENT / GOOD / FAIR / POOR；与 `sleepScore` 同时为 null |
++| avgRestHeartRate | Integer | 日均静息心率（次/分），无数据为 null |
++| avgSportMinutes | Integer | 日均运动时长（分钟），无数据为 null |
++| issues | List\<HealthIssueVO\> | 规则引擎分析结论（name / level / message） |
++
++**睡眠评分算法**（固定取最近 7 天数据，与 `days` 参数无关；没有任何睡眠记录时两个字段均为 null，不返回 0 分）：
++
++1. 时长分：取最近一次有效睡眠时长（小时）。7~9 → 100；6~7 或 9~10 → 80；5~6 或 10~11 → 60；低于 5 或高于 11 → 40。
++2. 规律性分：近 7 天有记录日期的睡眠时长标准差，至少 3 天才计算。≤0.5 小时 → 100；≤1 小时 → 80；≤1.5 小时 → 60；否则 40。
++3. 总分 = 四舍五入（时长分 × 0.7 + 规律性分 × 0.3）。等级：≥85 EXCELLENT、≥70 GOOD、≥55 FAIR、其余 POOR。
++
++> `sleepScore` / `sleepScoreLevel` 为新增字段，始终出现在响应中（无数据时为 null），不影响既有字段，向后兼容。
++
++---
++
+ ## 测试账号
+ 
+ | 学号 | 密码 | 姓名 |
+diff --git a/campus-backend/src/main/java/com/campus/life/controller/HealthController.java b/campus-backend/src/main/java/com/campus/life/controller/HealthController.java
+index 297e71a..7869e67 100644
+--- a/campus-backend/src/main/java/com/campus/life/controller/HealthController.java
++++ b/campus-backend/src/main/java/com/campus/life/controller/HealthController.java
+@@ -32,7 +32,7 @@ public class HealthController {
+     }
+ 
+     /**
+-     * 查询近 N 天健康数据摘要（含规则引擎分析结论）
++     * 查询近 N 天健康数据摘要（含规则引擎分析结论与睡眠评分）
+      * GET /api/health/summary?days=7
+      */
+     @GetMapping("/summary")
+diff --git a/campus-backend/src/main/java/com/campus/life/dto/HealthSummaryVO.java b/campus-backend/src/main/java/com/campus/life/dto/HealthSummaryVO.java
+index 342c124..2314389 100644
+--- a/campus-backend/src/main/java/com/campus/life/dto/HealthSummaryVO.java
++++ b/campus-backend/src/main/java/com/campus/life/dto/HealthSummaryVO.java
+@@ -1,5 +1,6 @@
+ package com.campus.life.dto;
+ 
++import com.fasterxml.jackson.annotation.JsonInclude;
+ import lombok.Data;
+ 
+ import java.util.List;
+@@ -25,6 +26,14 @@ public class HealthSummaryVO {
+     /** 日均睡眠时长（分钟） */
+     private Integer avgSleepMinutes;
+ 
++    /** 睡眠评分（0~100，时长分 × 0.7 + 规律性分 × 0.3），数据不足为 null */
++    @JsonInclude(JsonInclude.Include.ALWAYS)
++    private Integer sleepScore;
++
++    /** 睡眠评分等级：EXCELLENT / GOOD / FAIR / POOR，与 sleepScore 同时为 null */
++    @JsonInclude(JsonInclude.Include.ALWAYS)
++    private String sleepScoreLevel;
++
+     /** 日均静息心率（次/分），无数据为 null */
+     private Integer avgRestHeartRate;
+ 
+diff --git a/campus-backend/src/main/java/com/campus/life/service/HealthService.java b/campus-backend/src/main/java/com/campus/life/service/HealthService.java
+index 7140bf3..67dd2ac 100644
+--- a/campus-backend/src/main/java/com/campus/life/service/HealthService.java
++++ b/campus-backend/src/main/java/com/campus/life/service/HealthService.java
+@@ -16,7 +16,7 @@ public interface HealthService {
+     HealthRecordVO upsertRecord(Long userId, HealthRecordUpsertRequest request);
+ 
+     /**
+-     * 查询近 N 天健康数据摘要（含规则引擎分析结论）
++     * 查询近 N 天健康数据摘要（含规则引擎分析结论与睡眠评分）
+      */
+     HealthSummaryVO getSummary(Long userId, Integer days);
+ 
+diff --git a/campus-backend/src/main/java/com/campus/life/service/impl/HealthServiceImpl.java b/campus-backend/src/main/java/com/campus/life/service/impl/HealthServiceImpl.java
+index b2fe347..0275403 100644
+--- a/campus-backend/src/main/java/com/campus/life/service/impl/HealthServiceImpl.java
++++ b/campus-backend/src/main/java/com/campus/life/service/impl/HealthServiceImpl.java
+@@ -40,6 +40,16 @@ public class HealthServiceImpl implements HealthService {
+ 
+     private static final Set<String> DATA_SOURCES = Set.of("manual", "wearable", "health_kit");
+ 
++    /** 睡眠评分固定取最近 7 天数据，与查询的 days 参数无关 */
++    private static final int SLEEP_SCORE_WINDOW_DAYS = 7;
++
++    /** 计算睡眠规律性所需的最少有效记录天数 */
++    private static final int SLEEP_REGULARITY_MIN_DAYS = 3;
++
++    private static final double SLEEP_DURATION_WEIGHT = 0.7;
++
++    private static final double SLEEP_REGULARITY_WEIGHT = 0.3;
++
+     private static final String ADVICE_SYSTEM_PROMPT =
+             "你是校园健康生活顾问，面向大学生群体。请根据用户提供的生活数据摘要和规则分析结论，"
+                     + "给出 3~5 条具体、可执行的个性化生活建议，每条一行、以序号开头，总字数不超过 300 字。"
+@@ -156,11 +166,100 @@ public class HealthServiceImpl implements HealthService {
+         summary.setAvgSleepMinutes(avgOf(records, HealthDailyRecord::getSleepMinutes, true));
+         summary.setAvgRestHeartRate(avgOfNullable(records, HealthDailyRecord::getRestHeartRate));
+         summary.setAvgSportMinutes(avgOfNullable(records, HealthDailyRecord::getSportMinutes));
++        applySleepScore(summary, userId);
+ 
+         summary.setIssues(analyze(summary, rangeDays));
+         return summary;
+     }
+ 
++    /**
++     * 睡眠评分：时长分（最近一次有效睡眠）× 0.7 + 规律性分（近 7 天睡眠时长标准差）× 0.3。
++     * <p>
++     * 近 7 天有效睡眠记录少于 3 天时规律性无法计算，评分与等级同时置为 null（不返回 0 分）。
++     */
++    private void applySleepScore(HealthSummaryVO summary, Long userId) {
++        LocalDate startDate = LocalDate.now().minusDays(SLEEP_SCORE_WINDOW_DAYS - 1L);
++        List<HealthDailyRecord> sleepRecords = healthDailyRecordMapper.selectList(
++                new LambdaQueryWrapper<HealthDailyRecord>()
++                        .eq(HealthDailyRecord::getUserId, userId)
++                        .ge(HealthDailyRecord::getRecordDate, startDate)
++                        .isNotNull(HealthDailyRecord::getSleepMinutes)
++                        .orderByDesc(HealthDailyRecord::getRecordDate));
++
++        List<Double> sleepHours = new ArrayList<>();
++        for (HealthDailyRecord record : sleepRecords) {
++            sleepHours.add(record.getSleepMinutes() / 60.0);
++        }
++        if (sleepHours.size() < SLEEP_REGULARITY_MIN_DAYS) {
++            summary.setSleepScore(null);
++            summary.setSleepScoreLevel(null);
++            return;
++        }
++
++        int durationScore = sleepDurationScore(sleepHours.get(0));
++        int regularityScore = sleepRegularityScore(sleepHours);
++        int total = (int) Math.round(durationScore * SLEEP_DURATION_WEIGHT + regularityScore * SLEEP_REGULARITY_WEIGHT);
++        summary.setSleepScore(total);
++        summary.setSleepScoreLevel(sleepScoreLevel(total));
++    }
++
++    /**
++     * 时长分：7~9 小时 100；6~7 或 9~10 小时 80；5~6 或 10~11 小时 60；其余 40
++     */
++    private int sleepDurationScore(double hours) {
++        if (hours >= 7 && hours <= 9) {
++            return 100;
++        }
++        if ((hours >= 6 && hours < 7) || (hours > 9 && hours <= 10)) {
++            return 80;
++        }
++        if ((hours >= 5 && hours < 6) || (hours > 10 && hours <= 11)) {
++            return 60;
++        }
++        return 40;
++    }
++
++    /**
++     * 规律性分：近 7 天睡眠时长标准差 ≤0.5 小时 100、≤1 小时 80、≤1.5 小时 60，否则 40
++     */
++    private int sleepRegularityScore(List<Double> sleepHours) {
++        double mean = 0;
++        for (double hours : sleepHours) {
++            mean += hours;
++        }
++        mean /= sleepHours.size();
++
++        double variance = 0;
++        for (double hours : sleepHours) {
++            variance += (hours - mean) * (hours - mean);
++        }
++        double std = Math.sqrt(variance / sleepHours.size());
++
++        if (std <= 0.5) {
++            return 100;
++        }
++        if (std <= 1.0) {
++            return 80;
++        }
++        if (std <= 1.5) {
++            return 60;
++        }
++        return 40;
++    }
++
++    private String sleepScoreLevel(int score) {
++        if (score >= 85) {
++            return "EXCELLENT";
++        }
++        if (score >= 70) {
++            return "GOOD";
++        }
++        if (score >= 55) {
++            return "FAIR";
++        }
++        return "POOR";
++    }
++
+     /**
+      * 规则引擎：基于近 N 天均值输出可解释的健康结论
+      */
+diff --git "a/\345\274\200\345\217\221\346\227\245\345\277\227.md" "b/\345\274\200\345\217\221\346\227\245\345\277\227.md"
+index 2bcfc75..bf8e5c5 100644
+--- "a/\345\274\200\345\217\221\346\227\245\345\277\227.md"
++++ "b/\345\274\200\345\217\221\346\227\245\345\277\227.md"
+@@ -18,7 +18,7 @@
+ > - [log/开发日志_2026-12-13.md](log/开发日志_2026-12-13.md)（会话 #142 ~ #153，2026-12-10 ~ 2026-12-13；轮转原因：文件达 50.4KB / 336 行，超过 50KB 阈值）
+ >   - 内容概要：#142 请假辅导员审批改造 / #143 功能模块代码核对 / #144 14 张模块流程图 / #145 AI 助手实测 / #146~#151 中期答辩演示脚本与录制 / #152 App 连后端排查 / #153 健康生活模块。
+ >
+-> 当前统计：累计会话 **162** 次（归档累计 153，覆盖 #001 ~ #153；本文件记录 #154 ~ #162，#159 由并行任务使用，未并入本文件）
++> 当前统计：累计会话 **166** 次（归档累计 153，覆盖 #001 ~ #153；本文件记录 #154 ~ #166，#159、#163 ~ #165 由并行任务使用，未并入本文件）
+ > - 编号规则：编号一律取「当前文件 ∪ 全部归档」的最大值 + 1，勿沿用文件内的旧统计行。
+ 
+ ---
+@@ -282,3 +282,33 @@
+   1. DevEco 中重点验证 `Path` 弧段渲染、`LineCapStyle.Round`、圆形 `ButtonType.Circle` 与 SVG 图标。
+   2. 在 233vp / 194vp 圆形表盘核对徽章、状态行、刷新按钮是否全部在圆内。
+   3. 合并其他分支时，`WearableIndex.ets` 以本圆形实现为准。
++
++---
++
++### 会话 #166 | 2026-12-15 19:10
++- 任务目标：在健康模块为 `/health/summary` 增加睡眠评分，按「时长 + 规律性」两因子计算，不新增表、不做睡眠分期；新增 `sleepScore`（0~100 整数，数据不足为 null）与 `sleepScoreLevel`（EXCELLENT / GOOD / FAIR / POOR，与分数同时为 null）；同步 API_DOCS 字段说明，执行 `mvn clean compile`，提交到 `feature/sleep-score-backend`、导出 patch、不推送远端，日志编号 #166。
++- 执行步骤：
++  1. 读取《开发日志.md》，确认当前文件最新为 #162，按项目经理分配使用编号 #166；从最新 `master`（716a653）拉出 `feature/sleep-score-backend`。
++  2. `HealthSummaryVO` 新增 `sleepScore`、`sleepScoreLevel`，并用 `@JsonInclude(ALWAYS)` 保证全局 `non_null` 配置下两者仍以显式 null 返回。
++  3. `HealthServiceImpl.getSummary` 增加 `applySleepScore`：固定查询最近 7 天 `sleep_minutes` 非空的记录（与 `days` 参数无关），按日期倒序；有效记录少于 3 天时两字段置 null，否则时长分取最近一次有效睡眠、规律性分取 7 天时长总体标准差，总分 `round(时长分 × 0.7 + 规律性分 × 0.3)`。
++  4. 新增 `sleepDurationScore`（7~9h 100；6~7 或 9~10h 80；5~6 或 10~11h 60；其余 40）、`sleepRegularityScore`（σ≤0.5h 100、≤1h 80、≤1.5h 60、否则 40）、`sleepScoreLevel`（≥85 EXCELLENT、≥70 GOOD、≥55 FAIR、其余 POOR）。
++  5. 同步 `HealthService` / `HealthController` 方法注释；API_DOCS 新增「健康模块 — /health」章节，列出 4 个接口与 `HealthSummaryVO` 字段表，说明评分算法、null 语义与向后兼容；顶部序列化说明补充评分字段例外。
++  6. 执行 `mvn clean compile`：BUILD SUCCESS（244 个源文件，release 17）。
++  7. 用反射对已编译类做边界校验：时长 11 个分界点、规律性 5 组标准差、等级 7 个阈值及 80/60 加权（74）全部符合预期；`ObjectMapper` 在 `NON_NULL` 下序列化空摘要仍输出 `{"sleepScore":null,"sleepScoreLevel":null}`。
++  8. 提交到 `feature/sleep-score-backend`，导出 `sleep-score-backend.patch`（相对 `master` 的增量），未推送远端。
++- 文件变更：
++  - 修改：`campus-backend/src/main/java/com/campus/life/dto/HealthSummaryVO.java`（新增 `sleepScore`、`sleepScoreLevel` 及 ALWAYS 序列化注解）
++  - 修改：`campus-backend/src/main/java/com/campus/life/service/impl/HealthServiceImpl.java`（新增评分常量、`applySleepScore` 与三个评分方法，`getSummary` 调用）
++  - 修改：`campus-backend/src/main/java/com/campus/life/service/HealthService.java`（`getSummary` 注释补充睡眠评分）
++  - 修改：`campus-backend/src/main/java/com/campus/life/controller/HealthController.java`（`/health/summary` 注释补充睡眠评分）
++  - 修改：`campus-backend/API_DOCS.md`（顶部序列化说明；新增健康模块章节与 `HealthSummaryVO` 字段/算法说明）
++  - 新增：`sleep-score-backend.patch`（本次提交的增量 patch）
++  - 修改：`开发日志.md`（当前统计更新为 166，追加本会话）
++- 测试/验证：通过。
++  - `mvn clean compile` BUILD SUCCESS；无新增依赖、无表结构变更。
++  - 反射边界校验全部 PASS；空摘要序列化保留两个显式 null 字段。
++  - 未做接口联调（本环境无 MySQL 运行实例），逻辑为纯函数式计算，已覆盖阈值。
++- 下一步建议：
++  1. 客户端（手机 / 手表健康页）按新字段展示评分与等级，缺失时按 null 处理，不要显示 0 分。
++  2. 与测试角色联调：分别构造 0 条、1~2 条、3 条以上睡眠记录，核对 null 与 3 档等级。
++  3. 后续若需按 `days` 参数调整评分窗口，或改为 7 天平均时长，需同步更新 API_DOCS 与客户端文案。
+-- 
+2.47.3
+
