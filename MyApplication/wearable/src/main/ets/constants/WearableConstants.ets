@@ -28,6 +28,10 @@ export class WearableConstants {
   static readonly TRACK: string = '#262626';
   /** 分割线 */
   static readonly DIVIDER: string = '#242424';
+  /** 圆形卡片 / 图标按钮描边 */
+  static readonly BORDER: string = '#333333';
+  /** 趋势弧线次级色（非今日） */
+  static readonly STEPS_DIM: string = '#2E7D52';
 
   /** 每日步数目标（进度环满环基准） */
   static readonly STEP_TARGET: number = 8000;
