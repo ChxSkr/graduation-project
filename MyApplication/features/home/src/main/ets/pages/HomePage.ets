@@ -9,8 +9,17 @@ import { HealthApi } from '@campus/common';
 import { HealthSummaryVO } from '@campus/common';
 import { NewsApi } from '@campus/common';
 import { CardInfo } from '@campus/common';
+import { ConsumptionRecord } from '@campus/common';
 import { Course } from '@campus/common';
 import { NewsItem } from '@campus/common';
+import { LostFoundApi } from '@campus/common';
+import { LostFoundItem } from '@campus/common';
+import { ClubApi } from '@campus/common';
+import { ClubJoinVO } from '@campus/common';
+import { PresidedClubVO } from '@campus/common';
+import { MyClubBundleVO } from '@campus/common';
+import { LeaveApi } from '@campus/common';
+import { LeaveVO } from '@campus/common';
 import { ApiError } from '@campus/common';
 import { DateUtil } from '@campus/common';
 import { WindowUtil } from '@campus/common';
@@ -36,6 +45,24 @@ export struct HomePage {
   @State currentWeek: number = 1;
   @State loadingCourses: boolean = true;
   @State loadingNews: boolean = true;
+
+  // 各模块卡片摘要数据（每个模块独立加载、独立降级，互不影响）
+  @State latestRecord: ConsumptionRecord | null = null;
+  @State lostActiveCount: number = 0;
+  @State lostCompletedCount: number = 0;
+  @State latestLostTitle: string = '';
+  @State loadingLost: boolean = true;
+  @State lostFailed: boolean = false;
+  @State joinedClubCount: number = 0;
+  @State presidedClubCount: number = 0;
+  @State pendingJoinCount: number = 0;
+  @State clubSummaryText: string = '';
+  @State loadingClub: boolean = true;
+  @State clubFailed: boolean = false;
+  @State pendingLeaveCount: number = 0;
+  @State latestLeave: LeaveVO | null = null;
+  @State loadingLeave: boolean = true;
+  @State leaveFailed: boolean = false;
 
   // 首页可自定义模块卡片（数量不固定，可为 0；默认顺序与原首页一致：
   // 校园卡余额 / 今日课程 / 快捷入口 / 校园资讯），持久化在 Preferences（PrefKeys.HOME_CARD_IDS）
@@ -68,7 +95,7 @@ export struct HomePage {
     { name: '成绩', icon: IconConstants.CHART, route: 'pages/grade/GradePage' },
     { name: '图书馆', icon: IconConstants.LIBRARY, route: '' },
     { name: '学习', icon: IconConstants.STUDY, route: 'pages/study/StudyPage' },
-    { name: '消息', icon: IconConstants.CHAT, route: 'pages/message/MessagePage' },
+    { name: '消息', icon: IconConstants.CHAT, route: '' },
     { name: '社团', icon: IconConstants.CLUB, route: 'pages/club/ClubPage' },
     { name: '更多', icon: IconConstants.MORE, route: 'pages/home/MoreServicesPage' }
   ];
@@ -90,9 +117,13 @@ export struct HomePage {
     this.loadCardConfig();
     this.refreshDate();
     this.loadCardInfo();
+    this.loadLatestRecord();
     this.loadTodayCourses();
     this.loadNewsPreview();
     this.loadHealthSummary();
+    this.loadLostFoundSummary();
+    this.loadMyClubSummary();
+    this.loadMyLeaveSummary();
   }
 
   aboutToDisappear(): void {
@@ -178,6 +209,142 @@ export struct HomePage {
       this.newsList = [];
     } finally {
       this.loadingNews = false;
+    }
+  }
+
+  // 校园卡最近一笔交易（与余额卡片同卡展示）
+  private async loadLatestRecord(): Promise<void> {
+    try {
+      const records: ConsumptionRecord[] = await CardApi.listRecords();
+      this.latestRecord = records.length > 0 ? records[0] : null;
+    } catch (e) {
+      const err = e as ApiError;
+      Logger.error('HomePage loadLatestRecord failed: ' + (err?.message ?? JSON.stringify(e)));
+      this.latestRecord = null;
+    }
+  }
+
+  private getLatestRecordLabel(): string {
+    if (this.latestRecord === null) {
+      return '暂无交易记录';
+    }
+    const record = this.latestRecord;
+    let label = record.type === 'recharge' ? '充值' : '消费';
+    if (record.type !== 'recharge') {
+      if (record.description !== undefined && record.description.length > 0) {
+        label = record.description;
+      } else if (record.location.length > 0) {
+        label = record.location;
+      }
+    }
+    return label + ' · ' + record.time;
+  }
+
+  private getLatestRecordAmount(): string {
+    if (this.latestRecord === null) {
+      return '';
+    }
+    const prefix = this.latestRecord.type === 'recharge' ? '+¥' : '-¥';
+    return prefix + CommonUtil.formatMoney(this.latestRecord.amount);
+  }
+
+  // 失物招领：在找（进行中）/ 已找到（已完成）数量 + 最新一条标题
+  private async loadLostFoundSummary(): Promise<void> {
+    this.loadingLost = true;
+    this.lostFailed = false;
+    try {
+      const page = await LostFoundApi.list({ current: 1, size: 100 });
+      const records: LostFoundItem[] = page.records ? page.records : [];
+      let active = 0;
+      let completed = 0;
+      let latest: LostFoundItem | null = null;
+      for (let i = 0; i < records.length; i++) {
+        const item = records[i];
+        // 进行中（寻物/招领均计入「在找」），已完成计入「已找到」
+        if (item.status === 'active') active++;
+        if (item.status === 'completed') completed++;
+        if (latest === null || item.publishTime > latest.publishTime) latest = item;
+      }
+      this.lostActiveCount = active;
+      this.lostCompletedCount = completed;
+      this.latestLostTitle = latest !== null ? latest.title : '';
+    } catch (e) {
+      const err = e as ApiError;
+      Logger.error('HomePage loadLostFoundSummary failed: ' + (err?.message ?? JSON.stringify(e)));
+      this.lostFailed = true;
+      this.lostActiveCount = 0;
+      this.lostCompletedCount = 0;
+      this.latestLostTitle = '';
+    } finally {
+      this.loadingLost = false;
+    }
+  }
+
+  // 广场：功能已下线（后端无动态接口），卡片仅作「功能暂未开放」占位
+
+  // 社团：我的社团（已加入 / 我任社长 / 待审核加入申请）
+  private async loadMyClubSummary(): Promise<void> {
+    this.loadingClub = true;
+    this.clubFailed = false;
+    try {
+      const bundle: MyClubBundleVO = await ClubApi.myBundle();
+      const joined: ClubJoinVO[] = bundle.joined ? bundle.joined : [];
+      const presided: PresidedClubVO[] = bundle.presided ? bundle.presided : [];
+      let joinedCount = 0;
+      let summary = '';
+      for (let i = 0; i < joined.length; i++) {
+        const item = joined[i];
+        if (item.status === 'approved') {
+          joinedCount++;
+          if (summary.length === 0 && item.clubName) summary = item.clubName;
+        }
+      }
+      let pending = 0;
+      for (let i = 0; i < presided.length; i++) {
+        const club = presided[i];
+        pending += club.pendingMembers ? club.pendingMembers.length : 0;
+        if (summary.length === 0) summary = club.clubName;
+      }
+      this.joinedClubCount = joinedCount;
+      this.presidedClubCount = presided.length;
+      this.pendingJoinCount = pending;
+      this.clubSummaryText = summary;
+    } catch (e) {
+      const err = e as ApiError;
+      Logger.error('HomePage loadMyClubSummary failed: ' + (err?.message ?? JSON.stringify(e)));
+      this.clubFailed = true;
+      this.joinedClubCount = 0;
+      this.presidedClubCount = 0;
+      this.pendingJoinCount = 0;
+      this.clubSummaryText = '';
+    } finally {
+      this.loadingClub = false;
+    }
+  }
+
+  // 请假：待审批数量 + 最近一条记录
+  private async loadMyLeaveSummary(): Promise<void> {
+    this.loadingLeave = true;
+    this.leaveFailed = false;
+    try {
+      const list: LeaveVO[] = await LeaveApi.getMyLeaves();
+      let pending = 0;
+      let latest: LeaveVO | null = null;
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        if (item.status === 'pending') pending++;
+        if (latest === null || item.startDate > latest.startDate) latest = item;
+      }
+      this.pendingLeaveCount = pending;
+      this.latestLeave = latest;
+    } catch (e) {
+      const err = e as ApiError;
+      Logger.error('HomePage loadMyLeaveSummary failed: ' + (err?.message ?? JSON.stringify(e)));
+      this.leaveFailed = true;
+      this.pendingLeaveCount = 0;
+      this.latestLeave = null;
+    } finally {
+      this.loadingLeave = false;
     }
   }
 
@@ -490,6 +657,32 @@ export struct HomePage {
       .width('100%')
       .onClick(() => this.onCardClick());
 
+      // 最近一笔交易
+      Row({ space: 8 }) {
+        Text('最近一笔')
+          .fontSize(11)
+          .fontColor('rgba(255, 255, 255, 0.75)');
+
+        Text(this.getLatestRecordLabel())
+          .fontSize(11)
+          .fontColor('rgba(255, 255, 255, 0.9)')
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .layoutWeight(1);
+
+        if (this.latestRecord !== null) {
+          Text(this.getLatestRecordAmount())
+            .fontSize(12)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('#FFFFFF');
+        }
+      }
+      .width('100%')
+      .padding({ left: 12, right: 12, top: 8, bottom: 8 })
+      .backgroundColor('rgba(255, 255, 255, 0.12)')
+      .borderRadius(10)
+      .onClick(() => this.onRecordClick());
+
       // 内联快捷操作（充值 / 明细）
       Row({ space: 10 }) {
         Text('充值')
@@ -772,6 +965,18 @@ export struct HomePage {
             this.QuickEntrySection();
           } else if (id === 'news') {
             this.NewsPreviewSection();
+          } else if (id === 'lostfound') {
+            this.LostFoundCard();
+          } else if (id === 'square') {
+            this.SquareCard();
+          } else if (id === 'club') {
+            this.ClubCard();
+          } else if (id === 'leave') {
+            this.LeaveCard();
+          } else if (id === 'grade') {
+            this.GradeCard();
+          } else if (id === 'health') {
+            this.HealthModuleCard();
           } else {
             this.ModuleSummaryCard(this.getModule(id));
           }
@@ -1029,10 +1234,10 @@ export struct HomePage {
     .margin({ top: 4 });
   }
 
-  // 模块替换面板（底部弹层，选项为当前 4 张卡片之外的已实现模块）
+  // 模块替换/添加面板（居中弹窗，避免被底部 TabBar 遮挡）
   @Builder
   ModulePickerSheet() {
-    Stack({ alignContent: Alignment.Bottom }) {
+    Stack({ alignContent: Alignment.Center }) {
       Column()
         .width('100%')
         .height('100%')
@@ -1099,14 +1304,459 @@ export struct HomePage {
         }
         .width('100%');
       }
-      .width('100%')
-      // 底部预留悬浮 TabBar 的高度，避免最后一排模块选项被 TabBar 遮挡
-      .padding({ left: 16, right: 16, top: 16, bottom: 110 })
+      .width('88%')
+      .padding({ left: 18, right: 18, top: 18, bottom: 18 })
       .backgroundColor(this.getBgCard())
-      .borderRadius({ topLeft: 20, topRight: 20 });
+      .borderRadius(20)
+      .shadow({ radius: 24, color: 'rgba(0, 0, 0, 0.18)', offsetX: 0, offsetY: 8 });
     }
     .width('100%')
     .height('100%');
+  }
+
+  // MARK: - 各模块差异化摘要卡（失物招领 / 广场 / 社团 / 请假 / 成绩 / 健康）
+  @Builder
+  ModuleCardHeader(id: string, action: string) {
+    Row({ space: 10 }) {
+      Stack() {
+        Image(this.getModule(id).icon)
+          .width(18)
+          .height(18)
+          .objectFit(ImageFit.Contain)
+          .fillColor(Color.White);
+      }
+      .width(32)
+      .height(32)
+      .borderRadius(10)
+      .linearGradient({
+        direction: GradientDirection.RightBottom,
+        colors: [
+          [this.getEntryGradient(this.getModuleIndex(id)).start, 0],
+          [this.getEntryGradient(this.getModuleIndex(id)).end, 1]
+        ]
+      });
+
+      Text(this.getModule(id).name)
+        .fontSize(15)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.getTextPrimary());
+
+      Blank();
+
+      if (action.length > 0) {
+        Text(action)
+          .fontSize(11)
+          .fontColor(this.getTextTertiary());
+      }
+
+      Image(IconConstants.CHEVRON_RIGHT)
+        .width(14)
+        .height(14)
+        .objectFit(ImageFit.Contain)
+        .fillColor(this.getTextTertiary());
+    }
+    .width('100%');
+  }
+
+  @Builder
+  LostFoundCard() {
+    Column({ space: 12 }) {
+      this.ModuleCardHeader('lostfound', '去查看');
+
+      Row() {
+        Column({ space: 2 }) {
+          Text(this.loadingLost ? '—' : this.lostActiveCount.toString())
+            .fontSize(26)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(ColorConstants.PRIMARY);
+          Text('在找')
+            .fontSize(11)
+            .fontColor(this.getTextTertiary());
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1);
+
+        Divider()
+          .vertical(true)
+          .height(34)
+          .color(this.getDividerColor())
+          .margin({ left: 8, right: 8 });
+
+        Column({ space: 2 }) {
+          Text(this.loadingLost ? '—' : this.lostCompletedCount.toString())
+            .fontSize(26)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(ColorConstants.SUCCESS);
+          Text('已找到')
+            .fontSize(11)
+            .fontColor(this.getTextTertiary());
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1);
+      }
+      .width('100%');
+
+      Text(this.getLostFooterText())
+        .fontSize(11)
+        .fontColor(this.getTextSecondary())
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width('100%');
+    }
+    .width('100%')
+    .padding(16)
+    .backgroundColor(this.getBgCard())
+    .borderRadius(16)
+    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 })
+    .onClick(() => this.openModule(this.getModule('lostfound')));
+  }
+
+  @Builder
+  SquareCard() {
+    Column({ space: 10 }) {
+      this.ModuleCardHeader('square', '');
+
+      Text('功能暂未开放，敬请期待')
+        .fontSize(12)
+        .fontColor(this.getTextTertiary())
+        .width('100%');
+    }
+    .width('100%')
+    .padding(16)
+    .backgroundColor(this.getBgCard())
+    .borderRadius(16)
+    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 })
+    .onClick(() => this.openModule(this.getModule('square')));
+  }
+
+  @Builder
+  ClubCard() {
+    Column({ space: 12 }) {
+      this.ModuleCardHeader('club', '我的社团');
+
+      Row() {
+        Column({ space: 2 }) {
+          Text(this.loadingClub ? '—' : this.joinedClubCount.toString())
+            .fontSize(24)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(ColorConstants.PRIMARY);
+          Text('已加入')
+            .fontSize(11)
+            .fontColor(this.getTextTertiary());
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1);
+
+        Column({ space: 2 }) {
+          Text(this.loadingClub ? '—' : this.presidedClubCount.toString())
+            .fontSize(24)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(this.getTextPrimary());
+          Text('我任社长')
+            .fontSize(11)
+            .fontColor(this.getTextTertiary());
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1);
+
+        Column({ space: 2 }) {
+          Text(this.loadingClub ? '—' : this.pendingJoinCount.toString())
+            .fontSize(24)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(this.pendingJoinCount > 0 ? ColorConstants.WARNING : this.getTextSecondary());
+          Text('待审加入')
+            .fontSize(11)
+            .fontColor(this.getTextTertiary());
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1);
+      }
+      .width('100%');
+
+      Text(this.getClubFooterText())
+        .fontSize(11)
+        .fontColor(this.getTextSecondary())
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width('100%');
+    }
+    .width('100%')
+    .padding(16)
+    .backgroundColor(this.getBgCard())
+    .borderRadius(16)
+    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 })
+    .onClick(() => this.openModule(this.getModule('club')));
+  }
+
+  @Builder
+  LeaveCard() {
+    Column({ space: 12 }) {
+      this.ModuleCardHeader('leave', '去申请');
+
+      Row({ space: 12 }) {
+        Row({ space: 4 }) {
+          Text(this.loadingLeave ? '—' : this.pendingLeaveCount.toString())
+            .fontSize(28)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(this.pendingLeaveCount > 0 ? ColorConstants.WARNING : this.getTextPrimary());
+          Text('待审批')
+            .fontSize(11)
+            .fontColor(this.getTextTertiary())
+            .margin({ top: 8 });
+        }
+        .alignItems(VerticalAlign.Top);
+
+        Column({ space: 5 }) {
+          Text(this.getLeaveTitle())
+            .fontSize(13)
+            .fontColor(this.getTextPrimary())
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis });
+          Row({ space: 8 }) {
+            Text(this.getLeaveStatusText())
+              .fontSize(10)
+              .fontColor(this.getLeaveStatusColor())
+              .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+              .backgroundColor(this.getLeaveStatusBg())
+              .borderRadius(8);
+            Text(this.getLeaveDateText())
+              .fontSize(10)
+              .fontColor(this.getTextTertiary())
+              .maxLines(1);
+          }
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1);
+      }
+      .width('100%');
+    }
+    .width('100%')
+    .padding(16)
+    .backgroundColor(this.getBgCard())
+    .borderRadius(16)
+    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 })
+    .onClick(() => this.openModule(this.getModule('leave')));
+  }
+
+  @Builder
+  GradeCard() {
+    Column({ space: 12 }) {
+      Row({ space: 10 }) {
+        Stack() {
+          Image(this.getModule('grade').icon)
+            .width(18)
+            .height(18)
+            .objectFit(ImageFit.Contain)
+            .fillColor(Color.White);
+        }
+        .width(32)
+        .height(32)
+        .borderRadius(10)
+        .linearGradient({
+          direction: GradientDirection.RightBottom,
+          colors: [
+            [this.getEntryGradient(this.getModuleIndex('grade')).start, 0],
+            [this.getEntryGradient(this.getModuleIndex('grade')).end, 1]
+          ]
+        });
+
+        Text('成绩')
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.getTextPrimary());
+
+        Blank();
+
+        Text('演示数据')
+          .fontSize(10)
+          .fontColor(ColorConstants.WARNING)
+          .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+          .backgroundColor('rgba(255, 180, 84, 0.14)')
+          .borderRadius(8);
+
+        Image(IconConstants.CHEVRON_RIGHT)
+          .width(14)
+          .height(14)
+          .objectFit(ImageFit.Contain)
+          .fillColor(this.getTextTertiary());
+      }
+      .width('100%');
+
+      Row({ space: 12 }) {
+        Column({ space: 2 }) {
+          Text('3.37')
+            .fontSize(28)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(ColorConstants.PRIMARY);
+          Text('本学期绩点')
+            .fontSize(11)
+            .fontColor(this.getTextTertiary());
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1);
+
+        Divider()
+          .vertical(true)
+          .height(36)
+          .color(this.getDividerColor())
+          .margin({ left: 4, right: 4 });
+
+        Column({ space: 4 }) {
+          Text('大学英语')
+            .fontSize(13)
+            .fontColor(this.getTextPrimary())
+            .maxLines(1);
+          Text('最近一科 82 分')
+            .fontSize(11)
+            .fontColor(this.getTextTertiary());
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1);
+      }
+      .width('100%');
+
+      Text('成绩暂未接入后端接口，以上为本地演示数据')
+        .fontSize(10)
+        .fontColor(this.getTextTertiary())
+        .width('100%');
+    }
+    .width('100%')
+    .padding(16)
+    .backgroundColor(this.getBgCard())
+    .borderRadius(16)
+    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 })
+    .onClick(() => this.openModule(this.getModule('grade')));
+  }
+
+  @Builder
+  HealthModuleCard() {
+    Column({ space: 10 }) {
+      this.ModuleCardHeader('health', '去记录');
+
+      Row({ space: 6 }) {
+        Text(this.getTodayStepsText())
+          .fontSize(28)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(ColorConstants.SUCCESS);
+        Text('步')
+          .fontSize(11)
+          .fontColor(this.getTextTertiary())
+          .margin({ top: 10 });
+        Blank();
+        Text(this.getHealthHint())
+          .fontSize(11)
+          .fontColor(this.getTextTertiary());
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Bottom);
+
+      Progress({ value: this.getStepPercent(), total: 100, type: ProgressType.Linear })
+        .width('100%')
+        .height(6)
+        .color(ColorConstants.SUCCESS)
+        .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_SECONDARY : ColorConstants.BG_SECONDARY)
+
+      Row({ space: 14 }) {
+        Text('睡眠 ' + this.getSleepText())
+          .fontSize(11)
+          .fontColor(this.getTextSecondary());
+        Text('目标 8000 步')
+          .fontSize(11)
+          .fontColor(this.getTextTertiary());
+      }
+      .width('100%');
+    }
+    .width('100%')
+    .padding(16)
+    .backgroundColor(this.getBgCard())
+    .borderRadius(16)
+    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 })
+    .onClick(() => this.openModule(this.getModule('health')));
+  }
+
+  private getLostFooterText(): string {
+    if (this.loadingLost) return '正在加载失物招领信息...';
+    if (this.lostFailed) return '加载失败，点击前往失物招领查看';
+    if (this.latestLostTitle.length > 0) return '最新：' + this.latestLostTitle;
+    return '暂无失物信息，去发布一条吧';
+  }
+
+  private getClubFooterText(): string {
+    if (this.loadingClub) return '正在加载我的社团...';
+    if (this.clubFailed) return '加载失败，点击前往社团查看';
+    if (this.pendingJoinCount > 0) return '有 ' + this.pendingJoinCount + ' 条加入申请待你审批';
+    if (this.clubSummaryText.length > 0) return '当前社团：' + this.clubSummaryText;
+    return '还没有加入社团，去社团广场看看吧';
+  }
+
+  private getLeaveTitle(): string {
+    if (this.loadingLeave) return '正在加载请假记录...';
+    if (this.leaveFailed) return '加载失败，点击前往请假页面';
+    if (this.latestLeave === null) return '暂无请假记录';
+    const leave = this.latestLeave;
+    if (leave.courseName !== undefined && leave.courseName.length > 0) return leave.courseName;
+    return this.getLeaveTypeText(leave.type);
+  }
+
+  private getLeaveStatusText(): string {
+    if (this.latestLeave === null) return '—';
+    const status = this.latestLeave.status;
+    if (status === 'pending') return '待审批';
+    if (status === 'approved') return '已通过';
+    if (status === 'rejected') return '已驳回';
+    return '未知';
+  }
+
+  private getLeaveStatusColor(): string {
+    if (this.latestLeave === null) return this.getTextTertiary();
+    const status = this.latestLeave.status;
+    if (status === 'pending') return ColorConstants.WARNING;
+    if (status === 'approved') return ColorConstants.SUCCESS;
+    if (status === 'rejected') return ColorConstants.ERROR;
+    return this.getTextTertiary();
+  }
+
+  private getLeaveStatusBg(): string {
+    if (this.latestLeave === null) return 'transparent';
+    const status = this.latestLeave.status;
+    if (status === 'pending') return 'rgba(255, 180, 84, 0.14)';
+    if (status === 'approved') return 'rgba(39, 196, 154, 0.14)';
+    if (status === 'rejected') return 'rgba(255, 107, 107, 0.14)';
+    return 'transparent';
+  }
+
+  private getLeaveDateText(): string {
+    if (this.latestLeave === null) return '';
+    return this.latestLeave.startDate + ' 至 ' + this.latestLeave.endDate;
+  }
+
+  private getLeaveTypeText(type: string): string {
+    if (type === 'sick') return '病假';
+    if (type === 'official') return '公假';
+    return '事假';
+  }
+
+  private getTodayStepsText(): string {
+    if (this.healthSummary === null || this.healthSummary.records.length === 0) return '--';
+    return this.healthSummary.records[0].steps.toString();
+  }
+
+  private getSleepText(): string {
+    if (this.healthSummary === null || this.healthSummary.records.length === 0) return '--';
+    return Math.round(this.healthSummary.records[0].sleepMinutes / 60) + 'h';
+  }
+
+  private getStepPercent(): number {
+    if (this.healthSummary === null || this.healthSummary.records.length === 0) return 0;
+    const steps = this.healthSummary.records[0].steps;
+    const percent = Math.round(steps / 8000 * 100);
+    return percent > 100 ? 100 : percent;
+  }
+
+  private getHealthHint(): string {
+    if (this.healthSummary === null || this.healthSummary.records.length === 0) return '暂无今日数据，点击去记录';
+    if (this.getStepPercent() >= 100) return '今日目标已达成';
+    return '完成 ' + this.getStepPercent() + '%';
   }
 
   // MARK: - 今日健康概览卡（有数据才展示，点击进入健康生活页）
@@ -1282,7 +1932,10 @@ export struct HomePage {
             this.EmptyCardState();
           }
 
-          this.HealthCard();
+          // 健康卡已作为可配置模块时不再重复渲染固定健康卡
+          if (this.cardIds.indexOf('health') < 0) {
+            this.HealthCard();
+          }
 
           // 自定义入口放在页面最底部（居中，避开 AI 悬浮按钮与 TabBar）
           this.BottomCustomEntry();
