@@ -27,6 +27,8 @@ interface DaysOption {
  *
  * 数据全部来自后端 /health 接口（summary / advice / record / mock），
  * 页面只做展示与交互，不做本地假数据兜底；失败时区分「加载失败」与「暂无数据」。
+ *
+ * 视觉：浅蓝渐变底 + 大圆角白卡 + 胶囊图标 + 分段睡眠评分圆环 + 轻量条形趋势。
  */
 @Component
 export struct HealthPage {
@@ -44,6 +46,14 @@ export struct HealthPage {
   ];
   /** 手动录入可选日期（今天 ~ 前 6 天），更早日期从「每日记录」点选 */
   private recentDates: DayOption[] = [];
+
+  // MARK: - 视觉尺寸
+  private readonly CARD_RADIUS: number = 22;
+  private readonly RING_SIZE: number = 124;
+  private readonly RING_STROKE: number = 11;
+  private readonly BAR_HEIGHT: number = 72;
+  private readonly BAR_WIDTH: number = 18;
+  private readonly BAR_SLOT: number = 34;
 
   @State loadingSummary: boolean = true;
   @State refreshing: boolean = false;
@@ -84,20 +94,44 @@ export struct HealthPage {
     return this.isDarkMode ? ColorConstants.DARK_TEXT_TERTIARY : ColorConstants.TEXT_TERTIARY;
   }
 
-  private getBgPage(): string {
-    return this.isDarkMode ? ColorConstants.DARK_BG_PAGE : ColorConstants.BG_PAGE;
-  }
-
   private getBgCard(): string {
     return this.isDarkMode ? ColorConstants.DARK_BG_CARD : ColorConstants.BG_CARD;
   }
 
-  private getBgInput(): string {
-    return this.isDarkMode ? ColorConstants.DARK_BG_SECONDARY : ColorConstants.BG_SECONDARY;
+  /** 页面渐变底：上浅下深，模拟参考图里冷白 → 浅蓝的过渡 */
+  private getPageTop(): string {
+    return this.isDarkMode ? '#0B1330' : '#F8FBFF';
   }
 
-  private getDividerColor(): string {
-    return this.isDarkMode ? ColorConstants.DARK_DIVIDER : ColorConstants.DIVIDER;
+  private getPageBottom(): string {
+    return this.isDarkMode ? ColorConstants.DARK_BG_PAGE : '#E9EFF8';
+  }
+
+  /** 胶囊图标 / 徽标底色：浅色模式取强调色的 12% 透明，深色模式用低亮白 */
+  private getChipBg(accent: string): string {
+    if (this.isDarkMode) {
+      return ColorConstants.DARK_BG_TERTIARY;
+    }
+    return this.tint(accent, '1F');
+  }
+
+  /** 输入框与列表行的浅底 */
+  private getFieldBg(): string {
+    return this.isDarkMode ? ColorConstants.DARK_BG_SECONDARY : '#F3F6FC';
+  }
+
+  /** 条形图底轨 / 空态图标底色 */
+  private getTrackBg(): string {
+    return this.isDarkMode ? ColorConstants.DARK_BG_TERTIARY : '#EDF1F8';
+  }
+
+  private getCardShadow(): string {
+    return this.isDarkMode ? 'rgba(0, 0, 0, 0.36)' : 'rgba(23, 43, 99, 0.06)';
+  }
+
+  /** 把 #RRGGBB 转成带透明度的 #AARRGGBB */
+  private tint(color: string, alpha: string): string {
+    return '#' + alpha + color.substring(1);
   }
 
   private getLevelColor(level: string): string {
@@ -123,6 +157,12 @@ export struct HealthPage {
   // MARK: - 日期辅助方法
   private todayString(): string {
     return DateUtil.formatDate(new Date());
+  }
+
+  /** 标题副文案：今天 · 12月16日 */
+  private todayLabel(): string {
+    const now = new Date();
+    return `${now.getMonth() + 1}月${now.getDate()}日`;
   }
 
   private dateOffsetString(offset: number): string {
@@ -431,6 +471,21 @@ export struct HealthPage {
     return rest === 0 ? `${hours}h` : `${hours}h${rest}m`;
   }
 
+  /** 千分位格式化，用于步数等较大数值 */
+  private formatNumber(value: number): string {
+    const text = `${value}`;
+    let result = '';
+    let count = 0;
+    for (let i = text.length - 1; i >= 0; i--) {
+      result = text.charAt(i) + result;
+      count++;
+      if (count % 3 === 0 && i > 0) {
+        result = ',' + result;
+      }
+    }
+    return result;
+  }
+
   private hasValue(value: number | null | undefined): boolean {
     return value !== undefined && value !== null;
   }
@@ -451,7 +506,7 @@ export struct HealthPage {
 
   private recordSummary(record: HealthRecordVO): string {
     const parts: string[] = [
-      `步数 ${record.steps}`,
+      `步数 ${this.formatNumber(record.steps)}`,
       `睡眠 ${this.formatSleep(record.sleepMinutes)}`
     ];
     if (this.hasValue(record.restHeartRate)) {
@@ -528,6 +583,14 @@ export struct HealthPage {
     return this.sleepLevelText();
   }
 
+  /** 圆环中心文案：区分「加载中」与「暂无评分」，避免把未加载完显示成没有数据 */
+  private sleepRingLabel(): string {
+    if (this.hasSleepScore()) {
+      return '睡眠评分';
+    }
+    return this.loadingSummary ? '正在加载' : '暂无评分';
+  }
+
   private sleepLevelColor(): string {
     const level = this.sleepScoreLevel();
     if (level === 'EXCELLENT') {
@@ -565,298 +628,393 @@ export struct HealthPage {
   // MARK: - 导航栏
   @Builder
   NavBar() {
-    Row() {
-      BackButton();
+    Row({ space: 4 }) {
+      BackButton({ color: this.getTextPrimary() });
 
-      Text('健康生活')
-        .fontSize(18)
+      Column({ space: 3 }) {
+        Text('健康生活')
+          .fontSize(22)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(this.getTextPrimary())
+          .maxLines(1);
+
+        Text('今天 · ' + this.todayLabel())
+          .fontSize(11)
+          .fontColor(this.getTextTertiary())
+          .maxLines(1);
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1);
+    }
+    .width('100%')
+    .height(58 + this.statusBarHeight)
+    .padding({ left: 6, right: 18, top: this.statusBarHeight })
+    .alignItems(VerticalAlign.Center);
+  }
+
+  // MARK: - 通用小部件
+  /** 卡片标题前的胶囊图标 */
+  @Builder
+  SectionIcon(icon: ResourceStr, accent: string) {
+    Row() {
+      Image(icon)
+        .width(16)
+        .height(16)
+        .objectFit(ImageFit.Contain)
+        .fillColor(accent);
+    }
+    .width(30)
+    .height(30)
+    .borderRadius(15)
+    .backgroundColor(this.getChipBg(accent))
+    .justifyContent(FlexAlign.Center)
+    .alignItems(VerticalAlign.Center);
+  }
+
+  /** 卡片标题行：胶囊图标 + 标题 + 右侧胶囊文案（文案为空时不占位） */
+  @Builder
+  CardHeader(icon: ResourceStr, title: string, accent: string, badge: string, badgeColor: string) {
+    Row({ space: 10 }) {
+      this.SectionIcon(icon, accent);
+
+      Text(title)
+        .fontSize(16)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.getTextPrimary())
         .layoutWeight(1)
-        .textAlign(TextAlign.Center);
+        .maxLines(1);
 
-      Blank().width(40);
+      if (badge.length > 0) {
+        Text(badge)
+          .fontSize(10)
+          .fontColor(badgeColor)
+          .padding({ left: 9, right: 9, top: 4, bottom: 4 })
+          .backgroundColor(this.getChipBg(badgeColor))
+          .borderRadius(9)
+          .maxLines(1);
+      }
     }
     .width('100%')
-    .height(56 + this.statusBarHeight)
-    .padding({ left: 16, right: 16, top: this.statusBarHeight })
-    .backgroundColor(this.getBgPage());
+    .alignItems(VerticalAlign.Center);
+  }
+
+  /** 空态：圆形图标 + 一行说明 */
+  @Builder
+  EmptyBlock(message: string) {
+    Column({ space: 8 }) {
+      Row() {
+        Image(IconConstants.EMPTY)
+          .width(18)
+          .height(18)
+          .objectFit(ImageFit.Contain)
+          .fillColor(this.getTextTertiary());
+      }
+      .width(40)
+      .height(40)
+      .borderRadius(20)
+      .backgroundColor(this.getTrackBg())
+      .justifyContent(FlexAlign.Center)
+      .alignItems(VerticalAlign.Center);
+
+      Text(message)
+        .fontSize(12)
+        .fontColor(this.getTextTertiary())
+        .textAlign(TextAlign.Center)
+        .lineHeight(18);
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Center)
+    .padding({ top: 10, bottom: 10 });
   }
 
   // MARK: - 统计周期切换
   @Builder
   PeriodSwitcher() {
-    Row({ space: 8 }) {
+    Row() {
       ForEach(this.DAYS_OPTIONS, (item: DaysOption) => {
-        Text(item.label)
-          .fontSize(12)
-          .fontWeight(this.selectedDays === item.days ? FontWeight.Medium : FontWeight.Regular)
-          .fontColor(this.selectedDays === item.days ? '#FFFFFF' : this.getTextSecondary())
-          .padding({ left: 14, right: 14, top: 7, bottom: 7 })
-          .backgroundColor(this.selectedDays === item.days ? ColorConstants.PRIMARY : this.getBgCard())
-          .borderRadius(16)
-          .onClick(() => this.switchDays(item.days));
+        Row() {
+          Text(item.label)
+            .fontSize(12)
+            .fontWeight(this.selectedDays === item.days ? FontWeight.Medium : FontWeight.Regular)
+            .fontColor(this.selectedDays === item.days ? '#FFFFFF' : this.getTextSecondary())
+            .maxLines(1);
+        }
+        .layoutWeight(1)
+        .height(34)
+        .justifyContent(FlexAlign.Center)
+        .backgroundColor(this.selectedDays === item.days ? ColorConstants.PRIMARY : ColorConstants.TRANSPARENT)
+        .borderRadius(15)
+        .onClick(() => this.switchDays(item.days));
       }, (item: DaysOption) => `${item.days}`)
     }
-    .width('100%');
+    .width('100%')
+    .padding(3)
+    .backgroundColor(this.getBgCard())
+    .borderRadius(18)
+    .shadow({ radius: 12, color: this.getCardShadow(), offsetX: 0, offsetY: 4 });
   }
 
   // MARK: - 今日概览
   @Builder
   TodayCard() {
-    Column({ space: 12 }) {
-      Row() {
-        Text('今日概览')
-          .fontSize(16)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.getTextPrimary());
-        Blank();
-        Text(this.shortDate(this.todayString()))
-          .fontSize(11)
-          .fontColor(this.getTextTertiary());
+    Column({ space: 14 }) {
+      this.CardHeader(IconConstants.ACTIVITY, '今日状态', ColorConstants.SUCCESS,
+        this.shortDate(this.todayString()), this.getTextTertiary());
+
+      Row({ space: 12 }) {
+        this.SleepScoreRing();
+
+        if (this.getTodayRecord() !== null) {
+          Column({ space: 12 }) {
+            Row({ space: 12 }) {
+              this.MetricItem(IconConstants.RUN,
+                this.formatNumber((this.getTodayRecord() as HealthRecordVO).steps), '步数', ColorConstants.PRIMARY);
+              this.MetricItem(IconConstants.MOON,
+                this.formatSleep((this.getTodayRecord() as HealthRecordVO).sleepMinutes), '睡眠', ColorConstants.VIOLET);
+            }
+            .width('100%');
+
+            Row({ space: 12 }) {
+              this.MetricItem(IconConstants.HEART,
+                this.optionalValue((this.getTodayRecord() as HealthRecordVO).restHeartRate, '次/分'),
+                '静息心率', ColorConstants.ROSE);
+              this.MetricItem(IconConstants.SPORT,
+                this.optionalValue((this.getTodayRecord() as HealthRecordVO).sportMinutes, '分钟'),
+                '运动', ColorConstants.SKY);
+            }
+            .width('100%');
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start);
+        } else {
+          Column({ space: 6 }) {
+            Text('今天还没有记录')
+              .fontSize(13)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(this.getTextSecondary())
+              .width('100%');
+
+            Text(this.getLatestRecord() !== null
+              ? `最近一次：${this.recordDayLabel((this.getLatestRecord() as HealthRecordVO).recordDate)} · `
+                + `${this.formatNumber((this.getLatestRecord() as HealthRecordVO).steps)} 步 · `
+                + `${this.formatSleep((this.getLatestRecord() as HealthRecordVO).sleepMinutes)}`
+              : '录入今天的步数与睡眠后，这里会展示当日概览')
+              .fontSize(11)
+              .fontColor(this.getTextTertiary())
+              .lineHeight(17)
+              .width('100%');
+
+            Row() {
+              Text('录入今日数据')
+                .fontSize(11)
+                .fontColor(ColorConstants.PRIMARY)
+                .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+                .backgroundColor(this.getChipBg(ColorConstants.PRIMARY))
+                .borderRadius(12)
+                .onClick(() => this.openTodayForm());
+            }
+            .width('100%')
+            .justifyContent(FlexAlign.Start);
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start);
+        }
       }
-      .width('100%');
+      .width('100%')
+      .alignItems(VerticalAlign.Center);
 
       if (this.getTodayRecord() !== null) {
-        this.TodayMetrics(this.getTodayRecord() as HealthRecordVO);
-
         Text('数据来源：' + this.sourceLabel((this.getTodayRecord() as HealthRecordVO).dataSource))
-          .fontSize(11)
+          .fontSize(10)
           .fontColor(this.getTextTertiary())
           .width('100%');
-      } else {
-        Column({ space: 8 }) {
-          Text('今天还没有记录')
-            .fontSize(14)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.getTextSecondary());
-          if (this.getLatestRecord() !== null) {
-            Text(`最近一次：${this.recordDayLabel((this.getLatestRecord() as HealthRecordVO).recordDate)} · `
-              + `${(this.getLatestRecord() as HealthRecordVO).steps} 步 · `
-              + `${this.formatSleep((this.getLatestRecord() as HealthRecordVO).sleepMinutes)}`)
-              .fontSize(12)
-              .fontColor(this.getTextTertiary())
-              .width('100%');
-          } else {
-            Text('录入今天的步数与睡眠后，这里会展示当日概览')
-              .fontSize(12)
-              .fontColor(this.getTextTertiary())
-              .width('100%');
-          }
-          Button('录入今日数据')
-            .type(ButtonType.Capsule)
-            .height(36)
-            .fontSize(13)
-            .fontColor(ColorConstants.PRIMARY)
-            .backgroundColor(this.getBgInput())
-            .onClick(() => this.openTodayForm());
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .padding({ top: 4, bottom: 4 });
       }
 
-      Divider()
-        .color(this.getDividerColor())
-        .strokeWidth(0.5);
+      // 睡眠评分：等级徽标 + 说明（无评分时圆环内已提示，此处只留占位说明）
+      Row({ space: 8 }) {
+        if (this.hasSleepScore() && this.sleepScoreBadgeText().length > 0) {
+          Text(this.sleepScoreBadgeText())
+            .fontSize(10)
+            .fontColor(this.sleepLevelColor())
+            .padding({ left: 9, right: 9, top: 4, bottom: 4 })
+            .backgroundColor(this.getChipBg(this.sleepLevelColor()))
+            .borderRadius(9)
+            .maxLines(1);
+        }
 
-      this.SleepScoreBlock();
+        Text(this.hasSleepScore() ? this.sleepLevelDesc()
+          : (this.loadingSummary ? '正在获取睡眠评分' : '记录睡眠数据后可生成睡眠评分'))
+          .fontSize(12)
+          .fontColor(this.getTextTertiary())
+          .layoutWeight(1)
+          .lineHeight(18);
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center);
     }
     .width('100%')
-    .padding(16)
+    .padding(18)
     .backgroundColor(this.getBgCard())
-    .borderRadius(16)
-    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 });
+    .borderRadius(this.CARD_RADIUS)
+    .shadow({ radius: 18, color: this.getCardShadow(), offsetX: 0, offsetY: 6 });
+  }
+
+  /**
+   * 分段睡眠评分圆环
+   * 四段均按 score/100 的比例在各自 90° 区间内填充（total=400 时弧长 = 0.9×score 度），
+   * 因此环越长代表分数越高，段间留白固定，不引入额外指标。
+   */
+  @Builder
+  SleepRingArc(score: number, color: string, angle: number) {
+    Progress({ value: score, total: 400, type: ProgressType.Ring })
+      .width(this.RING_SIZE)
+      .height(this.RING_SIZE)
+      .color(color)
+      .backgroundColor(ColorConstants.TRANSPARENT)
+      .style({ strokeWidth: this.RING_STROKE, enableSmoothEffect: true })
+      .rotate({ angle: angle });
   }
 
   @Builder
-  TodayMetrics(record: HealthRecordVO) {
-    Row({ space: 8 }) {
-      this.MetricItem(IconConstants.RUN, `${record.steps}`, '步数');
-      this.MetricItem(IconConstants.MOON, this.formatSleep(record.sleepMinutes), '睡眠');
-      this.MetricItem(IconConstants.ACTIVITY, this.optionalValue(record.restHeartRate, '次/分'), '静息心率');
-      this.MetricItem(IconConstants.SPORT, this.optionalValue(record.sportMinutes, '分钟'), '运动');
+  SleepScoreRing() {
+    Stack() {
+      Progress({ value: 0, total: 100, type: ProgressType.Ring })
+        .width(this.RING_SIZE)
+        .height(this.RING_SIZE)
+        .color(ColorConstants.TRANSPARENT)
+        .backgroundColor(this.getTrackBg())
+        .style({ strokeWidth: this.RING_STROKE });
+
+      if (this.hasSleepScore()) {
+        this.SleepRingArc(this.sleepScoreValue(), ColorConstants.SKY, 0);
+        this.SleepRingArc(this.sleepScoreValue(), ColorConstants.VIOLET, 90);
+        this.SleepRingArc(this.sleepScoreValue(), ColorConstants.ROSE, 180);
+        this.SleepRingArc(this.sleepScoreValue(), ColorConstants.TEAL, 270);
+      }
+
+      Column({ space: 1 }) {
+        Text(this.hasSleepScore() ? `${this.sleepScoreValue()}` : '--')
+          .fontSize(36)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(this.hasSleepScore() ? this.getTextPrimary() : this.getTextTertiary());
+
+        Text(this.sleepRingLabel())
+          .fontSize(10)
+          .fontColor(this.getTextTertiary());
+      }
+      .alignItems(HorizontalAlign.Center);
     }
-    .width('100%')
-    .alignItems(VerticalAlign.Top);
+    .width(this.RING_SIZE)
+    .height(this.RING_SIZE);
   }
 
   @Builder
-  MetricItem(icon: ResourceStr, value: string, label: string) {
-    Column({ space: 6 }) {
-      Image(icon)
-        .width(20)
-        .height(20)
-        .objectFit(ImageFit.Contain)
-        .fillColor(ColorConstants.PRIMARY);
+  MetricItem(icon: ResourceStr, value: string, label: string, accent: string) {
+    Column({ space: 4 }) {
+      Row() {
+        Image(icon)
+          .width(13)
+          .height(13)
+          .objectFit(ImageFit.Contain)
+          .fillColor(accent);
+      }
+      .width(24)
+      .height(24)
+      .borderRadius(12)
+      .backgroundColor(this.getChipBg(accent))
+      .justifyContent(FlexAlign.Center)
+      .alignItems(VerticalAlign.Center);
+
+      Text(label)
+        .fontSize(10)
+        .fontColor(this.getTextTertiary())
+        .maxLines(1);
+
       Text(value)
-        .fontSize(14)
+        .fontSize(13)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.getTextPrimary())
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis });
-      Text(label)
-        .fontSize(11)
-        .fontColor(this.getTextTertiary())
-        .maxLines(1);
     }
     .layoutWeight(1)
-    .alignItems(HorizontalAlign.Center)
-    .padding({ top: 8, bottom: 8 });
-  }
-
-  @Builder
-  SleepScoreBlock() {
-    Row({ space: 14 }) {
-      Stack() {
-        Progress({
-          value: this.hasSleepScore() ? this.sleepScoreValue() : 0,
-          total: 100,
-          type: ProgressType.Ring
-        })
-          .width(64)
-          .height(64)
-          .color(this.sleepLevelColor())
-          .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_TERTIARY : ColorConstants.BG_TERTIARY)
-          .style({ strokeWidth: 6, enableSmoothEffect: true });
-
-        Column({ space: 0 }) {
-          Text(this.hasSleepScore() ? `${this.sleepScoreValue()}` : '--')
-            .fontSize(20)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(this.hasSleepScore() ? this.sleepLevelColor() : this.getTextTertiary());
-          if (this.hasSleepScore()) {
-            Text('分')
-              .fontSize(9)
-              .fontColor(this.getTextTertiary());
-          }
-        }
-        .alignItems(HorizontalAlign.Center);
-      }
-      .width(64)
-      .height(64);
-
-      Column({ space: 5 }) {
-        Row({ space: 8 }) {
-          Text('睡眠评分')
-            .fontSize(14)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.getTextPrimary());
-          if (this.sleepScoreBadgeText().length > 0) {
-            Text(this.sleepScoreBadgeText())
-              .fontSize(11)
-              .fontColor(this.hasSleepScore() ? this.sleepLevelColor() : this.getTextTertiary())
-              .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-              .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_TERTIARY : ColorConstants.BG_TERTIARY)
-              .borderRadius(9);
-          }
-        }
-        .width('100%');
-
-        Text(this.hasSleepScore() ? this.sleepLevelDesc()
-          : (this.loadingSummary ? '正在获取今日睡眠评分' : '记录睡眠数据后可生成睡眠评分'))
-          .fontSize(12)
-          .fontColor(this.getTextTertiary())
-          .lineHeight(17)
-          .width('100%');
-      }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start);
-    }
-    .width('100%')
-    .alignItems(VerticalAlign.Center)
-    .padding(12)
-    .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_SECONDARY : ColorConstants.BG_SECONDARY)
-    .borderRadius(12);
+    .alignItems(HorizontalAlign.Start);
   }
 
   // MARK: - 周期均值
   @Builder
   OverviewCard() {
-    Column({ space: 12 }) {
-      Row() {
-        Text('周期概览')
-          .fontSize(16)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.getTextPrimary());
-        Blank();
-        Text(`已记录 ${this.summary === null ? 0 : this.summary.recordDays}/${this.selectedDays} 天`)
-          .fontSize(11)
-          .fontColor(this.getTextTertiary());
-      }
-      .width('100%');
+    Column({ space: 14 }) {
+      this.CardHeader(IconConstants.CHART, '周期概览', ColorConstants.SKY,
+        `已记录 ${this.summary === null ? 0 : this.summary.recordDays}/${this.selectedDays} 天`,
+        ColorConstants.PRIMARY);
 
-      Row({ space: 8 }) {
-        this.AvgItem('日均步数', this.summary === null ? '--' : `${this.summary.avgSteps}`);
-        this.AvgItem('日均睡眠', this.summary === null ? '--' : this.formatSleep(this.summary.avgSleepMinutes));
-        this.AvgItem('日均心率', this.summary === null ? '--' : this.optionalValue(this.summary.avgRestHeartRate, ''));
-        this.AvgItem('日均运动', this.summary === null ? '--' : this.optionalValue(this.summary.avgSportMinutes, ''));
+      Row({ space: 10 }) {
+        this.AvgItem('日均步数',
+          this.summary === null ? '--' : this.formatNumber(this.summary.avgSteps));
+        this.AvgItem('日均睡眠',
+          this.summary === null ? '--' : this.formatSleep(this.summary.avgSleepMinutes));
+        this.AvgItem('日均心率',
+          this.summary === null ? '--' : this.optionalValue(this.summary.avgRestHeartRate, ''));
+        this.AvgItem('日均运动',
+          this.summary === null ? '--' : this.optionalValue(this.summary.avgSportMinutes, ''));
       }
       .width('100%')
       .alignItems(VerticalAlign.Top);
     }
     .width('100%')
-    .padding(16)
+    .padding(18)
     .backgroundColor(this.getBgCard())
-    .borderRadius(16)
-    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 });
+    .borderRadius(this.CARD_RADIUS)
+    .shadow({ radius: 18, color: this.getCardShadow(), offsetX: 0, offsetY: 6 });
   }
 
   @Builder
   AvgItem(label: string, value: string) {
-    Column({ space: 4 }) {
+    Column({ space: 5 }) {
       Text(value)
         .fontSize(16)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.getTextPrimary())
-        .maxLines(1);
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis });
+
       Text(label)
-        .fontSize(11)
+        .fontSize(10)
         .fontColor(this.getTextTertiary())
         .maxLines(1);
     }
     .layoutWeight(1)
     .alignItems(HorizontalAlign.Center)
-    .padding({ top: 6, bottom: 6 });
+    .padding({ top: 10, bottom: 10 })
+    .backgroundColor(this.getFieldBg())
+    .borderRadius(14);
   }
 
   // MARK: - 近 N 天趋势
   @Builder
   TrendCard() {
-    Column({ space: 12 }) {
-      Row() {
-        Text(`近 ${this.selectedDays} 天趋势`)
-          .fontSize(16)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.getTextPrimary());
-        Blank();
-        Text(`${this.records().length} 天有记录`)
-          .fontSize(11)
-          .fontColor(this.getTextTertiary());
-      }
-      .width('100%');
+    Column({ space: 14 }) {
+      this.CardHeader(IconConstants.ACTIVITY, `近 ${this.selectedDays} 天趋势`, ColorConstants.SKY,
+        `${this.records().length} 天有记录`, ColorConstants.PRIMARY);
 
       if (this.trendRecords().length === 0) {
-        Text('暂无数据')
-          .fontSize(13)
-          .fontColor(this.getTextTertiary())
-          .width('100%')
-          .textAlign(TextAlign.Center)
-          .padding({ top: 10, bottom: 10 });
+        this.EmptyBlock('暂无数据');
       } else {
         Text('步数')
-          .fontSize(12)
+          .fontSize(11)
           .fontColor(this.getTextSecondary())
           .width('100%');
+
         Scroll() {
-          Row({ space: 14 }) {
+          Row({ space: 6 }) {
             ForEach(this.trendRecords(), (record: HealthRecordVO) => {
               this.TrendBar(record.steps / this.maxSteps(), `${record.recordDate.substring(5)}`,
-                `${record.steps}`, ColorConstants.PRIMARY);
+                this.formatNumber(record.steps), ColorConstants.SKY, ColorConstants.PRIMARY);
             }, (record: HealthRecordVO) => 's' + record.recordDate)
           }
           .alignItems(VerticalAlign.Bottom)
-          .padding({ left: 4, right: 4 });
+          .padding({ left: 2, right: 2 });
         }
         .scrollable(ScrollDirection.Horizontal)
         .scrollBar(BarState.Off)
@@ -864,18 +1022,20 @@ export struct HealthPage {
         .align(Alignment.Start);
 
         Text('睡眠（小时）')
-          .fontSize(12)
+          .fontSize(11)
           .fontColor(this.getTextSecondary())
           .width('100%');
+
         Scroll() {
-          Row({ space: 14 }) {
+          Row({ space: 6 }) {
             ForEach(this.trendRecords(), (record: HealthRecordVO) => {
               this.TrendBar(record.sleepMinutes / 60 / this.maxSleepHours(),
-                `${record.recordDate.substring(5)}`, this.formatSleep(record.sleepMinutes), '#00C2CB');
+                `${record.recordDate.substring(5)}`, this.formatSleep(record.sleepMinutes),
+                '#B79BFF', ColorConstants.VIOLET);
             }, (record: HealthRecordVO) => 'l' + record.recordDate)
           }
           .alignItems(VerticalAlign.Bottom)
-          .padding({ left: 4, right: 4 });
+          .padding({ left: 2, right: 2 });
         }
         .scrollable(ScrollDirection.Horizontal)
         .scrollBar(BarState.Off)
@@ -884,62 +1044,76 @@ export struct HealthPage {
       }
     }
     .width('100%')
-    .padding(16)
+    .padding(18)
     .backgroundColor(this.getBgCard())
-    .borderRadius(16)
-    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 });
+    .borderRadius(this.CARD_RADIUS)
+    .shadow({ radius: 18, color: this.getCardShadow(), offsetX: 0, offsetY: 6 });
   }
 
   @Builder
-  TrendBar(ratio: number, label: string, valueText: string, color: string) {
-    Column({ space: 4 }) {
+  TrendBar(ratio: number, label: string, valueText: string, colorStart: string, colorEnd: string) {
+    Column({ space: 6 }) {
       Text(valueText)
         .fontSize(9)
-        .fontColor(this.getTextTertiary());
-      Column()
-        .width(26)
-        .height(Math.max(6, Math.round(ratio * 64)))
-        .borderRadius(6)
-        .backgroundColor(color);
+        .fontColor(this.getTextTertiary())
+        .maxLines(1);
+
+      Stack({ alignContent: Alignment.Bottom }) {
+        Column()
+          .width(this.BAR_WIDTH)
+          .height(this.BAR_HEIGHT)
+          .borderRadius(this.BAR_WIDTH / 2)
+          .backgroundColor(this.getTrackBg());
+
+        Column()
+          .width(this.BAR_WIDTH)
+          .height(Math.max(6, Math.round(Math.min(1, ratio) * this.BAR_HEIGHT)))
+          .borderRadius(this.BAR_WIDTH / 2)
+          .linearGradient({
+            direction: GradientDirection.Bottom,
+            colors: [
+              [colorStart, 0],
+              [colorEnd, 1]
+            ]
+          });
+      }
+      .width(this.BAR_WIDTH)
+      .height(this.BAR_HEIGHT);
+
       Text(label)
         .fontSize(9)
-        .fontColor(this.getTextTertiary());
+        .fontColor(this.getTextTertiary())
+        .maxLines(1);
     }
+    .width(this.BAR_SLOT)
     .alignItems(HorizontalAlign.Center);
   }
 
   // MARK: - 规则分析结论
   @Builder
   AnalysisCard() {
-    Column({ space: 12 }) {
-      Row() {
-        Text('健康分析')
-          .fontSize(16)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.getTextPrimary());
-        Blank();
-        Text('规则引擎')
-          .fontSize(11)
-          .fontColor(this.getTextTertiary());
-      }
-      .width('100%');
+    Column({ space: 13 }) {
+      this.CardHeader(IconConstants.INFO, '健康分析', ColorConstants.WARNING, '规则引擎', this.getTextTertiary());
 
       if (this.issues().length === 0) {
-        Text('暂无分析结论')
-          .fontSize(13)
-          .fontColor(this.getTextTertiary())
-          .width('100%')
-          .textAlign(TextAlign.Center)
-          .padding({ top: 10, bottom: 10 });
+        this.EmptyBlock('暂无分析结论');
       } else {
-        ForEach(this.issues(), (issue: HealthIssueVO, index: number) => {
+        ForEach(this.issues(), (issue: HealthIssueVO) => {
           Row({ space: 10 }) {
-            Column()
-              .width(8)
-              .height(8)
-              .borderRadius(4)
-              .backgroundColor(this.getLevelColor(issue.level))
-              .margin({ top: 6 });
+            Row() {
+              Column()
+                .width(7)
+                .height(7)
+                .borderRadius(4)
+                .backgroundColor(this.getLevelColor(issue.level));
+            }
+            .width(20)
+            .height(20)
+            .borderRadius(10)
+            .backgroundColor(this.getChipBg(this.getLevelColor(issue.level)))
+            .justifyContent(FlexAlign.Center)
+            .alignItems(VerticalAlign.Center)
+            .margin({ top: 1 });
 
             Column({ space: 3 }) {
               Row({ space: 6 }) {
@@ -947,9 +1121,13 @@ export struct HealthPage {
                   .fontSize(12)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(this.getTextPrimary());
+
                 Text(this.getLevelLabel(issue.level))
-                  .fontSize(10)
-                  .fontColor(this.getLevelColor(issue.level));
+                  .fontSize(9)
+                  .fontColor(this.getLevelColor(issue.level))
+                  .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+                  .backgroundColor(this.getChipBg(this.getLevelColor(issue.level)))
+                  .borderRadius(8);
               }
               .alignItems(VerticalAlign.Center);
 
@@ -963,43 +1141,22 @@ export struct HealthPage {
           }
           .width('100%')
           .alignItems(VerticalAlign.Top);
-
-          if (index < this.issues().length - 1) {
-            Divider()
-              .color(this.getDividerColor())
-              .strokeWidth(0.5);
-          }
         }, (issue: HealthIssueVO) => issue.name + issue.level)
       }
     }
     .width('100%')
-    .padding(16)
+    .padding(18)
     .backgroundColor(this.getBgCard())
-    .borderRadius(16)
-    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 });
+    .borderRadius(this.CARD_RADIUS)
+    .shadow({ radius: 18, color: this.getCardShadow(), offsetX: 0, offsetY: 6 });
   }
 
   // MARK: - AI 生活建议
   @Builder
   AdviceCard() {
-    Column({ space: 12 }) {
-      Row() {
-        Image(IconConstants.IDEA)
-          .width(18)
-          .height(18)
-          .objectFit(ImageFit.Contain)
-          .fillColor(ColorConstants.PRIMARY);
-        Text('AI 生活建议')
-          .fontSize(16)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.getTextPrimary())
-          .margin({ left: 6 });
-        Blank();
-        Text(`基于近 ${this.adviceDays > 0 ? this.adviceDays : this.selectedDays} 天数据`)
-          .fontSize(11)
-          .fontColor(this.getTextTertiary());
-      }
-      .width('100%');
+    Column({ space: 14 }) {
+      this.CardHeader(IconConstants.IDEA, 'AI 生活建议', ColorConstants.VIOLET,
+        `基于近 ${this.adviceDays > 0 ? this.adviceDays : this.selectedDays} 天数据`, this.getTextTertiary());
 
       if (this.adviceLoading) {
         Row({ space: 8 }) {
@@ -1007,21 +1164,24 @@ export struct HealthPage {
             .width(18)
             .height(18)
             .color(ColorConstants.PRIMARY);
+
           Text('AI 正在结合你的生活数据生成建议...')
-            .fontSize(13)
-            .fontColor(this.getTextTertiary());
+            .fontSize(12)
+            .fontColor(this.getTextTertiary())
+            .layoutWeight(1);
         }
         .width('100%')
-        .padding({ top: 10, bottom: 10 });
+        .padding({ top: 6, bottom: 6 })
+        .alignItems(VerticalAlign.Center);
       } else if (this.adviceText.length > 0) {
         Text(this.adviceText)
           .fontSize(13)
           .fontColor(this.getTextSecondary())
           .width('100%')
-          .lineHeight(21);
+          .lineHeight(22);
       } else {
         Text('还没有生成建议。点击下方按钮，AI 将结合你的步数、睡眠、心率与运动数据进行个性化分析。')
-          .fontSize(13)
+          .fontSize(12)
           .fontColor(this.getTextTertiary())
           .width('100%')
           .lineHeight(20);
@@ -1030,11 +1190,12 @@ export struct HealthPage {
       Button(this.adviceText.length > 0 ? '重新生成建议' : '生成 AI 建议')
         .type(ButtonType.Capsule)
         .width('100%')
-        .height(42)
+        .height(44)
         .fontSize(14)
         .fontWeight(FontWeight.Medium)
         .fontColor('#FFFFFF')
         .backgroundColor(ColorConstants.PRIMARY)
+        .shadow({ radius: 12, color: 'rgba(10, 89, 247, 0.24)', offsetX: 0, offsetY: 4 })
         .enabled(!this.adviceLoading)
         .onClick(() => this.loadAdvice());
 
@@ -1044,96 +1205,86 @@ export struct HealthPage {
         .width('100%');
     }
     .width('100%')
-    .padding(16)
+    .padding(18)
     .backgroundColor(this.getBgCard())
-    .borderRadius(16)
-    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 });
+    .borderRadius(this.CARD_RADIUS)
+    .shadow({ radius: 18, color: this.getCardShadow(), offsetX: 0, offsetY: 6 });
   }
 
   // MARK: - 每日记录
   @Builder
   HistoryCard() {
-    Column({ space: 0 }) {
-      Row() {
-        Text('每日记录')
-          .fontSize(16)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.getTextPrimary());
-        Blank();
-        Text('点击某天可补录/修改')
-          .fontSize(11)
-          .fontColor(this.getTextTertiary());
-      }
-      .width('100%')
-      .padding({ bottom: 6 });
+    Column({ space: 12 }) {
+      this.CardHeader(IconConstants.CLOCK, '每日记录', ColorConstants.TEAL,
+        '点击某天可补录/修改', this.getTextTertiary());
 
-      ForEach(this.records(), (record: HealthRecordVO, index: number) => {
-        Column({ space: 5 }) {
-          Row({ space: 8 }) {
-            Text(this.recordDayLabel(record.recordDate))
-              .fontSize(14)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(this.getTextPrimary());
-            Text(this.sourceLabel(record.dataSource))
-              .fontSize(10)
-              .fontColor(ColorConstants.PRIMARY)
-              .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-              .backgroundColor(this.getBgInput())
-              .borderRadius(4);
-            Blank();
-            Image(IconConstants.CHEVRON_RIGHT)
-              .width(12)
-              .height(12)
-              .objectFit(ImageFit.Contain)
-              .fillColor(this.getTextTertiary());
-          }
-          .width('100%')
-          .alignItems(VerticalAlign.Center);
+      ForEach(this.records(), (record: HealthRecordVO) => {
+        Row({ space: 10 }) {
+          Column({ space: 5 }) {
+            Row({ space: 6 }) {
+              Text(this.recordDayLabel(record.recordDate))
+                .fontSize(13)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(this.getTextPrimary())
+                .maxLines(1);
 
-          Text(this.recordSummary(record))
-            .fontSize(12)
-            .fontColor(this.getTextSecondary())
+              Text(this.sourceLabel(record.dataSource))
+                .fontSize(9)
+                .fontColor(ColorConstants.PRIMARY)
+                .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+                .backgroundColor(this.getChipBg(ColorConstants.PRIMARY))
+                .borderRadius(8)
+                .maxLines(1);
+            }
             .width('100%')
-            .maxLines(2)
-            .textOverflow({ overflow: TextOverflow.Ellipsis });
+            .alignItems(VerticalAlign.Center);
+
+            Text(this.recordSummary(record))
+              .fontSize(11)
+              .fontColor(this.getTextTertiary())
+              .width('100%')
+              .maxLines(2)
+              .lineHeight(16)
+              .textOverflow({ overflow: TextOverflow.Ellipsis });
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start);
+
+          Image(IconConstants.CHEVRON_RIGHT)
+            .width(12)
+            .height(12)
+            .objectFit(ImageFit.Contain)
+            .fillColor(this.getTextTertiary());
         }
         .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .padding({ top: 10, bottom: 10 })
+        .padding({ left: 12, right: 12, top: 10, bottom: 10 })
+        .backgroundColor(this.getFieldBg())
+        .borderRadius(14)
+        .alignItems(VerticalAlign.Center)
         .onClick(() => this.editRecord(record));
-
-        if (index < this.records().length - 1) {
-          Divider()
-            .color(this.getDividerColor())
-            .strokeWidth(0.5);
-        }
       }, (record: HealthRecordVO) => record.recordDate)
     }
     .width('100%')
-    .padding(16)
+    .padding(18)
     .backgroundColor(this.getBgCard())
-    .borderRadius(16)
-    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 });
+    .borderRadius(this.CARD_RADIUS)
+    .shadow({ radius: 18, color: this.getCardShadow(), offsetX: 0, offsetY: 6 });
   }
 
   // MARK: - 数据接入
   @Builder
   ActionsCard() {
-    Column({ space: 12 }) {
-      Text('数据接入')
-        .fontSize(16)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(this.getTextPrimary())
-        .width('100%');
+    Column({ space: 14 }) {
+      this.CardHeader(IconConstants.EDIT, '数据接入', ColorConstants.TEAL, '', this.getTextTertiary());
 
       Row({ space: 10 }) {
         Button(this.showRecordForm ? '收起录入' : '手动录入数据')
           .type(ButtonType.Capsule)
           .layoutWeight(1)
-          .height(42)
-          .fontSize(14)
+          .height(44)
+          .fontSize(13)
           .fontColor(ColorConstants.PRIMARY)
-          .backgroundColor(this.getBgInput())
+          .backgroundColor(this.getChipBg(ColorConstants.PRIMARY))
           .onClick(() => {
             if (this.showRecordForm) {
               this.showRecordForm = false;
@@ -1146,8 +1297,8 @@ export struct HealthPage {
         Button(this.generating ? '生成中...' : '生成模拟穿戴数据')
           .type(ButtonType.Capsule)
           .layoutWeight(1)
-          .height(42)
-          .fontSize(14)
+          .height(44)
+          .fontSize(13)
           .fontColor('#FFFFFF')
           .backgroundColor(ColorConstants.SUCCESS)
           .enabled(!this.generating)
@@ -1156,26 +1307,32 @@ export struct HealthPage {
       .width('100%');
 
       Text(`生成模拟穿戴数据会覆盖近 ${this.selectedDays} 天已有记录，仅用于演示`)
-        .fontSize(11)
+        .fontSize(10)
         .fontColor(this.getTextTertiary())
         .width('100%');
 
       if (this.showRecordForm) {
-        Column({ space: 10 }) {
+        Column({ space: 12 }) {
           Row() {
             Text(this.findRecord(this.formDate) !== null ? '编辑健康数据' : '录入健康数据')
-              .fontSize(14)
+              .fontSize(13)
               .fontWeight(FontWeight.Medium)
               .fontColor(this.getTextPrimary());
+
             Blank();
+
             Text(this.formDate)
-              .fontSize(12)
-              .fontColor(ColorConstants.PRIMARY);
+              .fontSize(11)
+              .fontColor(ColorConstants.PRIMARY)
+              .padding({ left: 9, right: 9, top: 3, bottom: 3 })
+              .backgroundColor(this.getChipBg(ColorConstants.PRIMARY))
+              .borderRadius(9);
           }
-          .width('100%');
+          .width('100%')
+          .alignItems(VerticalAlign.Center);
 
           Text('选择日期（近 7 天；更早日期可在「每日记录」中点选）')
-            .fontSize(11)
+            .fontSize(10)
             .fontColor(this.getTextTertiary())
             .width('100%');
 
@@ -1183,11 +1340,11 @@ export struct HealthPage {
             Row({ space: 8 }) {
               ForEach(this.recentDates, (option: DayOption) => {
                 Text(option.label)
-                  .fontSize(12)
+                  .fontSize(11)
                   .fontColor(this.formDate === option.date ? '#FFFFFF' : this.getTextSecondary())
                   .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-                  .backgroundColor(this.formDate === option.date ? ColorConstants.PRIMARY : this.getBgInput())
-                  .borderRadius(14)
+                  .backgroundColor(this.formDate === option.date ? ColorConstants.PRIMARY : this.getFieldBg())
+                  .borderRadius(13)
                   .onClick(() => this.fillForm(option.date));
               }, (option: DayOption) => option.date)
             }
@@ -1228,14 +1385,14 @@ export struct HealthPage {
           .width('100%');
 
           Text('同一天重复保存将覆盖原有记录，保存后数据来源记为「手动录入」')
-            .fontSize(11)
+            .fontSize(10)
             .fontColor(this.getTextTertiary())
             .width('100%');
 
           Button(this.saving ? '保存中...' : `保存 ${this.formDate} 数据`)
             .type(ButtonType.Capsule)
             .width('100%')
-            .height(42)
+            .height(44)
             .fontSize(14)
             .fontWeight(FontWeight.Medium)
             .fontColor('#FFFFFF')
@@ -1245,30 +1402,32 @@ export struct HealthPage {
         }
         .width('100%')
         .alignItems(HorizontalAlign.Start)
-        .padding({ top: 6 });
+        .padding({ top: 2 });
       }
     }
     .width('100%')
-    .padding(16)
+    .padding(18)
     .backgroundColor(this.getBgCard())
-    .borderRadius(16)
-    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 });
+    .borderRadius(this.CARD_RADIUS)
+    .shadow({ radius: 18, color: this.getCardShadow(), offsetX: 0, offsetY: 6 });
   }
 
   @Builder
   FormField(label: string, value: string, inputType: InputType, onChange: (v: string) => void) {
-    Column({ space: 4 }) {
+    Column({ space: 5 }) {
       Text(label)
         .fontSize(11)
         .fontColor(this.getTextTertiary());
+
       TextInput({ text: value, placeholder: '请输入' })
         .type(inputType)
-        .height(40)
+        .height(42)
         .fontSize(14)
-        .backgroundColor(this.getBgInput())
+        .padding({ left: 12, right: 12 })
+        .backgroundColor(this.getFieldBg())
         .fontColor(this.getTextPrimary())
         .placeholderColor(this.getTextTertiary())
-        .borderRadius(8)
+        .borderRadius(12)
         .onChange((v: string) => onChange(v));
     }
     .layoutWeight(1)
@@ -1279,34 +1438,45 @@ export struct HealthPage {
   @Builder
   EmptyGuideCard() {
     Column({ space: 10 }) {
-      Image(IconConstants.ACTIVITY)
-        .width(40)
-        .height(40)
-        .objectFit(ImageFit.Contain)
-        .fillColor(ColorConstants.SUCCESS);
+      Row() {
+        Image(IconConstants.ACTIVITY)
+          .width(20)
+          .height(20)
+          .objectFit(ImageFit.Contain)
+          .fillColor(ColorConstants.SUCCESS);
+      }
+      .width(52)
+      .height(52)
+      .borderRadius(26)
+      .backgroundColor(this.getChipBg(ColorConstants.SUCCESS))
+      .justifyContent(FlexAlign.Center)
+      .alignItems(VerticalAlign.Center);
+
       Text('还没有健康数据')
-        .fontSize(15)
+        .fontSize(16)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.getTextPrimary());
+
       Text('录入今天的步数与睡眠，或使用下方「生成模拟穿戴数据」先体验完整分析。')
         .fontSize(12)
         .fontColor(this.getTextTertiary())
         .textAlign(TextAlign.Center)
         .lineHeight(18);
+
       Button('录入今日数据')
         .type(ButtonType.Capsule)
-        .height(38)
+        .height(40)
         .fontSize(13)
         .fontColor('#FFFFFF')
         .backgroundColor(ColorConstants.PRIMARY)
-        .margin({ top: 2 })
+        .margin({ top: 4 })
         .onClick(() => this.openTodayForm());
     }
     .width('100%')
     .padding(20)
     .backgroundColor(this.getBgCard())
-    .borderRadius(16)
-    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 });
+    .borderRadius(this.CARD_RADIUS)
+    .shadow({ radius: 18, color: this.getCardShadow(), offsetX: 0, offsetY: 6 });
   }
 
   @Builder
@@ -1316,81 +1486,96 @@ export struct HealthPage {
         .width(32)
         .height(32)
         .color(ColorConstants.PRIMARY);
+
       Text('加载中...')
-        .fontSize(13)
+        .fontSize(12)
         .fontColor(this.getTextTertiary());
     }
     .width('100%')
     .height(220)
     .justifyContent(FlexAlign.Center)
     .backgroundColor(this.getBgCard())
-    .borderRadius(16);
+    .borderRadius(this.CARD_RADIUS);
   }
 
   @Builder
   ErrorCard() {
     Column({ space: 10 }) {
-      Image(IconConstants.WARNING)
-        .width(36)
-        .height(36)
-        .objectFit(ImageFit.Contain)
-        .fillColor(ColorConstants.WARNING);
+      Row() {
+        Image(IconConstants.WARNING)
+          .width(18)
+          .height(18)
+          .objectFit(ImageFit.Contain)
+          .fillColor(ColorConstants.WARNING);
+      }
+      .width(52)
+      .height(52)
+      .borderRadius(26)
+      .backgroundColor(this.getChipBg(ColorConstants.WARNING))
+      .justifyContent(FlexAlign.Center)
+      .alignItems(VerticalAlign.Center);
+
       Text('健康数据加载失败')
-        .fontSize(15)
+        .fontSize(16)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.getTextPrimary());
+
       Text(this.summaryError.length > 0 ? this.summaryError : '请检查网络后重试')
         .fontSize(12)
         .fontColor(this.getTextTertiary())
         .textAlign(TextAlign.Center)
         .lineHeight(18);
+
       Button('重新加载')
         .type(ButtonType.Capsule)
-        .height(38)
+        .height(40)
         .fontSize(13)
         .fontColor('#FFFFFF')
         .backgroundColor(ColorConstants.PRIMARY)
-        .margin({ top: 2 })
+        .margin({ top: 4 })
         .onClick(() => this.refresh());
     }
     .width('100%')
     .padding(20)
     .backgroundColor(this.getBgCard())
-    .borderRadius(16)
-    .shadow({ radius: 16, color: 'rgba(20, 40, 90, 0.08)', offsetX: 0, offsetY: 4 });
+    .borderRadius(this.CARD_RADIUS)
+    .shadow({ radius: 18, color: this.getCardShadow(), offsetX: 0, offsetY: 6 });
   }
 
   @Builder
   RefreshErrorBanner() {
     Row({ space: 8 }) {
       Image(IconConstants.WARNING)
-        .width(16)
-        .height(16)
+        .width(15)
+        .height(15)
         .objectFit(ImageFit.Contain)
         .fillColor(ColorConstants.WARNING);
+
       Text('刷新失败：' + this.summaryError)
-        .fontSize(12)
+        .fontSize(11)
         .fontColor(this.getTextSecondary())
         .layoutWeight(1)
-        .maxLines(2);
+        .maxLines(2)
+        .lineHeight(16);
+
       Text('重试')
-        .fontSize(12)
+        .fontSize(11)
         .fontColor(ColorConstants.PRIMARY)
+        .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+        .backgroundColor(this.getChipBg(ColorConstants.PRIMARY))
+        .borderRadius(9)
         .onClick(() => this.refresh());
     }
     .width('100%')
-    .padding({ left: 12, right: 12, top: 8, bottom: 8 })
-    .backgroundColor(this.getBgCard())
-    .borderRadius(10);
+    .padding({ left: 12, right: 12, top: 10, bottom: 10 })
+    .backgroundColor(this.isDarkMode ? ColorConstants.DARK_BG_CARD : '#FFF7EC')
+    .borderRadius(14)
+    .alignItems(VerticalAlign.Center);
   }
 
   build() {
     Column() {
       this.NavBar();
-
-      Divider()
-        .color(this.getDividerColor())
-        .strokeWidth(0.5);
 
       Refresh({ refreshing: $$this.refreshing }) {
         Scroll(this.scroller) {
@@ -1418,7 +1603,7 @@ export struct HealthPage {
             }
           }
           .width('100%')
-          .padding({ left: 16, right: 16, top: 16, bottom: 32 });
+          .padding({ left: 16, right: 16, top: 4, bottom: 28 });
         }
         .scrollable(ScrollDirection.Vertical)
         .scrollBar(BarState.Off)
@@ -1431,6 +1616,12 @@ export struct HealthPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(this.getBgPage());
+    .linearGradient({
+      direction: GradientDirection.Bottom,
+      colors: [
+        [this.getPageTop(), 0],
+        [this.getPageBottom(), 1]
+      ]
+    });
   }
 }
