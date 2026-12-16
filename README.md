@@ -52,12 +52,24 @@ Graduation_Project_Workspace/
 │       └── resources/db/init.sql     # 数据库初始化脚本（建库建表 + 种子数据）
 ├── admin-web/                        # 管理后台（Vue 3 + Vite + Element Plus）
 │   └── src/                          # api / router / stores / layout / views
-├── campus-app-architecture-design/   # 架构设计文档（HTML）
-├── harmonyos-campus-app-guide/       # HarmonyOS App 开发指南（HTML）
+├── docs/                             # 文档中心（详见下表）
+│   ├── design/                       # 架构设计稿（HTML）+ 功能模块说明（功能模块new.md）
+│   ├── guides/                       # 开发指南（HTML）、项目文件夹结构说明
+│   ├── reports/                      # 中期答辩 PPT / 演示录制脚本 / 演示视频
+│   ├── archive/                      # 历史归档：操作记录.txt
+│   ├── sample-data/                  # 师生、课表、学生导入样例数据（CSV / JSON / SQL）
+│   ├── data-flow/ er-diagram/        # 数据流图、E-R 图（SVG / PNG / mmd）
+│   ├── function-structure/           # 功能结构图
+│   ├── 模块流程图/                     # 分模块流程图
+│   └── _shared/                      # HTML 文档共用资源（mermaid / 字体）
 ├── uploads/avatar/                   # 运行时产物：用户头像文件（已 gitignore，可通过 file.upload.avatar-dir 改路径）
-├── docker-compose.yml                # Redis / MinIO 等可选中间件
-├── tools/                            # 本地工具链（JDK 等）
-└── 开发日志.md / 功能模块.md            # 项目文档
+├── docker-compose.yml                # MySQL / Redis / MinIO 等编排（RocketMQ / ES 二期预留）
+├── docker/mysql-init/                # 容器初始化 SQL（首次启动导入 campus_life 全量结构与数据）
+├── db-backup/                        # 数据库恢复用 SQL 备份（运维资产，保留）
+├── tools/                            # 本地工具链（JDK / Maven）与重置、校验脚本
+├── 启动后端.bat                        # 后端一键启动入口（以 %~dp0 作为仓库根，须留在根目录）
+├── log/                              # 开发日志轮转归档（只读）
+└── 开发日志.md / README.md / README.en.md
 ```
 
 #### 技术栈
@@ -163,4 +175,4 @@ hvigorw assembleHap -p product=default --no-daemon
 #### 说明
 
 - App 图标使用 [Bootstrap Icons](https://icons.getbootstrap.com/)（MIT License），矢量图标资源位于 `MyApplication/common/src/main/resources/base/media/ic_*.svg`；
-- 详细开发记录见《开发日志.md》，架构设计见 `campus-app-architecture-design/`。
+- 详细开发记录见 [开发日志.md](开发日志.md) 与 `log/` 归档；架构设计见 [docs/design/campus-app-architecture-design.html](docs/design/campus-app-architecture-design.html)，开发指南见 [docs/guides/harmonyos-campus-app-guide.html](docs/guides/harmonyos-campus-app-guide.html)，目录逐层说明见 [docs/guides/项目文件夹结构.md](docs/guides/项目文件夹结构.md)。
