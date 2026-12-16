@@ -5,10 +5,15 @@ import {
   HealthRecordVO,
   HealthSummaryVO,
   PrefKeys,
-  PreferencesUtil
+  PreferencesUtil,
+  WatchSleepScoreVO
 } from '@campus/common';
 import { WearableConstants } from '../constants/WearableConstants';
-import { WearableHealthViewModel, WearableSummaryResult } from '../viewmodel/WearableHealthViewModel';
+import {
+  WearableHealthViewModel,
+  WearableSleepScoreResult,
+  WearableSummaryResult
+} from '../viewmodel/WearableHealthViewModel';
 
 /**
  * 手表健康首页（三屏横滑 + 圆形视觉语言）
@@ -27,6 +32,8 @@ struct WearableIndex {
   @State loading: boolean = true;
   @State refreshing: boolean = false;
   @State summary: HealthSummaryVO | null = null;
+  /** 手表端专用睡眠评分；加载失败或未返回时保持 null，由今日徽章回退到摘要评分 */
+  @State watchSleep: WatchSleepScoreVO | null = null;
   @State errorCode: number = 0;
   @State errorMessage: string = '';
   @State screenWidth: number = 360;
@@ -46,7 +53,7 @@ struct WearableIndex {
       this.gotoLogin();
       return;
     }
-    this.loadSummary();
+    this.loadAll();
   }
 
   // MARK: - 尺寸（按表盘短边等比缩放）
@@ -145,15 +152,20 @@ struct WearableIndex {
     return Math.min(18, Math.max(13, Math.round(this.pageSize() * 0.07)));
   }
 
-  // MARK: - 数据加载（与上一版一致）
-  private async loadSummary(): Promise<void> {
+  // MARK: - 数据加载
+  /** 摘要与专用睡眠评分并行加载：评分失败不阻塞主数据，也不改变主数据的错误态 */
+  private async loadAll(): Promise<void> {
     if (this.summary === null) {
       this.loading = true;
     }
     this.refreshing = true;
-    const result: WearableSummaryResult = await this.viewModel.loadSummary(WearableConstants.TREND_DAYS);
+    await Promise.all([this.loadSummary(), this.loadWatchSleepScore()]);
     this.refreshing = false;
     this.loading = false;
+  }
+
+  private async loadSummary(): Promise<void> {
+    const result: WearableSummaryResult = await this.viewModel.loadSummary(WearableConstants.TREND_DAYS);
 
     if (result.code === 0 && result.summary !== null) {
       this.summary = result.summary;
@@ -170,6 +182,17 @@ struct WearableIndex {
       // HttpClient 已在 401 时清除 token，这里只保留错误提示，由用户点击重新登录
       this.summary = null;
     }
+  }
+
+  /** 手表端专用评分（GET /health/sleep-score/watch）；失败或无分数时静默回退到摘要评分 */
+  private async loadWatchSleepScore(): Promise<void> {
+    const result: WearableSleepScoreResult = await this.viewModel.loadWatchSleepScore();
+    if (result.code === 0 && result.sleepScore !== null) {
+      this.watchSleep = result.sleepScore;
+      return;
+    }
+    // 不写入错误提示、不写入 0 分：置空后徽章依次回退到 summary.sleepScore、睡眠时长
+    this.watchSleep = null;
   }
 
   private two(value: number): string {
@@ -216,32 +239,56 @@ struct WearableIndex {
     return minutes === 0 ? `${hours}h` : `${hours}h${minutes}m`;
   }
 
-  /** 是否有睡眠评分（字段缺失或为 null 时回退为睡眠时长） */
-  private hasSleepScore(): boolean {
-    const summary = this.summary;
-    if (summary === null) {
-      return false;
+  /** 手表专用评分：字段缺失 / 非数字 / 越界时返回 null，避免展示 0 分等假数据 */
+  private watchScoreValue(): number | null {
+    const data = this.watchSleep;
+    if (data === null) {
+      return null;
     }
-    const score = summary.sleepScore;
-    if (score === undefined || score === null) {
-      return false;
-    }
-    return !isNaN(score);
-  }
-
-  private sleepScoreValue(): number {
-    const summary = this.summary;
-    if (summary === null) {
-      return 0;
-    }
-    const score = summary.sleepScore;
+    const score = data.score;
     if (score === undefined || score === null || isNaN(score)) {
-      return 0;
+      return null;
     }
     return Math.min(100, Math.max(0, Math.round(score)));
   }
 
+  /** 摘要评分：手表接口无分数时使用 */
+  private summaryScoreValue(): number | null {
+    const summary = this.summary;
+    if (summary === null) {
+      return null;
+    }
+    const score = summary.sleepScore;
+    if (score === undefined || score === null || isNaN(score)) {
+      return null;
+    }
+    return Math.min(100, Math.max(0, Math.round(score)));
+  }
+
+  /** 是否有可用评分：手表专用评分优先，其次摘要评分 */
+  private hasSleepScore(): boolean {
+    return this.watchScoreValue() !== null || this.summaryScoreValue() !== null;
+  }
+
+  /** 展示用评分：手表专用评分 → 摘要评分；都缺失时返回 -1，调用方需先判断 hasSleepScore() */
+  private sleepScoreValue(): number {
+    const watchScore = this.watchScoreValue();
+    if (watchScore !== null) {
+      return watchScore;
+    }
+    const summaryScore = this.summaryScoreValue();
+    return summaryScore !== null ? summaryScore : -1;
+  }
+
+  /** 评分等级：与展示分数同源——手表有分数时只用手表等级，否则用摘要等级 */
   private sleepScoreLevel(): string {
+    if (this.watchScoreValue() !== null) {
+      const watchLevel = this.watchSleep !== null ? this.watchSleep.level : null;
+      if (watchLevel === undefined || watchLevel === null) {
+        return '';
+      }
+      return watchLevel;
+    }
     const summary = this.summary;
     if (summary === null) {
       return '';
@@ -289,6 +336,55 @@ struct WearableIndex {
       return WearableConstants.SCORE_POOR;
     }
     return WearableConstants.SLEEP;
+  }
+
+  // MARK: - 设置页「睡眠评分构成」
+  /** 分项得分文案：缺失 / 非数字显示「--」，0 分是有效值照常显示 */
+  private formatSubScore(value: number | null): string {
+    if (value === null || isNaN(value)) {
+      return '--';
+    }
+    return `${Math.round(Math.min(100, Math.max(0, value)))}`;
+  }
+
+  private durationScoreText(): string {
+    const data = this.watchSleep;
+    return data === null ? '--' : this.formatSubScore(data.durationScore ?? null);
+  }
+
+  private regularityScoreText(): string {
+    const data = this.watchSleep;
+    return data === null ? '--' : this.formatSubScore(data.regularityScore ?? null);
+  }
+
+  private heartRateScoreText(): string {
+    const data = this.watchSleep;
+    return data === null ? '--' : this.formatSubScore(data.heartRateScore ?? null);
+  }
+
+  /** 数据完整度提示：LIMITED 说明依据不足，FULL 显示数据完整，无评分不伪造结论 */
+  private completenessText(): string {
+    const data = this.watchSleep;
+    if (data === null || this.watchScoreValue() === null) {
+      return '暂无评分数据';
+    }
+    const completeness = data.dataCompleteness;
+    if (completeness === 'LIMITED') {
+      return data.validDays > 0 ? `依据不足 · 有效 ${data.validDays} 天` : '依据不足';
+    }
+    if (completeness === 'FULL') {
+      return '数据完整';
+    }
+    return '';
+  }
+
+  /** 完整度提示色：LIMITED 用琥珀色提醒依据不足，其余用弱提示色 */
+  private completenessColor(): string {
+    const data = this.watchSleep;
+    if (data !== null && data.dataCompleteness === 'LIMITED') {
+      return WearableConstants.SCORE_FAIR;
+    }
+    return WearableConstants.TEXT_TERTIARY;
   }
 
   private heartText(): string {
@@ -557,7 +653,7 @@ struct WearableIndex {
       this.RoundIconButton($r('app.media.ic_wear_refresh'),
         this.cornerOffset(), -this.cornerOffset(), () => {
           if (!this.refreshing) {
-            this.loadSummary();
+            this.loadAll();
           }
         });
 
@@ -592,7 +688,7 @@ struct WearableIndex {
       this.RoundIconButton($r('app.media.ic_wear_refresh'),
         this.cornerOffset(), -this.cornerOffset(), () => {
           if (!this.refreshing) {
-            this.loadSummary();
+            this.loadAll();
           }
         });
 
@@ -649,11 +745,57 @@ struct WearableIndex {
     .height('100%');
   }
 
+  // MARK: - 设置页评分构成组件
+  @Builder
+  ScoreItem(label: string, value: string) {
+    Column({ space: 1 }) {
+      Text(value)
+        .fontSize(9)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(WearableConstants.TEXT_PRIMARY);
+      Text(label)
+        .fontSize(6)
+        .fontColor(WearableConstants.TEXT_TERTIARY)
+        .maxLines(1);
+    }
+    .layoutWeight(1)
+    .alignItems(HorizontalAlign.Center);
+  }
+
+  @Builder
+  SleepScoreBreakdown() {
+    Column({ space: 3 }) {
+      Text('睡眠评分构成')
+        .fontSize(7)
+        .fontColor(WearableConstants.TEXT_SECONDARY);
+
+      Row() {
+        this.ScoreItem('时长', this.durationScoreText());
+        this.ScoreItem('规律性', this.regularityScoreText());
+        this.ScoreItem('静息心率', this.heartRateScoreText());
+      }
+      .width('100%');
+
+      Text(this.completenessText())
+        .width('100%')
+        .fontSize(6)
+        .fontColor(this.completenessColor())
+        .textAlign(TextAlign.Center)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis });
+    }
+    .width('100%')
+    .padding({ top: 4, bottom: 4, left: 6, right: 6 })
+    .backgroundColor(WearableConstants.CARD)
+    .border({ width: 1, color: WearableConstants.BORDER })
+    .borderRadius(10);
+  }
+
   // MARK: - 设置
   @Builder
   SettingsPage() {
     Column() {
-      Column({ space: 5 }) {
+      Column({ space: 4 }) {
         Text('设置')
           .fontSize(9)
           .fontColor(WearableConstants.TEXT_SECONDARY);
@@ -675,10 +817,12 @@ struct WearableIndex {
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis });
 
+        this.SleepScoreBreakdown();
+
         Row({ space: 24 }) {
           this.ActionButton($r('app.media.ic_wear_refresh'), '刷新', true, () => {
             if (!this.refreshing) {
-              this.loadSummary();
+              this.loadAll();
             }
           });
           this.ActionButton($r('app.media.ic_wear_logout'), '退出', false, () => this.logout());
@@ -715,7 +859,7 @@ struct WearableIndex {
 
       this.ActionButton($r('app.media.ic_wear_refresh'), '重试', true, () => {
         if (!this.refreshing) {
-          this.loadSummary();
+          this.loadAll();
         }
       });
 
