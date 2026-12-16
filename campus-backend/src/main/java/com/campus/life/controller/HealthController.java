@@ -5,6 +5,7 @@ import com.campus.life.dto.HealthAdviceVO;
 import com.campus.life.dto.HealthRecordUpsertRequest;
 import com.campus.life.dto.HealthRecordVO;
 import com.campus.life.dto.HealthSummaryVO;
+import com.campus.life.dto.WatchSleepScoreVO;
 import com.campus.life.service.HealthService;
 import com.campus.life.utils.UserContext;
 import jakarta.validation.Valid;
@@ -38,6 +39,15 @@ public class HealthController {
     @GetMapping("/summary")
     public Result<HealthSummaryVO> getSummary(@RequestParam(required = false, defaultValue = "7") Integer days) {
         return Result.success(healthService.getSummary(UserContext.getUserId(), days));
+    }
+
+    /**
+     * 手表专用睡眠评分（固定 7 天窗口：时长 45% + 规律性 35% + 静息心率 20%）
+     * GET /api/health/sleep-score/watch
+     */
+    @GetMapping("/sleep-score/watch")
+    public Result<WatchSleepScoreVO> getWatchSleepScore() {
+        return Result.success(healthService.getWatchSleepScore(UserContext.getUserId()));
     }
 
     /**

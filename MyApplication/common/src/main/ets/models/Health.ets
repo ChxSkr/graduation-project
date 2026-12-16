@@ -79,6 +79,8 @@ export interface WatchSleepScoreVO {
   restingHeartRate?: number | null;
   /** 个人静息心率基线（次/分），可为 null */
   baselineHeartRate?: number | null;
+  /** 统计窗口天数（后端固定返回 7） */
+  windowDays?: number | null;
   /** 参与计算的有效天数 */
   validDays: number;
   /** 数据完整度：FULL / LIMITED */

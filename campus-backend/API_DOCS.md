@@ -7,7 +7,7 @@
 - **Base URL**: http://localhost:8080/api
 - **Content-Type**: pplication/json; charset=utf-8
 - **日期格式**: yyyy-MM-dd HH:mm:ss (Asia/Shanghai)
-- **序列化**: Jackson (null 值默认不返回；健康摘要的 `sleepScore` / `sleepScoreLevel` 除外，见健康模块)
+- **序列化**: Jackson (null 值默认不返回；健康摘要的 `sleepScore` / `sleepScoreLevel` 与手表睡眠评分的可空字段除外，见健康模块)
 
 ---
 
@@ -1031,6 +1031,7 @@ PUT /admin/club/creation/{id}/review
 |------|------|------|
 | POST | `/health/record` | 保存/更新某天的健康数据 |
 | GET | `/health/summary?days=7` | 近 N 天摘要：每日记录、均值、规则结论、睡眠评分 |
+| GET | `/health/sleep-score/watch` | 手表端睡眠评分摘要（固定 7 天窗口，含分项与数据完整度） |
 | POST | `/health/mock/generate?days=7` | 生成近 N 天模拟穿戴数据（演示/联调） |
 | GET | `/health/advice?days=7` | 规则结论 + GLM 个性化生活建议 |
 
@@ -1056,6 +1057,36 @@ PUT /admin/club/creation/{id}/review
 3. 总分 = 四舍五入（时长分 × 0.7 + 规律性分 × 0.3）。等级：≥85 EXCELLENT、≥70 GOOD、≥55 FAIR、其余 POOR。
 
 > `sleepScore` / `sleepScoreLevel` 为新增字段，始终出现在响应中（无数据时为 null），不影响既有字段，向后兼容。
+
+### 手表睡眠评分 WatchSleepScoreVO（GET /health/sleep-score/watch）
+
+> 手表表盘专用聚合接口：窗口固定为最近 7 天（含今天），无需传参；只返回评分结果，不返回每日明细。沿用 JWT 鉴权，用户取自 Token。
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| score | Integer | 综合评分 0~100；窗口内无有效睡眠记录时为 null |
+| level | String | 评分等级：EXCELLENT / GOOD / FAIR / POOR；与 `score` 同时为 null |
+| durationScore | Integer | 时长分（权重 45%），无有效睡眠记录时为 null |
+| regularityScore | Integer | 规律性分（权重 35%），有效睡眠不足 3 天时为 null |
+| heartRateScore | Integer | 心率分（权重 20%），当日无静息心率或基线不足 3 天时为 null |
+| sleepHours | Double | 最近一次有效睡眠时长（小时，保留 1 位小数），无记录时为 null |
+| restingHeartRate | Integer | 窗口内最近一次静息心率（次/分），无记录时为 null |
+| baselineHeartRate | Integer | 个人静息心率基线（窗口内排除当天、至少 3 天的均值），不足时为 null |
+| windowDays | Integer | 统计窗口天数，固定 7 |
+| validDays | Integer | 窗口内有效睡眠天数（睡眠时长 > 0） |
+| dataCompleteness | String | 数据完整度：FULL / LIMITED（有效睡眠不足 3 天或心率基线缺失为 LIMITED） |
+| calculatedDate | LocalDate | 计算日期（yyyy-MM-dd） |
+
+**评分算法**：
+
+1. 时长分：取最近一次有效睡眠（窗口内日期最新且睡眠时长 > 0）的小时数。7~9 → 100；6~7 或 9~10 → 80；5~6 或 10~11 → 60；其余 → 40。
+2. 规律性分：窗口内所有有效睡眠时长的标准差（总体标准差），至少 3 天才计算。≤0.5 小时 → 100；≤1 小时 → 80；≤1.5 小时 → 60；否则 40。
+3. 心率分：基线取窗口内**排除当天**的静息心率均值（至少 3 天）。当日静息心率与基线偏差绝对值 ≤3 → 100；≤5 → 80；≤8 → 60；其余 40。当日没有静息心率时该分项为 null。
+4. 总分 = 四舍五入（Σ 可用分项 × 权重 ÷ Σ 可用权重）。任一分项缺失时只剔除该分项并重新归一化，**不按 0 分或默认 70 分参与**。
+5. 等级：≥85 EXCELLENT、≥70 GOOD、≥55 FAIR、其余 POOR。
+6. 数据完整度：`validDays < 3` 或 `baselineHeartRate == null` → LIMITED，否则 FULL；无有效睡眠记录时 `score` / `level` 为 null、`dataCompleteness` 为 LIMITED。
+
+> 可空字段始终出现在响应中（无数据时为 null，`@JsonInclude(ALWAYS)`），客户端需按 null 展示兜底，不能当作 0 分。
 
 ---
 
