@@ -8,6 +8,7 @@ import com.campus.life.dto.HealthIssueVO;
 import com.campus.life.dto.HealthRecordUpsertRequest;
 import com.campus.life.dto.HealthRecordVO;
 import com.campus.life.dto.HealthSummaryVO;
+import com.campus.life.dto.WatchSleepScoreVO;
 import com.campus.life.entity.HealthDailyRecord;
 import com.campus.life.mapper.HealthDailyRecordMapper;
 import com.campus.life.service.HealthService;
@@ -49,6 +50,16 @@ public class HealthServiceImpl implements HealthService {
     private static final double SLEEP_DURATION_WEIGHT = 0.7;
 
     private static final double SLEEP_REGULARITY_WEIGHT = 0.3;
+
+    /** 手表端睡眠评分固定 7 天窗口 */
+    private static final int WATCH_SLEEP_WINDOW_DAYS = 7;
+
+    /** 手表端睡眠评分分项权重：时长 45% / 规律性 35% / 静息心率 20% */
+    private static final double WATCH_DURATION_WEIGHT = 0.45;
+
+    private static final double WATCH_REGULARITY_WEIGHT = 0.35;
+
+    private static final double WATCH_HEART_RATE_WEIGHT = 0.2;
 
     private static final String ADVICE_SYSTEM_PROMPT =
             "你是校园健康生活顾问，面向大学生群体。请根据用户提供的生活数据摘要和规则分析结论，"
@@ -258,6 +269,135 @@ public class HealthServiceImpl implements HealthService {
             return "FAIR";
         }
         return "POOR";
+    }
+
+    // MARK: - 手表睡眠评分
+
+    @Override
+    public WatchSleepScoreVO getWatchSleepScore(Long userId) {
+        LocalDate today = LocalDate.now();
+        LocalDate startDate = today.minusDays(WATCH_SLEEP_WINDOW_DAYS - 1L);
+
+        List<HealthDailyRecord> records = healthDailyRecordMapper.selectList(
+                new LambdaQueryWrapper<HealthDailyRecord>()
+                        .eq(HealthDailyRecord::getUserId, userId)
+                        .ge(HealthDailyRecord::getRecordDate, startDate)
+                        .le(HealthDailyRecord::getRecordDate, today)
+                        .orderByDesc(HealthDailyRecord::getRecordDate));
+
+        WatchSleepScoreVO vo = new WatchSleepScoreVO();
+        vo.setWindowDays(WATCH_SLEEP_WINDOW_DAYS);
+        vo.setCalculatedDate(today);
+
+        // 有效睡眠：窗口内睡眠时长 > 0 的记录；保持日期倒序，首条即最近一次有效睡眠
+        List<Double> sleepHours = new ArrayList<>();
+        for (HealthDailyRecord record : records) {
+            Integer minutes = record.getSleepMinutes();
+            if (minutes != null && minutes > 0) {
+                sleepHours.add(minutes / 60.0);
+            }
+        }
+        vo.setValidDays(sleepHours.size());
+        applyWatchHeartRate(vo, records, today);
+
+        if (sleepHours.isEmpty()) {
+            // 无有效睡眠记录：评分、等级与睡眠分项都保持 null，不返回 0 分
+            vo.setDataCompleteness("LIMITED");
+            return vo;
+        }
+
+        vo.setSleepHours(roundToOneDecimal(sleepHours.get(0)));
+        vo.setDurationScore(sleepDurationScore(sleepHours.get(0)));
+        if (sleepHours.size() >= SLEEP_REGULARITY_MIN_DAYS) {
+            vo.setRegularityScore(sleepRegularityScore(sleepHours));
+        }
+        vo.setScore(weightedWatchScore(vo));
+        vo.setLevel(vo.getScore() == null ? null : sleepScoreLevel(vo.getScore()));
+        vo.setDataCompleteness(sleepHours.size() < SLEEP_REGULARITY_MIN_DAYS || vo.getBaselineHeartRate() == null
+                ? "LIMITED" : "FULL");
+        return vo;
+    }
+
+    /**
+     * 心率分：窗口内排除当天、至少 3 天的静息心率均值为个人基线，当日与基线偏差越小得分越高。
+     * 基线只用真实有值的天数计算，不补 0；当天没有静息心率时心率分为 null。
+     */
+    private void applyWatchHeartRate(WatchSleepScoreVO vo, List<HealthDailyRecord> records, LocalDate today) {
+        Integer latestHeartRate = null;
+        Integer todayHeartRate = null;
+        long baselineSum = 0;
+        int baselineDays = 0;
+
+        for (HealthDailyRecord record : records) {
+            Integer heartRate = record.getRestHeartRate();
+            if (heartRate == null) {
+                continue;
+            }
+            if (latestHeartRate == null) {
+                latestHeartRate = heartRate;
+            }
+            if (record.getRecordDate().isEqual(today)) {
+                todayHeartRate = heartRate;
+            } else if (record.getRecordDate().isBefore(today)) {
+                baselineSum += heartRate;
+                baselineDays++;
+            }
+        }
+
+        vo.setRestingHeartRate(latestHeartRate);
+        if (baselineDays < SLEEP_REGULARITY_MIN_DAYS) {
+            return;
+        }
+        int baseline = (int) Math.round((double) baselineSum / baselineDays);
+        vo.setBaselineHeartRate(baseline);
+        if (todayHeartRate != null) {
+            vo.setHeartRateScore(heartRateScore(Math.abs(todayHeartRate - baseline)));
+        }
+    }
+
+    /**
+     * 心率分：偏差 ≤3 → 100、≤5 → 80、≤8 → 60，其余 40
+     */
+    private int heartRateScore(int deviation) {
+        if (deviation <= 3) {
+            return 100;
+        }
+        if (deviation <= 5) {
+            return 80;
+        }
+        if (deviation <= 8) {
+            return 60;
+        }
+        return 40;
+    }
+
+    /**
+     * 按可用分项权重归一化加权：缺失分项剔除并重新归一化，不按 0 分或默认分参与
+     */
+    private Integer weightedWatchScore(WatchSleepScoreVO vo) {
+        double weightedSum = 0;
+        double weightSum = 0;
+
+        if (vo.getDurationScore() != null) {
+            weightedSum += vo.getDurationScore() * WATCH_DURATION_WEIGHT;
+            weightSum += WATCH_DURATION_WEIGHT;
+        }
+        if (vo.getRegularityScore() != null) {
+            weightedSum += vo.getRegularityScore() * WATCH_REGULARITY_WEIGHT;
+            weightSum += WATCH_REGULARITY_WEIGHT;
+        }
+        if (vo.getHeartRateScore() != null) {
+            weightedSum += vo.getHeartRateScore() * WATCH_HEART_RATE_WEIGHT;
+            weightSum += WATCH_HEART_RATE_WEIGHT;
+        }
+        if (weightSum == 0) {
+            return null;
+        }
+        return (int) Math.round(weightedSum / weightSum);
+    }
+
+    private double roundToOneDecimal(double value) {
+        return Math.round(value * 10) / 10.0;
     }
 
     /**
