@@ -1,0 +1,249 @@
+diff --git a/MyApplication/wearable/src/main/ets/pages/WearableIndex.ets b/MyApplication/wearable/src/main/ets/pages/WearableIndex.ets
+index 5b2eed7..d3ccca0 100644
+--- a/MyApplication/wearable/src/main/ets/pages/WearableIndex.ets
++++ b/MyApplication/wearable/src/main/ets/pages/WearableIndex.ets
+@@ -128,28 +128,29 @@ struct WearableIndex {
+     return Math.min(this.contentWidth(), Math.round(this.pageSize() * 0.60));
+   }
+ 
+-  private trendSize(): number {
+-    return Math.min(176, Math.round(this.pageSize() * 0.72));
++  /** 趋势列表宽度：194vp → 132，233vp → 158，均落在圆形安全区内 */
++  private trendWidth(): number {
++    return Math.min(164, Math.round(this.pageSize() * 0.68));
+   }
+ 
+-  private trendRadius(): number {
+-    return this.trendSize() * 0.42;
++  /** 单行高度：194vp → 11，233vp → 13 */
++  private trendRowHeight(): number {
++    return Math.max(11, Math.round(this.pageSize() * 0.056));
+   }
+ 
+-  private trendStroke(): number {
+-    return Math.max(7, Math.round(this.pageSize() * 0.035));
++  /** 行间距 */
++  private trendRowSpace(): number {
++    return Math.max(2, Math.round(this.pageSize() * 0.012));
+   }
+ 
+-  private trendOffsetY(): number {
+-    return Math.round(this.pageSize() * 0.02);
+-  }
+-
+-  private trendLabelRadius(): number {
+-    return this.trendRadius() * 0.62;
++  /** 条形高度 */
++  private trendBarHeight(): number {
++    return Math.max(3, Math.round(this.pageSize() * 0.022));
+   }
+ 
+-  private trendAvgFontSize(): number {
+-    return Math.min(18, Math.max(13, Math.round(this.pageSize() * 0.07)));
++  /** 列表整体下移，避开顶部「趋势」标题与刷新圆钮 */
++  private trendOffsetY(): number {
++    return Math.round(this.pageSize() * 0.06);
+   }
+ 
+   // MARK: - 数据加载
+@@ -476,41 +477,19 @@ struct WearableIndex {
+     router.replaceUrl({ url: 'pages/WearableLogin' });
+   }
+ 
+-  // MARK: - 环形趋势的弧段计算
+-  /** 第 index 天弧段的起始角度（7 个 49° 槽位，从顶部略偏左开始） */
+-  private trendSlotStart(index: number): number {
+-    return -81.5 + index * 49;
++  // MARK: - 趋势列表（每日一行横向条形）
++  /** 条形填充比例：以 7 天最大步数为满格，最少保留 4% 以体现「有数据」 */
++  private trendBarWidth(steps: number): string {
++    const ratio: number = Math.min(1, Math.max(0, steps) / this.maxTrendSteps());
++    return `${Math.max(4, Math.round(ratio * 100))}%`;
+   }
+ 
+-  private arcCommands(index: number, steps: number): string {
+-    const size: number = this.trendSize();
+-    const center: number = size / 2;
+-    const radius: number = this.trendRadius();
+-    const start: number = this.trendSlotStart(index);
+-    const ratio: number = Math.min(1, steps / this.maxTrendSteps());
+-    const end: number = start + 8 + 32 * ratio;
+-    const a0: number = start * Math.PI / 180;
+-    const a1: number = end * Math.PI / 180;
+-    const x0: number = center + radius * Math.cos(a0);
+-    const y0: number = center + radius * Math.sin(a0);
+-    const x1: number = center + radius * Math.cos(a1);
+-    const y1: number = center + radius * Math.sin(a1);
+-    return `M ${x0.toFixed(2)} ${y0.toFixed(2)} ` +
+-      `A ${radius.toFixed(2)} ${radius.toFixed(2)} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+-  }
+-
+-  private arcOpacity(steps: number): number {
+-    return 0.45 + 0.55 * Math.min(1, steps / this.maxTrendSteps());
+-  }
+-
+-  private trendLabelX(index: number): number {
+-    const angle: number = (this.trendSlotStart(index) + 20) * Math.PI / 180;
+-    return Math.round(this.trendLabelRadius() * Math.cos(angle));
+-  }
+-
+-  private trendLabelY(index: number): number {
+-    const angle: number = (this.trendSlotStart(index) + 20) * Math.PI / 180;
+-    return Math.round(this.trendLabelRadius() * Math.sin(angle));
++  /** 行内步数文案：超过 5 位改用千位简写，避免挤压条形 */
++  private trendStepsText(steps: number): string {
++    if (steps >= 100000) {
++      return `${Math.round(steps / 1000)}k`;
++    }
++    return `${steps}`;
+   }
+ 
+   // MARK: - 通用圆形控件
+@@ -677,6 +656,43 @@ struct WearableIndex {
+   }
+ 
+   // MARK: - 趋势
++  @Builder
++  TrendRow(record: HealthRecordVO) {
++    Row({ space: 4 }) {
++      Text(this.dayLabel(record.recordDate))
++        .width(11)
++        .fontSize(7)
++        .fontColor(record.recordDate === this.todayString()
++          ? WearableConstants.STEPS : WearableConstants.TEXT_SECONDARY)
++        .textAlign(TextAlign.Center)
++        .maxLines(1);
++
++      Stack({ alignContent: Alignment.Start }) {
++        Row()
++          .width(this.trendBarWidth(record.steps))
++          .height(this.trendBarHeight())
++          .backgroundColor(record.recordDate === this.todayString()
++            ? WearableConstants.STEPS : WearableConstants.STEPS_DIM)
++          .borderRadius(this.trendBarHeight() / 2);
++      }
++      .layoutWeight(1)
++      .height(this.trendBarHeight())
++      .backgroundColor(WearableConstants.TRACK)
++      .borderRadius(this.trendBarHeight() / 2)
++      .clip(true);
++
++      Text(this.trendStepsText(record.steps))
++        .width(30)
++        .fontSize(6.5)
++        .fontColor(record.recordDate === this.todayString()
++          ? WearableConstants.TEXT_PRIMARY : WearableConstants.TEXT_SECONDARY)
++        .textAlign(TextAlign.End)
++        .maxLines(1);
++    }
++    .width('100%')
++    .height(this.trendRowHeight());
++  }
++
+   @Builder
+   TrendPage() {
+     Stack() {
+@@ -697,47 +713,20 @@ struct WearableIndex {
+           .fontSize(9)
+           .fontColor(WearableConstants.TEXT_TERTIARY);
+       } else {
+-        Stack() {
+-          ForEach(this.trendRecords(), (record: HealthRecordVO, index: number) => {
+-            Path()
+-              .commands(this.arcCommands(index, record.steps))
+-              .width(this.trendSize())
+-              .height(this.trendSize())
+-              .fill(Color.Transparent)
+-              .stroke(record.recordDate === this.todayString()
+-                ? WearableConstants.STEPS : WearableConstants.STEPS_DIM)
+-              .strokeWidth(this.trendStroke())
+-              .strokeLineCap(LineCapStyle.Round)
+-              .opacity(record.recordDate === this.todayString()
+-                ? 1 : this.arcOpacity(record.steps));
++        Column({ space: this.trendRowSpace() }) {
++          Text(`日均 ${this.avgStepsText()} · 最高 ${this.maxTrendSteps()}`)
++            .width('100%')
++            .fontSize(6.5)
++            .fontColor(WearableConstants.TEXT_SECONDARY)
++            .textAlign(TextAlign.Center)
++            .maxLines(1)
++            .textOverflow({ overflow: TextOverflow.Ellipsis });
++
++          ForEach(this.trendRecords(), (record: HealthRecordVO) => {
++            this.TrendRow(record);
+           }, (record: HealthRecordVO) => record.recordDate);
+-
+-          ForEach(this.trendRecords(), (record: HealthRecordVO, index: number) => {
+-            Text(this.dayLabel(record.recordDate))
+-              .width(14)
+-              .fontSize(6.5)
+-              .fontColor(record.recordDate === this.todayString()
+-                ? WearableConstants.STEPS : WearableConstants.TEXT_TERTIARY)
+-              .textAlign(TextAlign.Center)
+-              .offset({ x: this.trendLabelX(index), y: this.trendLabelY(index) });
+-          }, (record: HealthRecordVO) => record.recordDate + '-label');
+-
+-          Column({ space: 0 }) {
+-            Text(this.avgStepsText())
+-              .fontSize(this.trendAvgFontSize())
+-              .fontWeight(FontWeight.Bold)
+-              .fontColor(WearableConstants.TEXT_PRIMARY);
+-            Text('日均步数')
+-              .fontSize(6.5)
+-              .fontColor(WearableConstants.TEXT_SECONDARY);
+-            Text(`最高 ${this.maxTrendSteps()}`)
+-              .fontSize(6)
+-              .fontColor(WearableConstants.TEXT_TERTIARY);
+-          }
+-          .alignItems(HorizontalAlign.Center);
+         }
+-        .width(this.trendSize())
+-        .height(this.trendSize())
++        .width(this.trendWidth())
+         .offset({ y: this.trendOffsetY() });
+       }
+     }
+diff --git "a/\345\274\200\345\217\221\346\227\245\345\277\227.md" "b/\345\274\200\345\217\221\346\227\245\345\277\227.md"
+index da8e1fd..a960bc6 100644
+--- "a/\345\274\200\345\217\221\346\227\245\345\277\227.md"
++++ "b/\345\274\200\345\217\221\346\227\245\345\277\227.md"
+@@ -18,7 +18,7 @@
+ > - [log/开发日志_2026-12-13.md](log/开发日志_2026-12-13.md)（会话 #142 ~ #153，2026-12-10 ~ 2026-12-13；轮转原因：文件达 50.4KB / 336 行，超过 50KB 阈值）
+ >   - 内容概要：#142 请假辅导员审批改造 / #143 功能模块代码核对 / #144 14 张模块流程图 / #145 AI 助手实测 / #146~#151 中期答辩演示脚本与录制 / #152 App 连后端排查 / #153 健康生活模块。
+ >
+-> 当前统计：累计会话 **171** 次（归档累计 153，覆盖 #001 ~ #153；本文件记录 #154 ~ #171，#159、#163 ~ #165 由并行任务使用，未并入本文件；#169、#170 为并行任务预留编号）
++> 当前统计：累计会话 **173** 次（归档累计 153，覆盖 #001 ~ #153；本文件记录 #154 ~ #173，#159、#163 ~ #165、#169、#170、#172 由并行任务使用，未并入本文件）
+ > - 编号规则：编号一律取「当前文件 ∪ 全部归档」的最大值 + 1，勿沿用文件内的旧统计行。
+ 
+ ---
+@@ -414,3 +414,30 @@
+   2. `docs/design/campus-app-architecture-design.html` 引用的 WorkSans 字体在仓库中从未存在，如需完全离线呈现可补字体文件或改系统字体栈。
+   3. `campus-backend/src/main/resources/db/upgrade_v2.sql` 第 3 行注释仍写「功能模块new.md」，因代码目录禁改本会话未同步，后续可择机改为 `docs/design/功能模块new.md`。
+   4. 本文件写完后约 53KB，已超过 50KB 轮转阈值但本会话未轮转（用户明确要求不动日志与轮转规则），下一次会话开始前请按规则归档到 `log/` 并重建索引。
++
++---
++
++### 会话 #173 | 2026-12-16 12:58
++- 任务目标：手表趋势页（第二屏）视觉重做。用户反馈现有「环形弧段 + 内侧星期标签」拥挤、效果差（截图显示弧段与「今/一/二…」标签互相压叠，中心「8239 日均步数 最高 11696」被弧段包围且右侧标签贴边）。在保留 7 天数据、日均 / 最高、刷新、空态与错误态逻辑不变的前提下，换成每日一行横向条形列表；确保 194vp 与 233vp 圆形表盘不重叠、不裁切、文字可读；今日页与设置页不动。提交到 `feature/watch-trend-restyle`、导出 patch、不推送，日志只追加 #173、不再轮转。
++- 执行步骤：
++  1. 读取《开发日志.md》，确认当前文件最新为 #171、#172 属并行任务（用户说明轮转后到 #172），本次使用编号 #173；从最新 `master`（2f72182，已含 PR #11 手表睡眠评分）拉出 `feature/watch-trend-restyle`。
++  2. 删除环形趋势实现：`trendSize` / `trendRadius` / `trendStroke` / `trendLabelRadius` / `trendAvgFontSize` / `trendSlotStart` / `arcCommands` / `arcOpacity` / `trendLabelX` / `trendLabelY` 及 `TrendPage` 内的两段 `Path` 弧段与浮层星期标签，不再使用 `Path`。
++  3. 新尺寸体系（按表盘短边等比）：列表宽 `min(164, 0.68×size)`（194→132、233→158）；行高 `max(11, 0.056×size)`（194→11、233→13）；行距 `max(2, 0.012×size)`（194→2、233→3）；条形高 `max(3, 0.022×size)`（194→4、233→5）；列表整体下移 `0.06×size`，避开顶部「趋势」标题与刷新圆钮。
++  4. 新增 `TrendRow(record)`：左侧 11vp 星期标签（今 / 一~日，今日绿色、其余次级灰），中间 `Stack(alignContent: Start)` 横向条形（底轨 `TRACK`，填充按 `steps / max` 取 4%~100%，今日 `STEPS`、其余 `STEPS_DIM`，两端 50% 圆角并 `clip(true)`），右侧 30vp 步数文本（今日主文字色、其余次级色），整行单行不换行。
++  5. `TrendPage` 保留原有标题、刷新圆钮、`trendRecords()` 取数与空态分支；非空时改为 `Column`：首行「日均 xxx · 最高 xxx」（6.5fp、居中、单行省略），下方 7 个 `TrendRow`，宽 `trendWidth()`、整体 `offset y = 0.06×size`。
++  6. 数据逻辑未动：`trendRecords()`（旧→新、最多 7 条）、`maxTrendSteps()`、`avgStepsText()`、`dayLabel()`、`loadAll()` 刷新、401 / 空态 / 错误态分支全部保持原样；今日页与设置页 Builder 未改动。
++  7. 几何校验（脚本按 194 / 233 计算）：194vp 列表总高 99vp，纵向范围 -37.5 ~ +61.5，行最窄处圆内可用半宽 79.2 > 内容半宽 66；233vp 总高 120vp，范围 -46 ~ +74，可用半宽 95 > 79；标题底边（-47 / -58）与列表顶边（-37.5 / -46）分别留 9.5 / 12vp 间距，刷新圆钮底边（-39 / -48）与列表顶边留 1.5 / 2vp 间距，均无重叠。
++  8. 静态校验：括号增删与 master 基线对齐（花括号数量一致 198/200，圆括号同步 -20/-20）；`TrendRow` / `TrendPage` 各 1 定义 1 调用，`TodayPage` / `SettingsPage` / `SleepScoreBreakdown` / `ScoreItem` 未受影响；无未定义的 `this.` 调用；旧环形方法引用为 0 处；`Path(` 出现 0 次。
++  9. 提交到 `feature/watch-trend-restyle`，导出 `feature-watch-trend-restyle.patch`（相对 `master` 增量），未推送远端。
++- 文件变更：
++  - 修改：`MyApplication/wearable/src/main/ets/pages/WearableIndex.ets`（删除环形弧段 / 角度 / 标签定位方法与 `Path` 渲染；新增趋势列表尺寸方法、`trendBarWidth` / `trendStepsText`、`TrendRow`，重写 `TrendPage` 内容区）
++  - 修改：`开发日志.md`（统计 171 → 173，追加 #173，未执行轮转）
++  - 新增：`feature-watch-trend-restyle.patch`
++  - 未改动：今日页 `TodayPage`、设置页 `SettingsPage` 及其评分构成组件、`WearableHealthViewModel`、`WearableConstants`、common 模块、模块配置与资源
++- 测试/验证：未通过（本环境无 DevEco Studio / HarmonyOS SDK / hdc，无法执行 hvigor 构建、预览器与真机验证）。
++  - 静态校验通过：括号配平、Builder 配对、旧环形方法零引用、几何范围在圆形安全区内。
++  - 待在 DevEco 验证：① 194vp / 233vp 圆形表盘上 7 行条形、首行「日均 / 最高」与顶部标题、刷新钮是否无重叠无裁切；② `Stack(alignContent: Alignment.Start)` + 百分比宽度条形是否按预期左对齐填充，`clip(true)` 圆角是否生效；③ 今日行绿色、其余 `STEPS_DIM` 在深色表盘上的对比度与可读性；④ 步数 5 位（如 11696）与 6 位（触发「123k」简写）时右列是否溢出；⑤ 空态「暂无趋势数据」与 401 / 加载失败错误页是否与改动前一致；⑥ 刷新时 `LoadingProgress` 与列表是否正常刷新且不闪烁。
++- 下一步建议：
++  1. 若 DevEco 中行距仍显拥挤，可把 `trendRowHeight` 系数从 0.056 降到 0.05，并同步下调 `trendRowSpace`，保持总高不超过 100vp（194vp 表盘）。
++  2. 后续如需展示睡眠 / 心率趋势，可在列表上方加一行切换标签，但仍需保持单屏 7 行高度，避免重新引入滚动。
++  3. 合并到 master 后删除 `feature/watch-trend-restyle` 分支，并确认 `WearableIndex.ets` 以本次线性列表实现为准。
