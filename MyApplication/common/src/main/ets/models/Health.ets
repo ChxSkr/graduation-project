@@ -56,6 +56,37 @@ export interface HealthSummaryVO {
   issues: HealthIssueVO[];
 }
 
+/**
+ * 手表端专用睡眠评分（GET /health/sleep-score/watch）
+ *
+ * 与健康摘要里的 sleepScore 不同，这里额外给出三个分项得分与数据完整度，
+ * 供手表设置页展示「评分构成」。分项缺失（如无静息心率）时为 null，调用方按「--」展示。
+ */
+export interface WatchSleepScoreVO {
+  /** 综合睡眠评分 0~100，数据不足或无法计算时为 null */
+  score?: number | null;
+  /** 评分等级：EXCELLENT / GOOD / FAIR / POOR，无评分时为 null */
+  level?: string | null;
+  /** 时长分项得分 0~100，可为 null */
+  durationScore?: number | null;
+  /** 规律性分项得分 0~100，可为 null */
+  regularityScore?: number | null;
+  /** 静息心率分项得分 0~100，缺少心率数据时为 null */
+  heartRateScore?: number | null;
+  /** 睡眠时长（小时），可为 null */
+  sleepHours?: number | null;
+  /** 静息心率（次/分），可为 null */
+  restingHeartRate?: number | null;
+  /** 个人静息心率基线（次/分），可为 null */
+  baselineHeartRate?: number | null;
+  /** 参与计算的有效天数 */
+  validDays: number;
+  /** 数据完整度：FULL / LIMITED */
+  dataCompleteness?: string | null;
+  /** 计算日期 YYYY-MM-DD */
+  calculatedDate?: string | null;
+}
+
 /** AI 生活建议（规则结论 + GLM 生成文本） */
 export interface HealthAdviceVO {
   issues: HealthIssueVO[];

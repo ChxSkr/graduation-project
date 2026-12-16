@@ -30,7 +30,14 @@ export {
 } from './models/Club';
 export { Course } from './models/Course';
 export { CourseChangeApplyRequest, CourseChangeVO } from './models/CourseChange';
-export { HealthAdviceVO, HealthIssueVO, HealthRecordUpsertRequest, HealthRecordVO, HealthSummaryVO } from './models/Health';
+export {
+  HealthAdviceVO,
+  HealthIssueVO,
+  HealthRecordUpsertRequest,
+  HealthRecordVO,
+  HealthSummaryVO,
+  WatchSleepScoreVO
+} from './models/Health';
 export { LeaveApplyRequest, LeaveReviewRequest, LeaveVO } from './models/Leave';
 export { ItemType, LostFoundItem } from './models/LostFound';
 export { NewsCategory, NewsItem } from './models/News';

@@ -1,0 +1,489 @@
+diff --git a/MyApplication/common/src/main/ets/index.ets b/MyApplication/common/src/main/ets/index.ets
+index bc60a37..828ca68 100644
+--- a/MyApplication/common/src/main/ets/index.ets
++++ b/MyApplication/common/src/main/ets/index.ets
+@@ -30,7 +30,14 @@ export {
+ } from './models/Club';
+ export { Course } from './models/Course';
+ export { CourseChangeApplyRequest, CourseChangeVO } from './models/CourseChange';
+-export { HealthAdviceVO, HealthIssueVO, HealthRecordUpsertRequest, HealthRecordVO, HealthSummaryVO } from './models/Health';
++export {
++  HealthAdviceVO,
++  HealthIssueVO,
++  HealthRecordUpsertRequest,
++  HealthRecordVO,
++  HealthSummaryVO,
++  WatchSleepScoreVO
++} from './models/Health';
+ export { LeaveApplyRequest, LeaveReviewRequest, LeaveVO } from './models/Leave';
+ export { ItemType, LostFoundItem } from './models/LostFound';
+ export { NewsCategory, NewsItem } from './models/News';
+diff --git a/MyApplication/common/src/main/ets/models/Health.ets b/MyApplication/common/src/main/ets/models/Health.ets
+index 57afc02..2fc0caf 100644
+--- a/MyApplication/common/src/main/ets/models/Health.ets
++++ b/MyApplication/common/src/main/ets/models/Health.ets
+@@ -56,6 +56,37 @@ export interface HealthSummaryVO {
+   issues: HealthIssueVO[];
+ }
+ 
++/**
++ * 手表端专用睡眠评分（GET /health/sleep-score/watch）
++ *
++ * 与健康摘要里的 sleepScore 不同，这里额外给出三个分项得分与数据完整度，
++ * 供手表设置页展示「评分构成」。分项缺失（如无静息心率）时为 null，调用方按「--」展示。
++ */
++export interface WatchSleepScoreVO {
++  /** 综合睡眠评分 0~100，数据不足或无法计算时为 null */
++  score?: number | null;
++  /** 评分等级：EXCELLENT / GOOD / FAIR / POOR，无评分时为 null */
++  level?: string | null;
++  /** 时长分项得分 0~100，可为 null */
++  durationScore?: number | null;
++  /** 规律性分项得分 0~100，可为 null */
++  regularityScore?: number | null;
++  /** 静息心率分项得分 0~100，缺少心率数据时为 null */
++  heartRateScore?: number | null;
++  /** 睡眠时长（小时），可为 null */
++  sleepHours?: number | null;
++  /** 静息心率（次/分），可为 null */
++  restingHeartRate?: number | null;
++  /** 个人静息心率基线（次/分），可为 null */
++  baselineHeartRate?: number | null;
++  /** 参与计算的有效天数 */
++  validDays: number;
++  /** 数据完整度：FULL / LIMITED */
++  dataCompleteness?: string | null;
++  /** 计算日期 YYYY-MM-DD */
++  calculatedDate?: string | null;
++}
++
+ /** AI 生活建议（规则结论 + GLM 生成文本） */
+ export interface HealthAdviceVO {
+   issues: HealthIssueVO[];
+diff --git a/MyApplication/common/src/main/ets/network/api/HealthApi.ets b/MyApplication/common/src/main/ets/network/api/HealthApi.ets
+index 50b73d1..4638bd5 100644
+--- a/MyApplication/common/src/main/ets/network/api/HealthApi.ets
++++ b/MyApplication/common/src/main/ets/network/api/HealthApi.ets
+@@ -1,5 +1,5 @@
+ import { HttpClient } from '../HttpClient';
+-import { HealthAdviceVO, HealthRecordUpsertRequest, HealthRecordVO, HealthSummaryVO } from '../../models/Health';
++import { HealthAdviceVO, HealthRecordUpsertRequest, HealthRecordVO, HealthSummaryVO, WatchSleepScoreVO } from '../../models/Health';
+ 
+ /**
+  * 健康生活相关 API（数据接入 / 摘要与规则分析 / AI 建议）
+@@ -16,6 +16,14 @@ export class HealthApi {
+     return HttpClient.get<HealthSummaryVO>('/health/summary', params);
+   }
+ 
++  /**
++   * 手表端专用睡眠评分（含时长 / 规律性 / 心率分项与数据完整度）
++   * JWT 由 HttpClient 统一注入；评分不可计算时 score 为 null，调用方需回退展示
++   */
++  static getWatchSleepScore(): Promise<WatchSleepScoreVO> {
++    return HttpClient.get<WatchSleepScoreVO>('/health/sleep-score/watch');
++  }
++
+   /** 生成近 N 天模拟穿戴设备数据（演示/联调用），返回提示文案 */
+   static generateMock(days: number): Promise<string> {
+     return HttpClient.post<string>(`/health/mock/generate?days=${days}`, {});
+diff --git a/MyApplication/wearable/src/main/ets/pages/WearableIndex.ets b/MyApplication/wearable/src/main/ets/pages/WearableIndex.ets
+index 2d9bccd..5b2eed7 100644
+--- a/MyApplication/wearable/src/main/ets/pages/WearableIndex.ets
++++ b/MyApplication/wearable/src/main/ets/pages/WearableIndex.ets
+@@ -5,10 +5,15 @@ import {
+   HealthRecordVO,
+   HealthSummaryVO,
+   PrefKeys,
+-  PreferencesUtil
++  PreferencesUtil,
++  WatchSleepScoreVO
+ } from '@campus/common';
+ import { WearableConstants } from '../constants/WearableConstants';
+-import { WearableHealthViewModel, WearableSummaryResult } from '../viewmodel/WearableHealthViewModel';
++import {
++  WearableHealthViewModel,
++  WearableSleepScoreResult,
++  WearableSummaryResult
++} from '../viewmodel/WearableHealthViewModel';
+ 
+ /**
+  * 手表健康首页（三屏横滑 + 圆形视觉语言）
+@@ -27,6 +32,8 @@ struct WearableIndex {
+   @State loading: boolean = true;
+   @State refreshing: boolean = false;
+   @State summary: HealthSummaryVO | null = null;
++  /** 手表端专用睡眠评分；加载失败或未返回时保持 null，由今日徽章回退到摘要评分 */
++  @State watchSleep: WatchSleepScoreVO | null = null;
+   @State errorCode: number = 0;
+   @State errorMessage: string = '';
+   @State screenWidth: number = 360;
+@@ -46,7 +53,7 @@ struct WearableIndex {
+       this.gotoLogin();
+       return;
+     }
+-    this.loadSummary();
++    this.loadAll();
+   }
+ 
+   // MARK: - 尺寸（按表盘短边等比缩放）
+@@ -145,15 +152,20 @@ struct WearableIndex {
+     return Math.min(18, Math.max(13, Math.round(this.pageSize() * 0.07)));
+   }
+ 
+-  // MARK: - 数据加载（与上一版一致）
+-  private async loadSummary(): Promise<void> {
++  // MARK: - 数据加载
++  /** 摘要与专用睡眠评分并行加载：评分失败不阻塞主数据，也不改变主数据的错误态 */
++  private async loadAll(): Promise<void> {
+     if (this.summary === null) {
+       this.loading = true;
+     }
+     this.refreshing = true;
+-    const result: WearableSummaryResult = await this.viewModel.loadSummary(WearableConstants.TREND_DAYS);
++    await Promise.all([this.loadSummary(), this.loadWatchSleepScore()]);
+     this.refreshing = false;
+     this.loading = false;
++  }
++
++  private async loadSummary(): Promise<void> {
++    const result: WearableSummaryResult = await this.viewModel.loadSummary(WearableConstants.TREND_DAYS);
+ 
+     if (result.code === 0 && result.summary !== null) {
+       this.summary = result.summary;
+@@ -172,6 +184,17 @@ struct WearableIndex {
+     }
+   }
+ 
++  /** 手表端专用评分（GET /health/sleep-score/watch）；失败或无分数时静默回退到摘要评分 */
++  private async loadWatchSleepScore(): Promise<void> {
++    const result: WearableSleepScoreResult = await this.viewModel.loadWatchSleepScore();
++    if (result.code === 0 && result.sleepScore !== null) {
++      this.watchSleep = result.sleepScore;
++      return;
++    }
++    // 不写入错误提示、不写入 0 分：置空后徽章依次回退到 summary.sleepScore、睡眠时长
++    this.watchSleep = null;
++  }
++
+   private two(value: number): string {
+     return value < 10 ? '0' + value : '' + value;
+   }
+@@ -216,32 +239,56 @@ struct WearableIndex {
+     return minutes === 0 ? `${hours}h` : `${hours}h${minutes}m`;
+   }
+ 
+-  /** 是否有睡眠评分（字段缺失或为 null 时回退为睡眠时长） */
+-  private hasSleepScore(): boolean {
+-    const summary = this.summary;
+-    if (summary === null) {
+-      return false;
++  /** 手表专用评分：字段缺失 / 非数字 / 越界时返回 null，避免展示 0 分等假数据 */
++  private watchScoreValue(): number | null {
++    const data = this.watchSleep;
++    if (data === null) {
++      return null;
+     }
+-    const score = summary.sleepScore;
+-    if (score === undefined || score === null) {
+-      return false;
++    const score = data.score;
++    if (score === undefined || score === null || isNaN(score)) {
++      return null;
+     }
+-    return !isNaN(score);
++    return Math.min(100, Math.max(0, Math.round(score)));
+   }
+ 
+-  private sleepScoreValue(): number {
++  /** 摘要评分：手表接口无分数时使用 */
++  private summaryScoreValue(): number | null {
+     const summary = this.summary;
+     if (summary === null) {
+-      return 0;
++      return null;
+     }
+     const score = summary.sleepScore;
+     if (score === undefined || score === null || isNaN(score)) {
+-      return 0;
++      return null;
+     }
+     return Math.min(100, Math.max(0, Math.round(score)));
+   }
+ 
++  /** 是否有可用评分：手表专用评分优先，其次摘要评分 */
++  private hasSleepScore(): boolean {
++    return this.watchScoreValue() !== null || this.summaryScoreValue() !== null;
++  }
++
++  /** 展示用评分：手表专用评分 → 摘要评分；都缺失时返回 -1，调用方需先判断 hasSleepScore() */
++  private sleepScoreValue(): number {
++    const watchScore = this.watchScoreValue();
++    if (watchScore !== null) {
++      return watchScore;
++    }
++    const summaryScore = this.summaryScoreValue();
++    return summaryScore !== null ? summaryScore : -1;
++  }
++
++  /** 评分等级：与展示分数同源——手表有分数时只用手表等级，否则用摘要等级 */
+   private sleepScoreLevel(): string {
++    if (this.watchScoreValue() !== null) {
++      const watchLevel = this.watchSleep !== null ? this.watchSleep.level : null;
++      if (watchLevel === undefined || watchLevel === null) {
++        return '';
++      }
++      return watchLevel;
++    }
+     const summary = this.summary;
+     if (summary === null) {
+       return '';
+@@ -291,6 +338,55 @@ struct WearableIndex {
+     return WearableConstants.SLEEP;
+   }
+ 
++  // MARK: - 设置页「睡眠评分构成」
++  /** 分项得分文案：缺失 / 非数字显示「--」，0 分是有效值照常显示 */
++  private formatSubScore(value: number | null): string {
++    if (value === null || isNaN(value)) {
++      return '--';
++    }
++    return `${Math.round(Math.min(100, Math.max(0, value)))}`;
++  }
++
++  private durationScoreText(): string {
++    const data = this.watchSleep;
++    return data === null ? '--' : this.formatSubScore(data.durationScore ?? null);
++  }
++
++  private regularityScoreText(): string {
++    const data = this.watchSleep;
++    return data === null ? '--' : this.formatSubScore(data.regularityScore ?? null);
++  }
++
++  private heartRateScoreText(): string {
++    const data = this.watchSleep;
++    return data === null ? '--' : this.formatSubScore(data.heartRateScore ?? null);
++  }
++
++  /** 数据完整度提示：LIMITED 说明依据不足，FULL 显示数据完整，无评分不伪造结论 */
++  private completenessText(): string {
++    const data = this.watchSleep;
++    if (data === null || this.watchScoreValue() === null) {
++      return '暂无评分数据';
++    }
++    const completeness = data.dataCompleteness;
++    if (completeness === 'LIMITED') {
++      return data.validDays > 0 ? `依据不足 · 有效 ${data.validDays} 天` : '依据不足';
++    }
++    if (completeness === 'FULL') {
++      return '数据完整';
++    }
++    return '';
++  }
++
++  /** 完整度提示色：LIMITED 用琥珀色提醒依据不足，其余用弱提示色 */
++  private completenessColor(): string {
++    const data = this.watchSleep;
++    if (data !== null && data.dataCompleteness === 'LIMITED') {
++      return WearableConstants.SCORE_FAIR;
++    }
++    return WearableConstants.TEXT_TERTIARY;
++  }
++
+   private heartText(): string {
+     const record = this.todayRecord();
+     if (record === null || record.restHeartRate === undefined) {
+@@ -557,7 +653,7 @@ struct WearableIndex {
+       this.RoundIconButton($r('app.media.ic_wear_refresh'),
+         this.cornerOffset(), -this.cornerOffset(), () => {
+           if (!this.refreshing) {
+-            this.loadSummary();
++            this.loadAll();
+           }
+         });
+ 
+@@ -592,7 +688,7 @@ struct WearableIndex {
+       this.RoundIconButton($r('app.media.ic_wear_refresh'),
+         this.cornerOffset(), -this.cornerOffset(), () => {
+           if (!this.refreshing) {
+-            this.loadSummary();
++            this.loadAll();
+           }
+         });
+ 
+@@ -649,11 +745,57 @@ struct WearableIndex {
+     .height('100%');
+   }
+ 
++  // MARK: - 设置页评分构成组件
++  @Builder
++  ScoreItem(label: string, value: string) {
++    Column({ space: 1 }) {
++      Text(value)
++        .fontSize(9)
++        .fontWeight(FontWeight.Medium)
++        .fontColor(WearableConstants.TEXT_PRIMARY);
++      Text(label)
++        .fontSize(6)
++        .fontColor(WearableConstants.TEXT_TERTIARY)
++        .maxLines(1);
++    }
++    .layoutWeight(1)
++    .alignItems(HorizontalAlign.Center);
++  }
++
++  @Builder
++  SleepScoreBreakdown() {
++    Column({ space: 3 }) {
++      Text('睡眠评分构成')
++        .fontSize(7)
++        .fontColor(WearableConstants.TEXT_SECONDARY);
++
++      Row() {
++        this.ScoreItem('时长', this.durationScoreText());
++        this.ScoreItem('规律性', this.regularityScoreText());
++        this.ScoreItem('静息心率', this.heartRateScoreText());
++      }
++      .width('100%');
++
++      Text(this.completenessText())
++        .width('100%')
++        .fontSize(6)
++        .fontColor(this.completenessColor())
++        .textAlign(TextAlign.Center)
++        .maxLines(1)
++        .textOverflow({ overflow: TextOverflow.Ellipsis });
++    }
++    .width('100%')
++    .padding({ top: 4, bottom: 4, left: 6, right: 6 })
++    .backgroundColor(WearableConstants.CARD)
++    .border({ width: 1, color: WearableConstants.BORDER })
++    .borderRadius(10);
++  }
++
+   // MARK: - 设置
+   @Builder
+   SettingsPage() {
+     Column() {
+-      Column({ space: 5 }) {
++      Column({ space: 4 }) {
+         Text('设置')
+           .fontSize(9)
+           .fontColor(WearableConstants.TEXT_SECONDARY);
+@@ -675,10 +817,12 @@ struct WearableIndex {
+           .maxLines(1)
+           .textOverflow({ overflow: TextOverflow.Ellipsis });
+ 
++        this.SleepScoreBreakdown();
++
+         Row({ space: 24 }) {
+           this.ActionButton($r('app.media.ic_wear_refresh'), '刷新', true, () => {
+             if (!this.refreshing) {
+-              this.loadSummary();
++              this.loadAll();
+             }
+           });
+           this.ActionButton($r('app.media.ic_wear_logout'), '退出', false, () => this.logout());
+@@ -715,7 +859,7 @@ struct WearableIndex {
+ 
+       this.ActionButton($r('app.media.ic_wear_refresh'), '重试', true, () => {
+         if (!this.refreshing) {
+-          this.loadSummary();
++          this.loadAll();
+         }
+       });
+ 
+diff --git a/MyApplication/wearable/src/main/ets/viewmodel/WearableHealthViewModel.ets b/MyApplication/wearable/src/main/ets/viewmodel/WearableHealthViewModel.ets
+index 2d168d6..63b1a28 100644
+--- a/MyApplication/wearable/src/main/ets/viewmodel/WearableHealthViewModel.ets
++++ b/MyApplication/wearable/src/main/ets/viewmodel/WearableHealthViewModel.ets
+@@ -1,4 +1,4 @@
+-import { ApiError, HealthApi, HealthSummaryVO, Logger } from '@campus/common';
++import { ApiError, HealthApi, HealthSummaryVO, Logger, WatchSleepScoreVO } from '@campus/common';
+ 
+ /**
+  * 健康首页加载结果
+@@ -10,6 +10,16 @@ export interface WearableSummaryResult {
+   summary: HealthSummaryVO | null;
+ }
+ 
++/**
++ * 手表端专用睡眠评分加载结果
++ * 与摘要结果分开返回，页面在失败时静默回退到摘要里的 sleepScore，不影响主数据错误态。
++ */
++export interface WearableSleepScoreResult {
++  code: number;
++  message: string;
++  sleepScore: WatchSleepScoreVO | null;
++}
++
+ /**
+  * 手表端健康数据 ViewModel
+  * 复用手机端同一套 /health 接口（JWT 由 common 的 HttpClient 统一注入），
+@@ -30,4 +40,18 @@ export class WearableHealthViewModel {
+       return { code: code, message: message, summary: null };
+     }
+   }
++
++  /** 查询手表端专用睡眠评分（含分项构成）；失败时返回错误码，页面静默回退 */
++  async loadWatchSleepScore(): Promise<WearableSleepScoreResult> {
++    try {
++      const score: WatchSleepScoreVO = await HealthApi.getWatchSleepScore();
++      return { code: 0, message: '', sleepScore: score };
++    } catch (e) {
++      const err = e as ApiError;
++      const code: number = err?.code ?? -1;
++      const message: string = err?.message ?? '睡眠评分加载失败';
++      Logger.warn('WearableHealthViewModel loadWatchSleepScore failed: ' + message);
++      return { code: code, message: message, sleepScore: null };
++    }
++  }
+ }
+diff --git "a/\345\274\200\345\217\221\346\227\245\345\277\227.md" "b/\345\274\200\345\217\221\346\227\245\345\277\227.md"
+index 5f4c15f..0bd378b 100644
+--- "a/\345\274\200\345\217\221\346\227\245\345\277\227.md"
++++ "b/\345\274\200\345\217\221\346\227\245\345\277\227.md"
+@@ -18,7 +18,7 @@
+ > - [log/开发日志_2026-12-13.md](log/开发日志_2026-12-13.md)（会话 #142 ~ #153，2026-12-10 ~ 2026-12-13；轮转原因：文件达 50.4KB / 336 行，超过 50KB 阈值）
+ >   - 内容概要：#142 请假辅导员审批改造 / #143 功能模块代码核对 / #144 14 张模块流程图 / #145 AI 助手实测 / #146~#151 中期答辩演示脚本与录制 / #152 App 连后端排查 / #153 健康生活模块。
+ >
+-> 当前统计：累计会话 **168** 次（归档累计 153，覆盖 #001 ~ #153；本文件记录 #154 ~ #168，#159、#163 ~ #165 由并行任务使用，未并入本文件）
++> 当前统计：累计会话 **171** 次（归档累计 153，覆盖 #001 ~ #153；本文件记录 #154 ~ #171，#159、#163 ~ #165 由并行任务使用，未并入本文件；#169、#170 为并行任务预留编号）
+ > - 编号规则：编号一律取「当前文件 ∪ 全部归档」的最大值 + 1，勿沿用文件内的旧统计行。
+ 
+ ---
+@@ -363,3 +363,34 @@
+   1. 取得写权限后推送 `merge/sleep-score-v2` 并发起 PR 合入 master。
+   2. DevEco 验证评分块与手表徽章显示。
+   3. 评审通过后删除旧 `merge/sleep-score` 分支，避免两套 patch 并存。
++
++---
++
++### 会话 #171 | 2026-12-16 11:09
++- 任务目标：在最新 `master` 上为华为手表端接入专用睡眠评分接口 `GET /health/sleep-score/watch`（JWT 自动注入）：今日页睡眠徽章优先显示该接口的 `score` 与等级描边色，失败或无分数时依次回退 `/health/summary` 的 `sleepScore`、睡眠时长；设置页新增「睡眠评分构成」区域，展示时长 / 规律性 / 静息心率三个分项（缺失显示「--」）与数据完整度提示；接口失败静默回退、不弹错，分数变化时不出现 0 分或假数据。改动限定 `MyApplication` 的 wearable 模块与必要的 common 模型 / 网络层，提交到 `feature/watch-sleep-score-client`、导出 patch、不推送。
++- 执行步骤：
++  1. 读取《开发日志.md》，确认当前文件最新为 #168，按项目经理分配使用编号 #171（并行任务占用 #169 / #170）；从最新 `master`（154c6df）拉出 `feature/watch-sleep-score-client`。
++  2. 核对后端契约：`campus-backend` 现有 `/health` 仅 record / summary / mock / advice，`/health/sleep-score/watch` 尚未落地；客户端严格按需求给出的字段名（`score`、`level`、`durationScore`、`regularityScore`、`heartRateScore`、`sleepHours`、`restingHeartRate`、`baselineHeartRate`、`validDays`、`dataCompleteness`、`calculatedDate`）建模，不改后端。
++  3. `common/models/Health.ets` 新增 `WatchSleepScoreVO`：除 `validDays` 外全部按「可空 + 可缺失」声明（`number | null` / `string | null`），分项与心率缺失时由调用方展示「--」；`common/index.ets` 同步导出。
++  4. `common/network/api/HealthApi.ets` 新增 `getWatchSleepScore()`，走 `HttpClient.get('/health/sleep-score/watch')`，沿用现有 JWT 注入与 401 清 token 逻辑，不新增独立鉴权。
++  5. `WearableHealthViewModel` 新增 `WearableSleepScoreResult` 与 `loadWatchSleepScore()`：捕获 `ApiError` 后返回错误码并用 `Logger.warn` 记录，不向页面抛异常。
++  6. `WearableIndex` 把原 `loadSummary()` 拆为 `loadAll()`（`Promise.all` 并行加载摘要与手表评分，统一控制 `loading` / `refreshing`）+ `loadSummary()` + `loadWatchSleepScore()`；四处刷新 / 重试入口统一改为 `loadAll()`。
++  7. 评分三级回退：`watchScoreValue()` → `summaryScoreValue()` → 睡眠时长；`watchScoreValue()` 对 undefined / null / NaN 返回 null，越界夹取 0~100 但不把缺失当 0；`sleepScoreLevel()` 与分数同源（手表有分数时只取手表等级，避免用摘要等级错配）。
++  8. 手表评分加载失败或 `score` 为 null 时仅把 `watchSleep` 置空，不写 `errorMessage`、不触发 401 跳转，徽章静默回退到摘要评分，摘要也无评分时显示睡眠时长。
++  9. 设置页新增 `SleepScoreBreakdown()` 卡片：标题 + 三个 `ScoreItem`（时长 / 规律性 / 静息心率，`formatSubScore` 对 null / undefined / NaN 输出「--」，0 分照常显示）+ 完整度提示（`LIMITED` 显示「依据不足 · 有效 N 天」并用琥珀色，`FULL` 显示「数据完整」，无评分显示「暂无评分数据」）；设置页纵向间距 5 → 4，控制 194vp 圆形表盘高度。
++  10. 静态校验：5 个改动文件括号增删与 master 基线逐项对齐（新增 +29 对花括号、+76 对圆括号，无单边差值）；`@Builder` 定义 / 调用配对（`ScoreItem` 1 定义 3 调用、`SleepScoreBreakdown` 1/1）；`loadSummary()` 仅剩定义与 `Promise.all` 内一处调用；新增方法无重名；`WatchSleepScoreVO` 在 models → index → ViewModel → Page 全链路可解析；改动文件仅 5 个 `.ets` + 日志。
++- 文件变更：
++  - 修改：`MyApplication/common/src/main/ets/models/Health.ets`（新增 `WatchSleepScoreVO` 接口）
++  - 修改：`MyApplication/common/src/main/ets/network/api/HealthApi.ets`（新增 `getWatchSleepScore()`）
++  - 修改：`MyApplication/common/src/main/ets/index.ets`（导出 `WatchSleepScoreVO`）
++  - 修改：`MyApplication/wearable/src/main/ets/viewmodel/WearableHealthViewModel.ets`（新增 `WearableSleepScoreResult`、`loadWatchSleepScore()`）
++  - 修改：`MyApplication/wearable/src/main/ets/pages/WearableIndex.ets`（`watchSleep` 状态、`loadAll()` 并行加载、评分三级回退、设置页 `ScoreItem` / `SleepScoreBreakdown`）
++  - 修改：`开发日志.md`（统计 168 → 171，追加 #171，未执行轮转）
++  - 新增：`feature-watch-sleep-score-client.patch`（相对 `master` 的增量 patch）
++- 测试/验证：未通过（本环境无 DevEco Studio / HarmonyOS SDK / hdc，无法执行 hvigor 构建、预览器与真机验证）。
++  - 静态校验通过：括号配平与基线一致；Builder 定义 / 调用配对；无未定义的 `this.` 方法调用；模型字段与接口契约逐项一致；仅改动 wearable 与 common 的模型 / 网络层。
++  - 待在 DevEco 验证：① `WatchSleepScoreVO` 默认值 / 可空字段在 ArkTS 严格空检查下是否报错，`Promise.all` 并行加载是否正常；② 后端未上线新接口时（404 / 业务码失败）徽章是否静默回退到 `/health/summary` 的 `sleepScore`，且页面无错误提示；③ 摘要也无 `sleepScore` 时是否回退为「8h30m」等时长文案；④ 手表接口返回 `score = 0` 时是否显示「0 分」而非被当作缺失；⑤ 233vp / 194vp 表盘设置页新增卡片是否完整落在圆形安全区内、三个分项与「依据不足 · 有效 N 天」是否溢出；⑥ `LIMITED` 琥珀色与 `FULL` 弱提示色在深色表盘上的可辨识度；⑦ 刷新按钮连续点击时 `refreshing` 是否只触发一轮请求。
++- 下一步建议：
++  1. 后端补齐 `GET /health/sleep-score/watch` 后，用 0 条 / 1~2 条 / 3 条以上睡眠记录分别验证 `score` 为 null、`LIMITED`、`FULL` 三种分支。
++  2. DevEco 中用 466×466 与 194vp 圆形表盘各验证一次设置页布局，若内容过高可把三个分项改为「时长 78 · 规律 90 · 心率 --」单行文案。
++  3. 若产品希望刷新失败时保留上一次手表评分，可把 `loadWatchSleepScore()` 的失败分支改为「保留旧值 + 静默」，需同步确认与「接口失败回退摘要」的优先级。
