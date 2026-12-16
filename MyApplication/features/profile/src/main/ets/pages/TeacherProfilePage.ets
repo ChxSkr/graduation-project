@@ -322,7 +322,8 @@ export struct TeacherProfilePage {
           this.GroupHeader('消息与设置')
           Column() {
             this.MenuRow(IconConstants.BELL, '消息中心', false, false, () => {
-              this.navigateTo('pages/message/MessagePage');
+              // 消息中心功能未开放，入口保留仅提示
+              CommonUtil.showToast('功能未开放');
             })
             this.MenuRow(IconConstants.LINK, '账号绑定', false, false, () => {
               this.navigateTo('pages/profile/AccountBindPage');

@@ -410,14 +410,6 @@ public class SysUserServiceImpl implements SysUserService {
         vo.setCardTxnCount(toLong(card.get("txnCount")));
         vo.setCardTrend(buildCardTrend());
 
-        // 图书借阅
-        Map<String, Object> borrow = adminStatsMapper.borrowSummary();
-        vo.setBorrowTotal(toLong(borrow.get("total")));
-        vo.setBorrowBorrowing(toLong(borrow.get("borrowing")));
-        vo.setBorrowOverdue(toLong(borrow.get("overdue")));
-        vo.setBorrowReturned(toLong(borrow.get("returned")));
-        vo.setTopBooks(toStatItems(adminStatsMapper.topBorrowedBooks(5), false));
-
         // 缴费
         Map<String, Object> payment = adminStatsMapper.paymentSummary();
         vo.setPaymentTotalAmount(toDecimal(payment.get("totalAmount")));
@@ -449,11 +441,7 @@ public class SysUserServiceImpl implements SysUserService {
         // 资源与内容
         Map<String, Object> resource = adminStatsMapper.resourceSummary();
         vo.setCourseCount(toLong(resource.get("courseCount")));
-        vo.setBookTotalCount(toLong(resource.get("bookTotalCount")));
-        vo.setBookAvailableCount(toLong(resource.get("bookAvailableCount")));
         vo.setClubCount(toLong(resource.get("clubCount")));
-        vo.setSeatReservationCount(toLong(resource.get("seatReservationCount")));
-        vo.setAttendanceCount(toLong(resource.get("attendanceCount")));
         vo.setNewsTotal(toLong(resource.get("newsTotal")));
         vo.setNewsPublished(toLong(resource.get("newsPublished")));
 

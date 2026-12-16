@@ -266,7 +266,8 @@ export struct ProfilePage {
               this.navigateTo('pages/lostfound/MyPublishPage');
             })
             this.MenuRow(IconConstants.BELL, '消息中心', false, () => {
-              this.navigateTo('pages/message/MessagePage');
+              // 消息中心功能未开放，入口保留仅提示
+              CommonUtil.showToast('功能未开放');
             })
             this.MenuRow(IconConstants.PLAZA, '校园广场', true, () => {
               // 校园广场功能未开发，入口保留仅提示

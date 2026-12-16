@@ -90,7 +90,7 @@
 
     <!-- 校园卡月度趋势 -->
     <el-row :gutter="16" class="mt">
-      <el-col :span="14">
+      <el-col :span="24">
         <el-card shadow="never">
           <template #header>
             <div class="card-header">
@@ -139,29 +139,6 @@
           <div v-if="trendIsEmpty" class="chart-empty">近 6 个月暂无校园卡交易流水</div>
         </el-card>
       </el-col>
-
-      <!-- 图书借阅排行 -->
-      <el-col :span="10">
-        <el-card shadow="never">
-          <template #header>
-            <div class="card-header">
-              <span>图书借阅排行 Top5</span>
-              <span class="card-header-extra">累计借阅 {{ num(biz.borrowTotal) }} 次</span>
-            </div>
-          </template>
-          <div v-if="topBooks.length" class="rank-list">
-            <div v-for="(book, i) in topBooks" :key="book.name" class="rank-row">
-              <span class="rank-index" :class="`rank-${i + 1}`">{{ i + 1 }}</span>
-              <span class="rank-name" :title="book.name">{{ book.name }}</span>
-              <span class="rank-bar">
-                <i :style="{ width: rankWidth(book.count) }"></i>
-              </span>
-              <span class="rank-count">{{ book.count }} 次</span>
-            </div>
-          </div>
-          <div v-else class="chart-empty">暂无借阅记录</div>
-        </el-card>
-      </el-col>
     </el-row>
 
     <!-- 业务明细 -->
@@ -195,7 +172,6 @@ const loading = ref(false)
 const stats = ref(null)
 const biz = ref({})
 const cardTrend = ref([])
-const topBooks = ref([])
 
 // 图表尺寸常量，与 viewBox 保持一致
 const CHART_TOP = 12
@@ -260,25 +236,10 @@ function barY(value) {
   return CHART_BOTTOM - barHeight(value)
 }
 
-function rankWidth(count) {
-  const max = Math.max(...topBooks.value.map((b) => Number(b.count || 0)), 1)
-  return `${Math.max((Number(count || 0) / max) * 100, 6)}%`
-}
-
 /** 业务明细分组 */
 const businessGroups = computed(() => {
   const b = biz.value
   return [
-    {
-      title: '图书借阅',
-      extra: `在借 ${num(b.borrowBorrowing)} 本`,
-      items: [
-        { label: '累计借阅', value: num(b.borrowTotal) },
-        { label: '在借中', value: num(b.borrowBorrowing) },
-        { label: '已逾期', value: num(b.borrowOverdue), tone: Number(b.borrowOverdue) > 0 ? 'down' : '' },
-        { label: '已归还', value: num(b.borrowReturned) }
-      ]
-    },
     {
       title: '缴费',
       extra: `已缴 ${num(b.paymentPaidCount)} 笔`,
@@ -324,9 +285,9 @@ const businessGroups = computed(() => {
       extra: `公告 ${num(b.newsPublished)} / ${num(b.newsTotal)} 篇上架`,
       items: [
         { label: '课程', value: num(b.courseCount) },
-        { label: '图书（可借）', value: `${num(b.bookTotalCount)} / ${num(b.bookAvailableCount)}` },
         { label: '社团', value: num(b.clubCount) },
-        { label: '座位预约', value: num(b.seatReservationCount) }
+        { label: '公告总数', value: num(b.newsTotal) },
+        { label: '已上架', value: num(b.newsPublished) }
       ]
     }
   ]
@@ -361,7 +322,6 @@ onMounted(async () => {
     stats.value = userStats
     biz.value = business || {}
     cardTrend.value = business?.cardTrend || []
-    topBooks.value = business?.topBooks || []
   } catch (e) {
     ElMessage.error(e.message)
   } finally {

@@ -237,6 +237,10 @@ export struct StudyPage {
       // 校园广场 / 作业功能未开发，入口保留仅提示
       CommonUtil.showToast('功能未开发');
       return;
+    } else if (name === '考勤') {
+      // 考勤功能未开放，入口保留仅提示
+      CommonUtil.showToast('功能未开放');
+      return;
     } else if (name === '统计') {
       route = 'pages/grade/GradePage';
     } else if (name === '资料') {

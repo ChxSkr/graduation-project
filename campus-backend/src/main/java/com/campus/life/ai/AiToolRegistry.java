@@ -1,24 +1,15 @@
 package com.campus.life.ai;
 
 import com.campus.life.common.UserType;
-import com.campus.life.common.PageResult;
 import com.campus.life.dto.ActivityVO;
-import com.campus.life.dto.BookQueryRequest;
-import com.campus.life.dto.BookVO;
 import com.campus.life.dto.MonthlySummaryVO;
-import com.campus.life.dto.SeatQueryRequest;
-import com.campus.life.entity.Book;
 import com.campus.life.entity.CampusCard;
 import com.campus.life.entity.Course;
-import com.campus.life.entity.LibrarySeat;
 import com.campus.life.entity.LostFound;
 import com.campus.life.service.ActivityService;
-import com.campus.life.service.BookService;
 import com.campus.life.service.CampusCardService;
 import com.campus.life.service.CourseService;
 import com.campus.life.service.LostFoundService;
-import com.campus.life.service.MessageService;
-import com.campus.life.service.SeatService;
 import com.campus.life.utils.UserContext;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -41,7 +32,7 @@ import java.util.Map;
  * 注册一批【只读】查询工具供大模型调用，全部面向「当前登录用户自己的数据」或公开数据：
  * - 课程：走 CourseService，内部按 userType 在 student_course / teacher_course 双表派发
  * - 校园卡：走 CampusCardService，同样双表派发
- * - 失物招领 / 活动 / 图书 / 座位：公开或平台数据
+ * - 失物招领 / 活动：公开或平台数据
  * <p>
  * ⚠️ 只允许查询，禁止注册任何写操作工具（充值/报名/预约等），避免模型误触发行副作用。
  */
@@ -57,9 +48,6 @@ public class AiToolRegistry {
     private final CampusCardService campusCardService;
     private final LostFoundService lostFoundService;
     private final ActivityService activityService;
-    private final BookService bookService;
-    private final SeatService seatService;
-    private final MessageService messageService;
 
     /**
      * 构建传给大模型的工具定义数组（JSON Schema）
@@ -80,15 +68,6 @@ public class AiToolRegistry {
                         "type", Map.of("type", "string", "enum", List.of("lost", "found"), "description", "lost=寻物启事，found=失物招领，可为空表示全部")))));
         tools.add(function("list_activities", "查询当前正在报名中的校园活动（含时间、地点、报名人数）",
                 objectMapper.createObjectNode()));
-        tools.add(function("search_books", "按书名/作者/ISBN检索图书馆藏书及可借册数",
-                schema(Map.of(
-                        "keyword", Map.of("type", "string", "description", "检索关键词")))));
-        tools.add(function("query_free_seats", "查询图书馆某楼层的空余座位",
-                schema(Map.of(
-                        "floor", Map.of("type", "integer", "description", "楼层，例如 1/2/3。用户未说明楼层时先追问"),
-                        "date", Map.of("type", "string", "description", "日期，格式 yyyy-MM-dd，缺省为今天")))));
-        tools.add(function("count_unread_messages", "查询当前登录用户的站内未读消息数量",
-                objectMapper.createObjectNode()));
         return tools;
     }
 
@@ -103,9 +82,6 @@ public class AiToolRegistry {
             case "query_card_summary" -> queryCardSummary();
             case "search_lost_found" -> searchLostFound(args);
             case "list_activities" -> listActivities();
-            case "search_books" -> searchBooks(args);
-            case "query_free_seats" -> queryFreeSeats(args);
-            case "count_unread_messages" -> countUnreadMessages();
             default -> errorResult("未知工具: " + name);
         };
     }
@@ -194,66 +170,6 @@ public class AiToolRegistry {
             node.put("maxParticipants", a.getMaxParticipants());
         }
         return wrapList("activities", arr).toString();
-    }
-
-    private String searchBooks(JsonNode args) {
-        BookQueryRequest request = new BookQueryRequest();
-        request.setKeyword(args.path("keyword").asText(null));
-        request.setPage(1);
-        request.setSize(8);
-        PageResult<BookVO> page = bookService.searchBooks(request);
-        ArrayNode arr = objectMapper.createArrayNode();
-        for (BookVO b : page.getRecords()) {
-            ObjectNode node = arr.addObject();
-            node.put("name", b.getName());
-            node.put("author", b.getAuthor());
-            node.put("publisher", b.getPublisher());
-            node.put("category", b.getCategory());
-            node.put("location", b.getLocation());
-            node.put("availableCopies", b.getAvailableCopies());
-            node.put("totalCopies", b.getTotalCopies());
-        }
-        ObjectNode result = wrapList("books", arr);
-        result.put("total", page.getTotal());
-        return result.toString();
-    }
-
-    private String queryFreeSeats(JsonNode args) {
-        JsonNode floorNode = args.path("floor");
-        if (!floorNode.isInt()) {
-            return errorResult("缺少楼层参数，请先询问用户要到几楼自习");
-        }
-        SeatQueryRequest request = new SeatQueryRequest();
-        request.setFloor(floorNode.asInt());
-        String dateStr = args.path("date").asText(null);
-        request.setDate(dateStr == null || dateStr.isBlank() ? LocalDate.now() : LocalDate.parse(dateStr));
-        List<LibrarySeat> seats = seatService.querySeats(request);
-        long freeCount = seats.stream().filter(s -> "available".equals(s.getStatus())).count();
-        ObjectNode result = objectMapper.createObjectNode();
-        result.put("floor", request.getFloor());
-        result.put("date", request.getDate().toString());
-        result.put("totalCount", seats.size());
-        result.put("freeCount", freeCount);
-        ArrayNode arr = result.putArray("freeSeats");
-        seats.stream()
-                .filter(s -> "available".equals(s.getStatus()))
-                .limit(10)
-                .forEach(s -> {
-                    ObjectNode node = arr.addObject();
-                    node.put("seatNo", s.getSeatNo());
-                    node.put("area", s.getArea());
-                });
-        return result.toString();
-    }
-
-    private String countUnreadMessages() {
-        Long userId = UserContext.getUserId();
-        List<com.campus.life.dto.MessageVO> messages = messageService.getMyMessages(userId, null);
-        long unread = messages.stream().filter(m -> Boolean.FALSE.equals(m.getIsRead())).count();
-        ObjectNode result = objectMapper.createObjectNode();
-        result.put("unreadCount", unread);
-        result.put("totalCount", messages.size());
-        return result.toString();
     }
 
     // ==================== 辅助方法 ====================

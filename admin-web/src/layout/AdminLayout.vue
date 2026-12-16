@@ -31,6 +31,26 @@
           <el-icon><Promotion /></el-icon>
           <span>社团管理</span>
         </el-menu-item>
+        <el-menu-item index="/attendance" disabled>
+          <el-icon><Timer /></el-icon>
+          <span>考勤管理</span>
+          <span class="menu-tag">功能未开发</span>
+        </el-menu-item>
+        <el-menu-item index="/library" disabled>
+          <el-icon><Reading /></el-icon>
+          <span>图书馆管理</span>
+          <span class="menu-tag">功能未开发</span>
+        </el-menu-item>
+        <el-menu-item index="/messages" disabled>
+          <el-icon><Message /></el-icon>
+          <span>消息中心</span>
+          <span class="menu-tag">功能未开发</span>
+        </el-menu-item>
+        <el-menu-item index="/homework" disabled>
+          <el-icon><Notebook /></el-icon>
+          <span>作业管理</span>
+          <span class="menu-tag">功能未开发</span>
+        </el-menu-item>
         <el-menu-item index="/posts" disabled>
           <el-icon><ChatDotRound /></el-icon>
           <span>校园广场</span>
@@ -67,7 +87,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox, ElMessage } from 'element-plus'
-import { Calendar, ChatDotRound, DataAnalysis, Document, Promotion, School, Tickets, UserFilled } from '@element-plus/icons-vue'
+import { Calendar, ChatDotRound, DataAnalysis, Document, Message, Notebook, Promotion, Reading, School, Tickets, Timer, UserFilled } from '@element-plus/icons-vue'
 import { getUserInfo, logout } from '../stores/auth'
 
 const route = useRoute()

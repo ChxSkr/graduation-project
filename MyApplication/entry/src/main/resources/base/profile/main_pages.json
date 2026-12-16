@@ -30,7 +30,6 @@
     "pages/club/ClubDetailPage",
     "pages/club/ClubCreatePage",
     "pages/club/MyClubPage",
-    "pages/message/MessagePage",
     "pages/calendar/CalendarPage",
     "pages/ai/AiChatPage",
     "pages/health/HealthPage"

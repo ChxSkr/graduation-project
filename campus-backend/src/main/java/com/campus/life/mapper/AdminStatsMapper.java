@@ -1,6 +1,5 @@
 package com.campus.life.mapper;
 
-import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
@@ -12,6 +11,7 @@ import java.util.Map;
  * 业务表已按角色拆为 student_* / teacher_* 双份，故所有聚合先 UNION ALL 合并双侧再统计；
  * 统一返回 Map（列别名用 camelCase，与返回键一一对应），避免为每个统计项单独建 VO。
  * 所有查询均带 deleted = 0，与 MyBatis-Plus 逻辑删除语义保持一致。
+ * 图书借阅、座位预约、考勤模块已下线，本 Mapper 不再统计相关表。
  */
 public interface AdminStatsMapper {
 
@@ -48,39 +48,6 @@ public interface AdminStatsMapper {
             ORDER BY t.label
             """)
     List<Map<String, Object>> cardMonthlyTrend();
-
-    /**
-     * 图书借阅汇总：总数 / 在借 / 逾期 / 已归还
-     */
-    @Select("""
-            SELECT COUNT(*)                                                          AS total,
-                   COALESCE(SUM(CASE WHEN t.status = 'borrowing' THEN 1 ELSE 0 END), 0) AS borrowing,
-                   COALESCE(SUM(CASE WHEN t.status = 'overdue'   THEN 1 ELSE 0 END), 0) AS overdue,
-                   COALESCE(SUM(CASE WHEN t.status = 'returned'  THEN 1 ELSE 0 END), 0) AS returned
-            FROM (
-                SELECT status FROM student_borrow_record WHERE deleted = 0
-                UNION ALL
-                SELECT status FROM teacher_borrow_record WHERE deleted = 0
-            ) t
-            """)
-    Map<String, Object> borrowSummary();
-
-    /**
-     * 图书借阅排行（按被借次数降序）
-     */
-    @Select("""
-            SELECT b.title AS `name`, COUNT(*) AS `value`
-            FROM (
-                SELECT book_id FROM student_borrow_record WHERE deleted = 0
-                UNION ALL
-                SELECT book_id FROM teacher_borrow_record WHERE deleted = 0
-            ) t
-            JOIN book b ON b.id = t.book_id
-            GROUP BY t.book_id, b.title
-            ORDER BY `value` DESC
-            LIMIT #{limit}
-            """)
-    List<Map<String, Object>> topBorrowedBooks(@Param("limit") int limit);
 
     /**
      * 缴费汇总：应收总额 / 已缴金额 / 已缴笔数 / 待缴笔数
@@ -160,19 +127,14 @@ public interface AdminStatsMapper {
     Map<String, Object> leaveSummary();
 
     /**
-     * 资源与内容汇总：课程 / 图书 / 社团 / 座位预约 / 公告
+     * 资源与内容汇总：课程 / 社团 / 公告
      */
     @Select("""
             SELECT (SELECT COUNT(*) FROM student_course WHERE deleted = 0)
                  + (SELECT COUNT(*) FROM teacher_course WHERE deleted = 0)          AS courseCount,
-                   (SELECT COALESCE(SUM(total_count), 0) FROM book WHERE deleted = 0)     AS bookTotalCount,
-                   (SELECT COALESCE(SUM(available_count), 0) FROM book WHERE deleted = 0) AS bookAvailableCount,
                    (SELECT COUNT(*) FROM club WHERE deleted = 0)                          AS clubCount,
-                   (SELECT COUNT(*) FROM student_seat_reservation WHERE deleted = 0)
-                 + (SELECT COUNT(*) FROM teacher_seat_reservation WHERE deleted = 0)     AS seatReservationCount,
                    (SELECT COUNT(*) FROM news WHERE deleted = 0)                          AS newsTotal,
-                   (SELECT COUNT(*) FROM news WHERE deleted = 0 AND status = 1)           AS newsPublished,
-                   (SELECT COUNT(*) FROM student_attendance WHERE deleted = 0)            AS attendanceCount
+                   (SELECT COUNT(*) FROM news WHERE deleted = 0 AND status = 1)           AS newsPublished
             """)
     Map<String, Object> resourceSummary();
 }

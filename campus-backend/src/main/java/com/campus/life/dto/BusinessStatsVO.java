@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * 管理后台业务数据统计 VO
- * 覆盖校园卡、图书借阅、缴费、失物招领、活动、请假、座位预约与资源内容量。
+ * 覆盖校园卡、缴费、失物招领、活动、请假与资源内容量。
  */
 @Data
 public class BusinessStatsVO {
@@ -22,14 +22,6 @@ public class BusinessStatsVO {
     private Long cardTxnCount = 0L;
     /** 近 6 个月收支趋势（已零填充） */
     private List<CardTrendPoint> cardTrend = new ArrayList<>();
-
-    // ---------- 图书借阅 ----------
-    private Long borrowTotal = 0L;
-    private Long borrowBorrowing = 0L;
-    private Long borrowOverdue = 0L;
-    private Long borrowReturned = 0L;
-    /** 借阅排行 Top N */
-    private List<StatItem> topBooks = new ArrayList<>();
 
     // ---------- 缴费 ----------
     /** 应收总额 */
@@ -60,11 +52,7 @@ public class BusinessStatsVO {
 
     // ---------- 资源与内容 ----------
     private Long courseCount = 0L;
-    private Long bookTotalCount = 0L;
-    private Long bookAvailableCount = 0L;
     private Long clubCount = 0L;
-    private Long seatReservationCount = 0L;
-    private Long attendanceCount = 0L;
     private Long newsTotal = 0L;
     private Long newsPublished = 0L;
 
