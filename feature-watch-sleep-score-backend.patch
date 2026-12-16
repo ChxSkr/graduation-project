@@ -1,0 +1,408 @@
+From 5d7ae50d48f95ae7bd0e1ffdffd424035f777cf4 Mon Sep 17 00:00:00 2001
+From: HarmonyOS Backend <backend@campus.local>
+Date: Wed, 16 Dec 2026 11:21:17 +0800
+Subject: [PATCH] =?UTF-8?q?feat(health):=20=E6=96=B0=E5=A2=9E=E6=89=8B?=
+ =?UTF-8?q?=E8=A1=A8=E4=B8=93=E7=94=A8=E7=9D=A1=E7=9C=A0=E8=AF=84=E5=88=86?=
+ =?UTF-8?q?=E6=8E=A5=E5=8F=A3?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+固定 7 天窗口，按时长 45%、规律性 35%、静息心率 20% 归一化加权；缺失分项剔除不补 0，并输出数据完整度。补充 API_DOCS 与开发日志 #170。
+---
+ campus-backend/API_DOCS.md                    |  33 ++++-
+ .../life/controller/HealthController.java     |  10 ++
+ .../campus/life/dto/WatchSleepScoreVO.java    |  60 ++++++++
+ .../campus/life/service/HealthService.java    |   6 +
+ .../life/service/impl/HealthServiceImpl.java  | 140 ++++++++++++++++++
+ ...00\345\217\221\346\227\245\345\277\227.md" |  28 +++-
+ 6 files changed, 275 insertions(+), 2 deletions(-)
+ create mode 100644 campus-backend/src/main/java/com/campus/life/dto/WatchSleepScoreVO.java
+
+diff --git a/campus-backend/API_DOCS.md b/campus-backend/API_DOCS.md
+index d199590..134c293 100644
+--- a/campus-backend/API_DOCS.md
++++ b/campus-backend/API_DOCS.md
+@@ -7,7 +7,7 @@
+ - **Base URL**: http://localhost:8080/api
+ - **Content-Type**: pplication/json; charset=utf-8
+ - **日期格式**: yyyy-MM-dd HH:mm:ss (Asia/Shanghai)
+-- **序列化**: Jackson (null 值默认不返回；健康摘要的 `sleepScore` / `sleepScoreLevel` 除外，见健康模块)
++- **序列化**: Jackson (null 值默认不返回；健康摘要的 `sleepScore` / `sleepScoreLevel` 与手表睡眠评分的可空字段除外，见健康模块)
+ 
+ ---
+ 
+@@ -1031,6 +1031,7 @@ PUT /admin/club/creation/{id}/review
+ |------|------|------|
+ | POST | `/health/record` | 保存/更新某天的健康数据 |
+ | GET | `/health/summary?days=7` | 近 N 天摘要：每日记录、均值、规则结论、睡眠评分 |
++| GET | `/health/sleep-score/watch` | 手表端睡眠评分摘要（固定 7 天窗口，含分项与数据完整度） |
+ | POST | `/health/mock/generate?days=7` | 生成近 N 天模拟穿戴数据（演示/联调） |
+ | GET | `/health/advice?days=7` | 规则结论 + GLM 个性化生活建议 |
+ 
+@@ -1057,6 +1058,36 @@ PUT /admin/club/creation/{id}/review
+ 
+ > `sleepScore` / `sleepScoreLevel` 为新增字段，始终出现在响应中（无数据时为 null），不影响既有字段，向后兼容。
+ 
++### 手表睡眠评分 WatchSleepScoreVO（GET /health/sleep-score/watch）
++
++> 手表表盘专用聚合接口：窗口固定为最近 7 天（含今天），无需传参；只返回评分结果，不返回每日明细。沿用 JWT 鉴权，用户取自 Token。
++
++| 字段 | 类型 | 说明 |
++|------|------|------|
++| score | Integer | 综合评分 0~100；窗口内无有效睡眠记录时为 null |
++| level | String | 评分等级：EXCELLENT / GOOD / FAIR / POOR；与 `score` 同时为 null |
++| durationScore | Integer | 时长分（权重 45%），无有效睡眠记录时为 null |
++| regularityScore | Integer | 规律性分（权重 35%），有效睡眠不足 3 天时为 null |
++| heartRateScore | Integer | 心率分（权重 20%），当日无静息心率或基线不足 3 天时为 null |
++| sleepHours | Double | 最近一次有效睡眠时长（小时，保留 1 位小数），无记录时为 null |
++| restingHeartRate | Integer | 窗口内最近一次静息心率（次/分），无记录时为 null |
++| baselineHeartRate | Integer | 个人静息心率基线（窗口内排除当天、至少 3 天的均值），不足时为 null |
++| windowDays | Integer | 统计窗口天数，固定 7 |
++| validDays | Integer | 窗口内有效睡眠天数（睡眠时长 > 0） |
++| dataCompleteness | String | 数据完整度：FULL / LIMITED（有效睡眠不足 3 天或心率基线缺失为 LIMITED） |
++| calculatedDate | LocalDate | 计算日期（yyyy-MM-dd） |
++
++**评分算法**：
++
++1. 时长分：取最近一次有效睡眠（窗口内日期最新且睡眠时长 > 0）的小时数。7~9 → 100；6~7 或 9~10 → 80；5~6 或 10~11 → 60；其余 → 40。
++2. 规律性分：窗口内所有有效睡眠时长的标准差（总体标准差），至少 3 天才计算。≤0.5 小时 → 100；≤1 小时 → 80；≤1.5 小时 → 60；否则 40。
++3. 心率分：基线取窗口内**排除当天**的静息心率均值（至少 3 天）。当日静息心率与基线偏差绝对值 ≤3 → 100；≤5 → 80；≤8 → 60；其余 40。当日没有静息心率时该分项为 null。
++4. 总分 = 四舍五入（Σ 可用分项 × 权重 ÷ Σ 可用权重）。任一分项缺失时只剔除该分项并重新归一化，**不按 0 分或默认 70 分参与**。
++5. 等级：≥85 EXCELLENT、≥70 GOOD、≥55 FAIR、其余 POOR。
++6. 数据完整度：`validDays < 3` 或 `baselineHeartRate == null` → LIMITED，否则 FULL；无有效睡眠记录时 `score` / `level` 为 null、`dataCompleteness` 为 LIMITED。
++
++> 可空字段始终出现在响应中（无数据时为 null，`@JsonInclude(ALWAYS)`），客户端需按 null 展示兜底，不能当作 0 分。
++
+ ---
+ 
+ ## 测试账号
+diff --git a/campus-backend/src/main/java/com/campus/life/controller/HealthController.java b/campus-backend/src/main/java/com/campus/life/controller/HealthController.java
+index 7869e67..b8cb30b 100644
+--- a/campus-backend/src/main/java/com/campus/life/controller/HealthController.java
++++ b/campus-backend/src/main/java/com/campus/life/controller/HealthController.java
+@@ -5,6 +5,7 @@ import com.campus.life.dto.HealthAdviceVO;
+ import com.campus.life.dto.HealthRecordUpsertRequest;
+ import com.campus.life.dto.HealthRecordVO;
+ import com.campus.life.dto.HealthSummaryVO;
++import com.campus.life.dto.WatchSleepScoreVO;
+ import com.campus.life.service.HealthService;
+ import com.campus.life.utils.UserContext;
+ import jakarta.validation.Valid;
+@@ -40,6 +41,15 @@ public class HealthController {
+         return Result.success(healthService.getSummary(UserContext.getUserId(), days));
+     }
+ 
++    /**
++     * 手表专用睡眠评分（固定 7 天窗口：时长 45% + 规律性 35% + 静息心率 20%）
++     * GET /api/health/sleep-score/watch
++     */
++    @GetMapping("/sleep-score/watch")
++    public Result<WatchSleepScoreVO> getWatchSleepScore() {
++        return Result.success(healthService.getWatchSleepScore(UserContext.getUserId()));
++    }
++
+     /**
+      * 生成近 N 天模拟穿戴设备数据（演示/联调用）
+      * POST /api/health/mock/generate?days=7
+diff --git a/campus-backend/src/main/java/com/campus/life/dto/WatchSleepScoreVO.java b/campus-backend/src/main/java/com/campus/life/dto/WatchSleepScoreVO.java
+new file mode 100644
+index 0000000..e291cd7
+--- /dev/null
++++ b/campus-backend/src/main/java/com/campus/life/dto/WatchSleepScoreVO.java
+@@ -0,0 +1,60 @@
++package com.campus.life.dto;
++
++import com.fasterxml.jackson.annotation.JsonInclude;
++import lombok.Data;
++
++import java.time.LocalDate;
++
++/**
++ * 手表端睡眠评分 VO
++ * <p>
++ * 手表表盘空间有限，只返回评分聚合结果，不返回每日明细。
++ * 无法计算的分项一律为 null，客户端需按 null 展示兜底，不能当 0 分处理。
++ */
++@Data
++public class WatchSleepScoreVO {
++
++    /** 综合睡眠评分（0~100）；窗口内无有效睡眠记录时为 null */
++    @JsonInclude(JsonInclude.Include.ALWAYS)
++    private Integer score;
++
++    /** 评分等级：EXCELLENT / GOOD / FAIR / POOR；与 score 同时为 null */
++    @JsonInclude(JsonInclude.Include.ALWAYS)
++    private String level;
++
++    /** 时长分（权重 45%），无有效睡眠记录时为 null */
++    @JsonInclude(JsonInclude.Include.ALWAYS)
++    private Integer durationScore;
++
++    /** 规律性分（权重 35%），有效睡眠不足 3 天时为 null */
++    @JsonInclude(JsonInclude.Include.ALWAYS)
++    private Integer regularityScore;
++
++    /** 心率分（权重 20%），当日无静息心率或心率基线不足 3 天时为 null */
++    @JsonInclude(JsonInclude.Include.ALWAYS)
++    private Integer heartRateScore;
++
++    /** 最近一次有效睡眠时长（小时，保留 1 位小数） */
++    @JsonInclude(JsonInclude.Include.ALWAYS)
++    private Double sleepHours;
++
++    /** 最近一次静息心率（次/分） */
++    @JsonInclude(JsonInclude.Include.ALWAYS)
++    private Integer restingHeartRate;
++
++    /** 个人静息心率基线（窗口内排除当天、至少 3 天的均值） */
++    @JsonInclude(JsonInclude.Include.ALWAYS)
++    private Integer baselineHeartRate;
++
++    /** 统计窗口天数（固定 7） */
++    private Integer windowDays;
++
++    /** 窗口内有效睡眠天数（睡眠时长 > 0） */
++    private Integer validDays;
++
++    /** 数据完整度：FULL / LIMITED（有效睡眠不足 3 天或心率基线缺失为 LIMITED） */
++    private String dataCompleteness;
++
++    /** 计算日期 */
++    private LocalDate calculatedDate;
++}
+diff --git a/campus-backend/src/main/java/com/campus/life/service/HealthService.java b/campus-backend/src/main/java/com/campus/life/service/HealthService.java
+index 67dd2ac..034bafc 100644
+--- a/campus-backend/src/main/java/com/campus/life/service/HealthService.java
++++ b/campus-backend/src/main/java/com/campus/life/service/HealthService.java
+@@ -4,6 +4,7 @@ import com.campus.life.dto.HealthAdviceVO;
+ import com.campus.life.dto.HealthRecordUpsertRequest;
+ import com.campus.life.dto.HealthRecordVO;
+ import com.campus.life.dto.HealthSummaryVO;
++import com.campus.life.dto.WatchSleepScoreVO;
+ 
+ /**
+  * 健康生活服务：数据接入（录入/模拟穿戴数据）+ 规则分析 + AI 建议
+@@ -20,6 +21,11 @@ public interface HealthService {
+      */
+     HealthSummaryVO getSummary(Long userId, Integer days);
+ 
++    /**
++     * 手表端睡眠评分（固定 7 天窗口：时长 45% + 规律性 35% + 静息心率 20%）
++     */
++    WatchSleepScoreVO getWatchSleepScore(Long userId);
++
+     /**
+      * 生成近 N 天模拟穿戴设备数据（演示/联调用，同一天已有记录则覆盖）
+      *
+diff --git a/campus-backend/src/main/java/com/campus/life/service/impl/HealthServiceImpl.java b/campus-backend/src/main/java/com/campus/life/service/impl/HealthServiceImpl.java
+index 0275403..2b04406 100644
+--- a/campus-backend/src/main/java/com/campus/life/service/impl/HealthServiceImpl.java
++++ b/campus-backend/src/main/java/com/campus/life/service/impl/HealthServiceImpl.java
+@@ -8,6 +8,7 @@ import com.campus.life.dto.HealthIssueVO;
+ import com.campus.life.dto.HealthRecordUpsertRequest;
+ import com.campus.life.dto.HealthRecordVO;
+ import com.campus.life.dto.HealthSummaryVO;
++import com.campus.life.dto.WatchSleepScoreVO;
+ import com.campus.life.entity.HealthDailyRecord;
+ import com.campus.life.mapper.HealthDailyRecordMapper;
+ import com.campus.life.service.HealthService;
+@@ -50,6 +51,16 @@ public class HealthServiceImpl implements HealthService {
+ 
+     private static final double SLEEP_REGULARITY_WEIGHT = 0.3;
+ 
++    /** 手表端睡眠评分固定 7 天窗口 */
++    private static final int WATCH_SLEEP_WINDOW_DAYS = 7;
++
++    /** 手表端睡眠评分分项权重：时长 45% / 规律性 35% / 静息心率 20% */
++    private static final double WATCH_DURATION_WEIGHT = 0.45;
++
++    private static final double WATCH_REGULARITY_WEIGHT = 0.35;
++
++    private static final double WATCH_HEART_RATE_WEIGHT = 0.2;
++
+     private static final String ADVICE_SYSTEM_PROMPT =
+             "你是校园健康生活顾问，面向大学生群体。请根据用户提供的生活数据摘要和规则分析结论，"
+                     + "给出 3~5 条具体、可执行的个性化生活建议，每条一行、以序号开头，总字数不超过 300 字。"
+@@ -260,6 +271,135 @@ public class HealthServiceImpl implements HealthService {
+         return "POOR";
+     }
+ 
++    // MARK: - 手表睡眠评分
++
++    @Override
++    public WatchSleepScoreVO getWatchSleepScore(Long userId) {
++        LocalDate today = LocalDate.now();
++        LocalDate startDate = today.minusDays(WATCH_SLEEP_WINDOW_DAYS - 1L);
++
++        List<HealthDailyRecord> records = healthDailyRecordMapper.selectList(
++                new LambdaQueryWrapper<HealthDailyRecord>()
++                        .eq(HealthDailyRecord::getUserId, userId)
++                        .ge(HealthDailyRecord::getRecordDate, startDate)
++                        .le(HealthDailyRecord::getRecordDate, today)
++                        .orderByDesc(HealthDailyRecord::getRecordDate));
++
++        WatchSleepScoreVO vo = new WatchSleepScoreVO();
++        vo.setWindowDays(WATCH_SLEEP_WINDOW_DAYS);
++        vo.setCalculatedDate(today);
++
++        // 有效睡眠：窗口内睡眠时长 > 0 的记录；保持日期倒序，首条即最近一次有效睡眠
++        List<Double> sleepHours = new ArrayList<>();
++        for (HealthDailyRecord record : records) {
++            Integer minutes = record.getSleepMinutes();
++            if (minutes != null && minutes > 0) {
++                sleepHours.add(minutes / 60.0);
++            }
++        }
++        vo.setValidDays(sleepHours.size());
++        applyWatchHeartRate(vo, records, today);
++
++        if (sleepHours.isEmpty()) {
++            // 无有效睡眠记录：评分、等级与睡眠分项都保持 null，不返回 0 分
++            vo.setDataCompleteness("LIMITED");
++            return vo;
++        }
++
++        vo.setSleepHours(roundToOneDecimal(sleepHours.get(0)));
++        vo.setDurationScore(sleepDurationScore(sleepHours.get(0)));
++        if (sleepHours.size() >= SLEEP_REGULARITY_MIN_DAYS) {
++            vo.setRegularityScore(sleepRegularityScore(sleepHours));
++        }
++        vo.setScore(weightedWatchScore(vo));
++        vo.setLevel(vo.getScore() == null ? null : sleepScoreLevel(vo.getScore()));
++        vo.setDataCompleteness(sleepHours.size() < SLEEP_REGULARITY_MIN_DAYS || vo.getBaselineHeartRate() == null
++                ? "LIMITED" : "FULL");
++        return vo;
++    }
++
++    /**
++     * 心率分：窗口内排除当天、至少 3 天的静息心率均值为个人基线，当日与基线偏差越小得分越高。
++     * 基线只用真实有值的天数计算，不补 0；当天没有静息心率时心率分为 null。
++     */
++    private void applyWatchHeartRate(WatchSleepScoreVO vo, List<HealthDailyRecord> records, LocalDate today) {
++        Integer latestHeartRate = null;
++        Integer todayHeartRate = null;
++        long baselineSum = 0;
++        int baselineDays = 0;
++
++        for (HealthDailyRecord record : records) {
++            Integer heartRate = record.getRestHeartRate();
++            if (heartRate == null) {
++                continue;
++            }
++            if (latestHeartRate == null) {
++                latestHeartRate = heartRate;
++            }
++            if (record.getRecordDate().isEqual(today)) {
++                todayHeartRate = heartRate;
++            } else if (record.getRecordDate().isBefore(today)) {
++                baselineSum += heartRate;
++                baselineDays++;
++            }
++        }
++
++        vo.setRestingHeartRate(latestHeartRate);
++        if (baselineDays < SLEEP_REGULARITY_MIN_DAYS) {
++            return;
++        }
++        int baseline = (int) Math.round((double) baselineSum / baselineDays);
++        vo.setBaselineHeartRate(baseline);
++        if (todayHeartRate != null) {
++            vo.setHeartRateScore(heartRateScore(Math.abs(todayHeartRate - baseline)));
++        }
++    }
++
++    /**
++     * 心率分：偏差 ≤3 → 100、≤5 → 80、≤8 → 60，其余 40
++     */
++    private int heartRateScore(int deviation) {
++        if (deviation <= 3) {
++            return 100;
++        }
++        if (deviation <= 5) {
++            return 80;
++        }
++        if (deviation <= 8) {
++            return 60;
++        }
++        return 40;
++    }
++
++    /**
++     * 按可用分项权重归一化加权：缺失分项剔除并重新归一化，不按 0 分或默认分参与
++     */
++    private Integer weightedWatchScore(WatchSleepScoreVO vo) {
++        double weightedSum = 0;
++        double weightSum = 0;
++
++        if (vo.getDurationScore() != null) {
++            weightedSum += vo.getDurationScore() * WATCH_DURATION_WEIGHT;
++            weightSum += WATCH_DURATION_WEIGHT;
++        }
++        if (vo.getRegularityScore() != null) {
++            weightedSum += vo.getRegularityScore() * WATCH_REGULARITY_WEIGHT;
++            weightSum += WATCH_REGULARITY_WEIGHT;
++        }
++        if (vo.getHeartRateScore() != null) {
++            weightedSum += vo.getHeartRateScore() * WATCH_HEART_RATE_WEIGHT;
++            weightSum += WATCH_HEART_RATE_WEIGHT;
++        }
++        if (weightSum == 0) {
++            return null;
++        }
++        return (int) Math.round(weightedSum / weightSum);
++    }
++
++    private double roundToOneDecimal(double value) {
++        return Math.round(value * 10) / 10.0;
++    }
++
+     /**
+      * 规则引擎：基于近 N 天均值输出可解释的健康结论
+      */
+diff --git "a/\345\274\200\345\217\221\346\227\245\345\277\227.md" "b/\345\274\200\345\217\221\346\227\245\345\277\227.md"
+index 5f4c15f..c9d5abd 100644
+--- "a/\345\274\200\345\217\221\346\227\245\345\277\227.md"
++++ "b/\345\274\200\345\217\221\346\227\245\345\277\227.md"
+@@ -18,7 +18,7 @@
+ > - [log/开发日志_2026-12-13.md](log/开发日志_2026-12-13.md)（会话 #142 ~ #153，2026-12-10 ~ 2026-12-13；轮转原因：文件达 50.4KB / 336 行，超过 50KB 阈值）
+ >   - 内容概要：#142 请假辅导员审批改造 / #143 功能模块代码核对 / #144 14 张模块流程图 / #145 AI 助手实测 / #146~#151 中期答辩演示脚本与录制 / #152 App 连后端排查 / #153 健康生活模块。
+ >
+-> 当前统计：累计会话 **168** 次（归档累计 153，覆盖 #001 ~ #153；本文件记录 #154 ~ #168，#159、#163 ~ #165 由并行任务使用，未并入本文件）
++> 当前统计：累计会话 **170** 次（归档累计 153，覆盖 #001 ~ #153；本文件记录 #154 ~ #170，#159、#163 ~ #165、#169 由并行任务使用，未并入本文件）
+ > - 编号规则：编号一律取「当前文件 ∪ 全部归档」的最大值 + 1，勿沿用文件内的旧统计行。
+ 
+ ---
+@@ -363,3 +363,29 @@
+   1. 取得写权限后推送 `merge/sleep-score-v2` 并发起 PR 合入 master。
+   2. DevEco 验证评分块与手表徽章显示。
+   3. 评审通过后删除旧 `merge/sleep-score` 分支，避免两套 patch 并存。
++
++---
++
++### 会话 #170 | 2026-12-16 11:20
++- 任务目标：在最新 master 健康模块新增手表专用睡眠评分接口 `GET /health/sleep-score/watch`（沿用 JWT、不新增表）；评分由时长 45% + 规律性 35% + 静息心率 20% 归一化加权，补充 API_DOCS，编译验证后提交到 `feature/watch-sleep-score-backend` 并导出 patch，不推送；日志只追加 #170，不轮转。
++- 执行步骤：
++  1. 读取《开发日志.md》确认当前文件止于 #168，按任务指定编号 #170（#169 由并行任务使用，未并入本文件）；核对 master HEAD 为 `154c6df`，从 master 拉出 `feature/watch-sleep-score-backend`。
++  2. 复用 `health_daily_record` 与 `HealthServiceImpl` 现有睡眠分项算法（时长分、总体标准差规律性分、等级阈值），新增 `WatchSleepScoreVO`；7 天窗口内取睡眠时长 > 0 的记录为有效睡眠，`validDays` 即其条数。
++  3. 心率分：窗口内排除当天的静息心率均值作基线（至少 3 天），当日与基线偏差绝对值 ≤3 / ≤5 / ≤8 分别得 100 / 80 / 60，其余 40；当日无静息心率或基线不足时 `heartRateScore` 为 null，不用缺失值补 0。
++  4. 总分按可用分项权重归一化（Σ 分项×权重 ÷ Σ 可用权重）后四舍五入，缺失分项只剔除、不按 0 分或默认 70 参与；无有效睡眠时 `score` / `level` 为 null 且 `dataCompleteness=LIMITED`。
++  5. DTO 可空字段统一加 `@JsonInclude(ALWAYS)`，避免全局 `non_null` 吞掉 null 占位，保证手表端能区分「无法计算」。
++  6. 补充 API_DOCS：健康模块接口表新增本接口，并记录字段表、评分算法、数据完整度与 null 语义。
++  7. 本机无 JDK / Maven 且 apt 源不可达，从 Adoptium 下载 Temurin 17.0.21.1、从 Apache 下载 Maven 3.9.16；因出网需经 127.0.0.1:18080 代理且全局 settings 指向不可达的阿里云镜像，改用临时 settings（Central + 代理）执行编译。
++  8. 提交改动到功能分支并导出 `feature-watch-sleep-score-backend.patch`（基于 master，排除 patch 自身），未推送远端。
++- 文件变更：
++  - 新增：`campus-backend/src/main/java/com/campus/life/dto/WatchSleepScoreVO.java`
++  - 修改：`campus-backend/src/main/java/com/campus/life/controller/HealthController.java`（新增 `GET /health/sleep-score/watch`）
++  - 修改：`campus-backend/src/main/java/com/campus/life/service/HealthService.java`（新增 `getWatchSleepScore`）
++  - 修改：`campus-backend/src/main/java/com/campus/life/service/impl/HealthServiceImpl.java`（7 天窗口评分、心率分、归一化加权与工具方法）
++  - 修改：`campus-backend/API_DOCS.md`（接口表、字段说明、算法与序列化说明）
++  - 修改：`开发日志.md`（追加 #170，统计 168 → 170）
++  - 新增：`feature-watch-sleep-score-backend.patch`
++- 测试/验证：通过（`mvn -B clean compile` BUILD SUCCESS，245 个源文件）。未验证项：未连接 MySQL 实测接口响应，无自动化单测。
++- 下一步建议：
++  1. 评审 patch 后合入 master，并与客户端、测试确认字段命名与 null 兜底约定。
++  2. 联调用测试账号 2021001001/123456 先 `POST /health/mock/generate?days=7` 造数，再调用本接口覆盖 FULL 与 LIMITED 两种返回。
+-- 
+2.47.3
+
