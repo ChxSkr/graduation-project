@@ -128,28 +128,29 @@ struct WearableIndex {
     return Math.min(this.contentWidth(), Math.round(this.pageSize() * 0.60));
   }
 
-  private trendSize(): number {
-    return Math.min(176, Math.round(this.pageSize() * 0.72));
+  /** 趋势列表宽度：194vp → 132，233vp → 158，均落在圆形安全区内 */
+  private trendWidth(): number {
+    return Math.min(164, Math.round(this.pageSize() * 0.68));
   }
 
-  private trendRadius(): number {
-    return this.trendSize() * 0.42;
+  /** 单行高度：194vp → 11，233vp → 13 */
+  private trendRowHeight(): number {
+    return Math.max(11, Math.round(this.pageSize() * 0.056));
   }
 
-  private trendStroke(): number {
-    return Math.max(7, Math.round(this.pageSize() * 0.035));
+  /** 行间距 */
+  private trendRowSpace(): number {
+    return Math.max(2, Math.round(this.pageSize() * 0.012));
   }
 
+  /** 条形高度 */
+  private trendBarHeight(): number {
+    return Math.max(3, Math.round(this.pageSize() * 0.022));
+  }
+
+  /** 列表整体下移，避开顶部「趋势」标题与刷新圆钮 */
   private trendOffsetY(): number {
-    return Math.round(this.pageSize() * 0.02);
-  }
-
-  private trendLabelRadius(): number {
-    return this.trendRadius() * 0.62;
-  }
-
-  private trendAvgFontSize(): number {
-    return Math.min(18, Math.max(13, Math.round(this.pageSize() * 0.07)));
+    return Math.round(this.pageSize() * 0.06);
   }
 
   // MARK: - 数据加载
@@ -476,41 +477,19 @@ struct WearableIndex {
     router.replaceUrl({ url: 'pages/WearableLogin' });
   }
 
-  // MARK: - 环形趋势的弧段计算
-  /** 第 index 天弧段的起始角度（7 个 49° 槽位，从顶部略偏左开始） */
-  private trendSlotStart(index: number): number {
-    return -81.5 + index * 49;
+  // MARK: - 趋势列表（每日一行横向条形）
+  /** 条形填充比例：以 7 天最大步数为满格，最少保留 4% 以体现「有数据」 */
+  private trendBarWidth(steps: number): string {
+    const ratio: number = Math.min(1, Math.max(0, steps) / this.maxTrendSteps());
+    return `${Math.max(4, Math.round(ratio * 100))}%`;
   }
 
-  private arcCommands(index: number, steps: number): string {
-    const size: number = this.trendSize();
-    const center: number = size / 2;
-    const radius: number = this.trendRadius();
-    const start: number = this.trendSlotStart(index);
-    const ratio: number = Math.min(1, steps / this.maxTrendSteps());
-    const end: number = start + 8 + 32 * ratio;
-    const a0: number = start * Math.PI / 180;
-    const a1: number = end * Math.PI / 180;
-    const x0: number = center + radius * Math.cos(a0);
-    const y0: number = center + radius * Math.sin(a0);
-    const x1: number = center + radius * Math.cos(a1);
-    const y1: number = center + radius * Math.sin(a1);
-    return `M ${x0.toFixed(2)} ${y0.toFixed(2)} ` +
-      `A ${radius.toFixed(2)} ${radius.toFixed(2)} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
-  }
-
-  private arcOpacity(steps: number): number {
-    return 0.45 + 0.55 * Math.min(1, steps / this.maxTrendSteps());
-  }
-
-  private trendLabelX(index: number): number {
-    const angle: number = (this.trendSlotStart(index) + 20) * Math.PI / 180;
-    return Math.round(this.trendLabelRadius() * Math.cos(angle));
-  }
-
-  private trendLabelY(index: number): number {
-    const angle: number = (this.trendSlotStart(index) + 20) * Math.PI / 180;
-    return Math.round(this.trendLabelRadius() * Math.sin(angle));
+  /** 行内步数文案：超过 5 位改用千位简写，避免挤压条形 */
+  private trendStepsText(steps: number): string {
+    if (steps >= 100000) {
+      return `${Math.round(steps / 1000)}k`;
+    }
+    return `${steps}`;
   }
 
   // MARK: - 通用圆形控件
@@ -678,6 +657,43 @@ struct WearableIndex {
 
   // MARK: - 趋势
   @Builder
+  TrendRow(record: HealthRecordVO) {
+    Row({ space: 4 }) {
+      Text(this.dayLabel(record.recordDate))
+        .width(11)
+        .fontSize(7)
+        .fontColor(record.recordDate === this.todayString()
+          ? WearableConstants.STEPS : WearableConstants.TEXT_SECONDARY)
+        .textAlign(TextAlign.Center)
+        .maxLines(1);
+
+      Stack({ alignContent: Alignment.Start }) {
+        Row()
+          .width(this.trendBarWidth(record.steps))
+          .height(this.trendBarHeight())
+          .backgroundColor(record.recordDate === this.todayString()
+            ? WearableConstants.STEPS : WearableConstants.STEPS_DIM)
+          .borderRadius(this.trendBarHeight() / 2);
+      }
+      .layoutWeight(1)
+      .height(this.trendBarHeight())
+      .backgroundColor(WearableConstants.TRACK)
+      .borderRadius(this.trendBarHeight() / 2)
+      .clip(true);
+
+      Text(this.trendStepsText(record.steps))
+        .width(30)
+        .fontSize(6.5)
+        .fontColor(record.recordDate === this.todayString()
+          ? WearableConstants.TEXT_PRIMARY : WearableConstants.TEXT_SECONDARY)
+        .textAlign(TextAlign.End)
+        .maxLines(1);
+    }
+    .width('100%')
+    .height(this.trendRowHeight());
+  }
+
+  @Builder
   TrendPage() {
     Stack() {
       Text('趋势')
@@ -697,47 +713,20 @@ struct WearableIndex {
           .fontSize(9)
           .fontColor(WearableConstants.TEXT_TERTIARY);
       } else {
-        Stack() {
-          ForEach(this.trendRecords(), (record: HealthRecordVO, index: number) => {
-            Path()
-              .commands(this.arcCommands(index, record.steps))
-              .width(this.trendSize())
-              .height(this.trendSize())
-              .fill(Color.Transparent)
-              .stroke(record.recordDate === this.todayString()
-                ? WearableConstants.STEPS : WearableConstants.STEPS_DIM)
-              .strokeWidth(this.trendStroke())
-              .strokeLineCap(LineCapStyle.Round)
-              .opacity(record.recordDate === this.todayString()
-                ? 1 : this.arcOpacity(record.steps));
+        Column({ space: this.trendRowSpace() }) {
+          Text(`日均 ${this.avgStepsText()} · 最高 ${this.maxTrendSteps()}`)
+            .width('100%')
+            .fontSize(6.5)
+            .fontColor(WearableConstants.TEXT_SECONDARY)
+            .textAlign(TextAlign.Center)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis });
+
+          ForEach(this.trendRecords(), (record: HealthRecordVO) => {
+            this.TrendRow(record);
           }, (record: HealthRecordVO) => record.recordDate);
-
-          ForEach(this.trendRecords(), (record: HealthRecordVO, index: number) => {
-            Text(this.dayLabel(record.recordDate))
-              .width(14)
-              .fontSize(6.5)
-              .fontColor(record.recordDate === this.todayString()
-                ? WearableConstants.STEPS : WearableConstants.TEXT_TERTIARY)
-              .textAlign(TextAlign.Center)
-              .offset({ x: this.trendLabelX(index), y: this.trendLabelY(index) });
-          }, (record: HealthRecordVO) => record.recordDate + '-label');
-
-          Column({ space: 0 }) {
-            Text(this.avgStepsText())
-              .fontSize(this.trendAvgFontSize())
-              .fontWeight(FontWeight.Bold)
-              .fontColor(WearableConstants.TEXT_PRIMARY);
-            Text('日均步数')
-              .fontSize(6.5)
-              .fontColor(WearableConstants.TEXT_SECONDARY);
-            Text(`最高 ${this.maxTrendSteps()}`)
-              .fontSize(6)
-              .fontColor(WearableConstants.TEXT_TERTIARY);
-          }
-          .alignItems(HorizontalAlign.Center);
         }
-        .width(this.trendSize())
-        .height(this.trendSize())
+        .width(this.trendWidth())
         .offset({ y: this.trendOffsetY() });
       }
     }
