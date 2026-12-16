@@ -1,0 +1,4 @@
+node_modules
+dist
+.rec_admin.log
+npm-debug.log*
