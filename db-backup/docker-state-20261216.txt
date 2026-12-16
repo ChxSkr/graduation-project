@@ -1,0 +1,37 @@
+﻿快照时间: 2026-12-16 10:13:45
+
+== docker compose ps ==
+NAME             IMAGE                  COMMAND                  SERVICE   CREATED      STATUS                    PORTS
+campus-backend   campus-backend:1.0.0   "sh -c 'java $JAVA_O…"   backend   7 days ago   Up 38 minutes             0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+campus-mysql     mysql:8.0              "docker-entrypoint.s…"   mysql     7 days ago   Up 38 minutes (healthy)   0.0.0.0:3307->3306/tcp, [::]:3307->3306/tcp
+
+== docker ps -a ==
+campus-backend | campus-backend:1.0.0 | Up 38 minutes | 0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+campus-mysql | mysql:8.0 | Up 38 minutes (healthy) | 0.0.0.0:3307->3306/tcp, [::]:3307->3306/tcp
+
+== docker volume ls ==
+DRIVER    VOLUME NAME
+local     campus-repair-mysql-data
+local     campus-repair-uploads-data
+local     jn-mvn-m2
+local     maven-repo-cache
+
+== campus-mysql mounts ==
+[{"Type":"bind","Source":"C:\\Users\\developer\\Desktop\\Graduation_Project_Workspace\\docker\\mysql-init","Destination":"/docker-entrypoint-initdb.d","Mode":"ro","RW":false,"Propagation":"rprivate"},{"Type":"bind","Source":"C:\\Users\\developer\\Desktop\\Graduation_Project_Workspace\\docker-data\\mysql-data","Destination":"/var/lib/mysql","Mode":"rw","RW":true,"Propagation":"rprivate"}]
+
+== campus-backend env ==
+[TZ=Asia/Shanghai GLM_API_KEY= SPRING_PROFILES_ACTIVE=dev SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/campus_life?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true SPRING_DATASOURCE_USERNAME=root SPRING_DATASOURCE_PASSWORD=123456 PATH=/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin JAVA_HOME=/opt/java/openjdk LANG=en_US.UTF-8 LANGUAGE=en_US:en LC_ALL=en_US.UTF-8 JAVA_VERSION=jdk-17.0.21.1+2 JAVA_OPTS=-Xms256m -Xmx512m -Dfile.encoding=UTF-8]
+
+== 8080 listeners ==
+::1:8080 pid=13860
+:::8080 pid=14060
+
+== CampusLifeBackend task ==
+TaskName          State
+--------          -----
+CampusLifeBackend Ready
+
+== 容器库统计 ==
+campus_life 表数量: 64; student=120; classroom=0; 无 health_daily_record 表; MySQL 8.0.46; collation_server=utf8mb4_0900? (实际见下)
+
+本地主库: MySQL 8.0.22, 65 表, student=480, classroom=400, health_daily_record=9 行, collation utf8mb4_0900_ai_ci(62)+utf8mb4_general_ci(3)
