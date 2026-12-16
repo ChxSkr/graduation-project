@@ -20,11 +20,6 @@ export class WearableConstants {
   static readonly STEPS: string = '#4ADE80';
   /** 睡眠主色 */
   static readonly SLEEP: string = '#7C9CFF';
-  /** 睡眠评分等级色：优秀 / 良好 / 一般 / 较差 */
-  static readonly SCORE_EXCELLENT: string = '#4ADE80';
-  static readonly SCORE_GOOD: string = '#7C9CFF';
-  static readonly SCORE_FAIR: string = '#FFB454';
-  static readonly SCORE_POOR: string = '#FF6B6B';
   /** 心率主色 */
   static readonly HEART: string = '#FF6B81';
   /** 错误 / 预警 */
@@ -33,10 +28,6 @@ export class WearableConstants {
   static readonly TRACK: string = '#262626';
   /** 分割线 */
   static readonly DIVIDER: string = '#242424';
-  /** 圆形卡片 / 图标按钮描边 */
-  static readonly BORDER: string = '#333333';
-  /** 趋势弧线次级色（非今日） */
-  static readonly STEPS_DIM: string = '#2E7D52';
 
   /** 每日步数目标（进度环满环基准） */
   static readonly STEP_TARGET: number = 8000;

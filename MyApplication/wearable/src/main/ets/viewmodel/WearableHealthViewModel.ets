@@ -1,4 +1,4 @@
-import { ApiError, HealthApi, HealthSummaryVO, Logger, WatchSleepScoreVO } from '@campus/common';
+import { ApiError, HealthApi, HealthSummaryVO, Logger } from '@campus/common';
 
 /**
  * 健康首页加载结果
@@ -8,16 +8,6 @@ export interface WearableSummaryResult {
   code: number;
   message: string;
   summary: HealthSummaryVO | null;
-}
-
-/**
- * 手表端专用睡眠评分加载结果
- * 与摘要结果分开返回，页面在失败时静默回退到摘要里的 sleepScore，不影响主数据错误态。
- */
-export interface WearableSleepScoreResult {
-  code: number;
-  message: string;
-  sleepScore: WatchSleepScoreVO | null;
 }
 
 /**
@@ -38,20 +28,6 @@ export class WearableHealthViewModel {
       const message: string = err?.message ?? '数据加载失败';
       Logger.error('WearableHealthViewModel loadSummary failed: ' + message);
       return { code: code, message: message, summary: null };
-    }
-  }
-
-  /** 查询手表端专用睡眠评分（含分项构成）；失败时返回错误码，页面静默回退 */
-  async loadWatchSleepScore(): Promise<WearableSleepScoreResult> {
-    try {
-      const score: WatchSleepScoreVO = await HealthApi.getWatchSleepScore();
-      return { code: 0, message: '', sleepScore: score };
-    } catch (e) {
-      const err = e as ApiError;
-      const code: number = err?.code ?? -1;
-      const message: string = err?.message ?? '睡眠评分加载失败';
-      Logger.warn('WearableHealthViewModel loadWatchSleepScore failed: ' + message);
-      return { code: code, message: message, sleepScore: null };
     }
   }
 }

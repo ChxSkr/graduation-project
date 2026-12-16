@@ -5,26 +5,21 @@ import {
   HealthRecordVO,
   HealthSummaryVO,
   PrefKeys,
-  PreferencesUtil,
-  WatchSleepScoreVO
+  PreferencesUtil
 } from '@campus/common';
 import { WearableConstants } from '../constants/WearableConstants';
-import {
-  WearableHealthViewModel,
-  WearableSleepScoreResult,
-  WearableSummaryResult
-} from '../viewmodel/WearableHealthViewModel';
+import { WearableHealthViewModel, WearableSummaryResult } from '../viewmodel/WearableHealthViewModel';
 
 /**
- * 手表健康首页（三屏横滑 + 圆形视觉语言）
+ * 手表健康首页（横滑三屏）
  *
- * 三屏结构保持不变：今日 / 趋势 / 设置。
- * - 今日：步数环居中，睡眠与静息心率是两个圆形徽章（卫星式分布在环外）；
- * - 趋势：近 7 天数据画成环形弧段，中心显示日均 / 最高；
- * - 设置：账号信息 + 两个圆形图标按钮（刷新 / 退出）。
+ * 手表原生交互：Swiper 横向切换「今日 / 趋势 / 设置」，每屏内容一次放下，不做纵向滚动。
+ * - 今日：步数环为主视觉，睡眠 / 静息心率为次级卡片；
+ * - 趋势：近 7 天步数柱状图；
+ * - 设置：账号、服务器、版本与刷新 / 退出入口。
  *
- * 所有卡片、按钮按尺寸取 50% 圆角；文字保持水平，字号随表盘宽度缩放；
- * 元素位置以页面中心为原点偏移，控制在圆形安全区内。
+ * 所有内容宽度按表盘宽度折算，并控制单屏内容高度，避免被圆形屏幕四角裁切；
+ * 数据仍来自 /health/summary，鉴权与 token 逻辑完全沿用原有实现。
  */
 @Entry
 @Component
@@ -32,12 +27,9 @@ struct WearableIndex {
   @State loading: boolean = true;
   @State refreshing: boolean = false;
   @State summary: HealthSummaryVO | null = null;
-  /** 手表端专用睡眠评分；加载失败或未返回时保持 null，由今日徽章回退到摘要评分 */
-  @State watchSleep: WatchSleepScoreVO | null = null;
   @State errorCode: number = 0;
   @State errorMessage: string = '';
   @State screenWidth: number = 360;
-  @State screenHeight: number = 360;
   @State updatedAt: string = '';
   @State userName: string = '';
   @State studentId: string = '';
@@ -46,127 +38,69 @@ struct WearableIndex {
   private viewModel: WearableHealthViewModel = new WearableHealthViewModel();
 
   aboutToAppear(): void {
-    this.initScreenMetrics();
+    this.initScreenWidth();
     this.userName = PreferencesUtil.getString(PrefKeys.USER_NAME, '');
     this.studentId = PreferencesUtil.getString(PrefKeys.STUDENT_ID, '');
     if (!ApiConfig.isLoggedIn()) {
       this.gotoLogin();
       return;
     }
-    this.loadAll();
+    this.loadSummary();
   }
 
-  // MARK: - 尺寸（按表盘短边等比缩放）
-  private initScreenMetrics(): void {
+  // MARK: - 尺寸（按表盘宽度等比缩放，兼顾 194~233vp 的圆形手表）
+  private initScreenWidth(): void {
     try {
       const info = display.getDefaultDisplaySync();
       const widthVp: number = info.width / info.densityPixels;
-      const heightVp: number = info.height / info.densityPixels;
       this.screenWidth = widthVp > 0 ? widthVp : 360;
-      this.screenHeight = heightVp > 0 ? heightVp : this.screenWidth;
     } catch (e) {
       this.screenWidth = 360;
-      this.screenHeight = 360;
     }
   }
 
-  private pageSize(): number {
-    return Math.min(this.screenWidth, this.screenHeight);
-  }
-
-  /** 圆形安全区内容宽度 */
+  /** 圆形安全区：内容宽度取表盘宽度约 64% */
   private contentWidth(): number {
-    return Math.min(300, Math.round(this.pageSize() * 0.62));
+    return Math.min(320, Math.round(this.screenWidth * 0.64));
   }
 
   private ringSize(): number {
-    return Math.round(this.pageSize() * 0.45);
+    return Math.min(this.contentWidth() - 30, Math.round(this.screenWidth * 0.48));
   }
 
   private ringStroke(): number {
-    return Math.max(6, Math.round(this.pageSize() * 0.034));
+    return Math.max(6, Math.round(this.screenWidth * 0.034));
   }
 
   private stepFontSize(): number {
-    return Math.min(30, Math.max(22, Math.round(this.pageSize() * 0.13)));
+    return Math.min(32, Math.max(24, Math.round(this.screenWidth * 0.135)));
   }
 
-  private badgeSize(): number {
-    return Math.max(36, Math.round(this.pageSize() * 0.19));
+  private cardHeight(): number {
+    return Math.max(28, Math.round(this.screenWidth * 0.15));
   }
 
-  private badgeValueFontSize(): number {
-    return Math.min(12, Math.max(9, Math.round(this.pageSize() * 0.048)));
+  private cardValueFontSize(): number {
+    return Math.min(15, Math.max(12, Math.round(this.screenWidth * 0.06)));
   }
 
-  private roundButtonSize(): number {
-    return Math.max(26, Math.round(this.pageSize() * 0.13));
+  private chartHeight(): number {
+    return Math.max(56, Math.round(this.screenWidth * 0.28)) + 14;
   }
 
-  private actionButtonSize(): number {
-    return Math.max(40, Math.round(this.pageSize() * 0.20));
+  private barMaxHeight(): number {
+    return Math.max(42, Math.round(this.screenWidth * 0.28));
   }
 
-  /** 顶角「今日 / 趋势 」文字与刷新按钮的偏移量 */
-  private cornerOffset(): number {
-    return Math.round(this.pageSize() * 0.27);
-  }
-
-  private badgeOffsetX(): number {
-    return Math.round(this.pageSize() * 0.24);
-  }
-
-  private badgeOffsetY(): number {
-    return Math.round(this.pageSize() * 0.24);
-  }
-
-  private statusOffsetY(): number {
-    return Math.round(this.pageSize() * 0.37);
-  }
-
-  private statusWidth(): number {
-    return Math.min(this.contentWidth(), Math.round(this.pageSize() * 0.60));
-  }
-
-  /** 趋势列表宽度：194vp → 132，233vp → 158，均落在圆形安全区内 */
-  private trendWidth(): number {
-    return Math.min(164, Math.round(this.pageSize() * 0.68));
-  }
-
-  /** 单行高度：194vp → 11，233vp → 13 */
-  private trendRowHeight(): number {
-    return Math.max(11, Math.round(this.pageSize() * 0.056));
-  }
-
-  /** 行间距 */
-  private trendRowSpace(): number {
-    return Math.max(2, Math.round(this.pageSize() * 0.012));
-  }
-
-  /** 条形高度 */
-  private trendBarHeight(): number {
-    return Math.max(3, Math.round(this.pageSize() * 0.022));
-  }
-
-  /** 列表整体下移，避开顶部「趋势」标题与刷新圆钮 */
-  private trendOffsetY(): number {
-    return Math.round(this.pageSize() * 0.06);
-  }
-
-  // MARK: - 数据加载
-  /** 摘要与专用睡眠评分并行加载：评分失败不阻塞主数据，也不改变主数据的错误态 */
-  private async loadAll(): Promise<void> {
+  // MARK: - 数据加载（逻辑与上一版一致）
+  private async loadSummary(): Promise<void> {
     if (this.summary === null) {
       this.loading = true;
     }
     this.refreshing = true;
-    await Promise.all([this.loadSummary(), this.loadWatchSleepScore()]);
+    const result: WearableSummaryResult = await this.viewModel.loadSummary(WearableConstants.TREND_DAYS);
     this.refreshing = false;
     this.loading = false;
-  }
-
-  private async loadSummary(): Promise<void> {
-    const result: WearableSummaryResult = await this.viewModel.loadSummary(WearableConstants.TREND_DAYS);
 
     if (result.code === 0 && result.summary !== null) {
       this.summary = result.summary;
@@ -183,17 +117,6 @@ struct WearableIndex {
       // HttpClient 已在 401 时清除 token，这里只保留错误提示，由用户点击重新登录
       this.summary = null;
     }
-  }
-
-  /** 手表端专用评分（GET /health/sleep-score/watch）；失败或无分数时静默回退到摘要评分 */
-  private async loadWatchSleepScore(): Promise<void> {
-    const result: WearableSleepScoreResult = await this.viewModel.loadWatchSleepScore();
-    if (result.code === 0 && result.sleepScore !== null) {
-      this.watchSleep = result.sleepScore;
-      return;
-    }
-    // 不写入错误提示、不写入 0 分：置空后徽章依次回退到 summary.sleepScore、睡眠时长
-    this.watchSleep = null;
   }
 
   private two(value: number): string {
@@ -240,154 +163,6 @@ struct WearableIndex {
     return minutes === 0 ? `${hours}h` : `${hours}h${minutes}m`;
   }
 
-  /** 手表专用评分：字段缺失 / 非数字 / 越界时返回 null，避免展示 0 分等假数据 */
-  private watchScoreValue(): number | null {
-    const data = this.watchSleep;
-    if (data === null) {
-      return null;
-    }
-    const score = data.score;
-    if (score === undefined || score === null || isNaN(score)) {
-      return null;
-    }
-    return Math.min(100, Math.max(0, Math.round(score)));
-  }
-
-  /** 摘要评分：手表接口无分数时使用 */
-  private summaryScoreValue(): number | null {
-    const summary = this.summary;
-    if (summary === null) {
-      return null;
-    }
-    const score = summary.sleepScore;
-    if (score === undefined || score === null || isNaN(score)) {
-      return null;
-    }
-    return Math.min(100, Math.max(0, Math.round(score)));
-  }
-
-  /** 是否有可用评分：手表专用评分优先，其次摘要评分 */
-  private hasSleepScore(): boolean {
-    return this.watchScoreValue() !== null || this.summaryScoreValue() !== null;
-  }
-
-  /** 展示用评分：手表专用评分 → 摘要评分；都缺失时返回 -1，调用方需先判断 hasSleepScore() */
-  private sleepScoreValue(): number {
-    const watchScore = this.watchScoreValue();
-    if (watchScore !== null) {
-      return watchScore;
-    }
-    const summaryScore = this.summaryScoreValue();
-    return summaryScore !== null ? summaryScore : -1;
-  }
-
-  /** 评分等级：与展示分数同源——手表有分数时只用手表等级，否则用摘要等级 */
-  private sleepScoreLevel(): string {
-    if (this.watchScoreValue() !== null) {
-      const watchLevel = this.watchSleep !== null ? this.watchSleep.level : null;
-      if (watchLevel === undefined || watchLevel === null) {
-        return '';
-      }
-      return watchLevel;
-    }
-    const summary = this.summary;
-    if (summary === null) {
-      return '';
-    }
-    const level = summary.sleepScoreLevel;
-    if (level === undefined || level === null) {
-      return '';
-    }
-    return level;
-  }
-
-  /** 睡眠徽章文案：有评分显示「82 分」，否则显示睡眠时长 */
-  private sleepBadgeText(): string {
-    if (this.hasSleepScore()) {
-      return `${this.sleepScoreValue()} 分`;
-    }
-    return this.sleepText();
-  }
-
-  /** 三位数评分时缩小字号，确保「100 分」不超出圆形徽章 */
-  private sleepBadgeFontSize(): number {
-    const base = this.badgeValueFontSize();
-    if (this.hasSleepScore() && this.sleepScoreValue() >= 100) {
-      return Math.max(8, base - 2);
-    }
-    return base;
-  }
-
-  /** 睡眠徽章描边色：有评分按等级取色，否则沿用睡眠主色 */
-  private sleepBadgeColor(): string {
-    if (!this.hasSleepScore()) {
-      return WearableConstants.SLEEP;
-    }
-    const level = this.sleepScoreLevel();
-    if (level === 'EXCELLENT') {
-      return WearableConstants.SCORE_EXCELLENT;
-    }
-    if (level === 'GOOD') {
-      return WearableConstants.SCORE_GOOD;
-    }
-    if (level === 'FAIR') {
-      return WearableConstants.SCORE_FAIR;
-    }
-    if (level === 'POOR') {
-      return WearableConstants.SCORE_POOR;
-    }
-    return WearableConstants.SLEEP;
-  }
-
-  // MARK: - 设置页「睡眠评分构成」
-  /** 分项得分文案：缺失 / 非数字显示「--」，0 分是有效值照常显示 */
-  private formatSubScore(value: number | null): string {
-    if (value === null || isNaN(value)) {
-      return '--';
-    }
-    return `${Math.round(Math.min(100, Math.max(0, value)))}`;
-  }
-
-  private durationScoreText(): string {
-    const data = this.watchSleep;
-    return data === null ? '--' : this.formatSubScore(data.durationScore ?? null);
-  }
-
-  private regularityScoreText(): string {
-    const data = this.watchSleep;
-    return data === null ? '--' : this.formatSubScore(data.regularityScore ?? null);
-  }
-
-  private heartRateScoreText(): string {
-    const data = this.watchSleep;
-    return data === null ? '--' : this.formatSubScore(data.heartRateScore ?? null);
-  }
-
-  /** 数据完整度提示：LIMITED 说明依据不足，FULL 显示数据完整，无评分不伪造结论 */
-  private completenessText(): string {
-    const data = this.watchSleep;
-    if (data === null || this.watchScoreValue() === null) {
-      return '暂无评分数据';
-    }
-    const completeness = data.dataCompleteness;
-    if (completeness === 'LIMITED') {
-      return data.validDays > 0 ? `依据不足 · 有效 ${data.validDays} 天` : '依据不足';
-    }
-    if (completeness === 'FULL') {
-      return '数据完整';
-    }
-    return '';
-  }
-
-  /** 完整度提示色：LIMITED 用琥珀色提醒依据不足，其余用弱提示色 */
-  private completenessColor(): string {
-    const data = this.watchSleep;
-    if (data !== null && data.dataCompleteness === 'LIMITED') {
-      return WearableConstants.SCORE_FAIR;
-    }
-    return WearableConstants.TEXT_TERTIARY;
-  }
-
   private heartText(): string {
     const record = this.todayRecord();
     if (record === null || record.restHeartRate === undefined) {
@@ -425,6 +200,11 @@ struct WearableIndex {
     return max;
   }
 
+  private barHeight(steps: number): number {
+    const ratio: number = steps / this.maxTrendSteps();
+    return Math.max(4, Math.round(ratio * this.barMaxHeight()));
+  }
+
   private dayLabel(recordDate: string): string {
     if (recordDate === this.todayString()) {
       return '今';
@@ -439,9 +219,6 @@ struct WearableIndex {
   }
 
   private statusText(): string {
-    if (this.refreshing && this.errorMessage.length === 0) {
-      return '刷新中';
-    }
     if (this.errorMessage.length > 0) {
       return this.errorMessage;
     }
@@ -477,350 +254,252 @@ struct WearableIndex {
     router.replaceUrl({ url: 'pages/WearableLogin' });
   }
 
-  // MARK: - 趋势列表（每日一行横向条形）
-  /** 条形填充比例：以 7 天最大步数为满格，最少保留 4% 以体现「有数据」 */
-  private trendBarWidth(steps: number): string {
-    const ratio: number = Math.min(1, Math.max(0, steps) / this.maxTrendSteps());
-    return `${Math.max(4, Math.round(ratio * 100))}%`;
-  }
-
-  /** 行内步数文案：超过 5 位改用千位简写，避免挤压条形 */
-  private trendStepsText(steps: number): string {
-    if (steps >= 100000) {
-      return `${Math.round(steps / 1000)}k`;
-    }
-    return `${steps}`;
-  }
-
-  // MARK: - 通用圆形控件
+  // MARK: - 今日：步数环 + 次级卡片
   @Builder
-  RoundIconButton(icon: Resource, dx: number, dy: number, onTap: () => void) {
-    Button({ type: ButtonType.Circle }) {
-      Stack() {
-        if (this.refreshing) {
-          LoadingProgress()
-            .width(this.roundButtonSize() * 0.5)
-            .height(this.roundButtonSize() * 0.5)
-            .color(WearableConstants.STEPS);
-        } else {
-          Image(icon)
-            .width(this.roundButtonSize() * 0.5)
-            .height(this.roundButtonSize() * 0.5)
-            .objectFit(ImageFit.Contain);
-        }
-      }
-      .width(this.roundButtonSize())
-      .height(this.roundButtonSize());
-    }
-    .width(this.roundButtonSize())
-    .height(this.roundButtonSize())
-    .padding(0)
-    .backgroundColor(WearableConstants.CARD)
-    .border({ width: 1, color: WearableConstants.BORDER })
-    .borderRadius(this.roundButtonSize() / 2)
-    .enabled(!this.refreshing)
-    .offset({ x: dx, y: dy })
-    .onClick(() => onTap());
-  }
-
-  @Builder
-  ActionButton(icon: Resource, label: string, refreshAction: boolean, onTap: () => void) {
-    Column({ space: 3 }) {
-      Button({ type: ButtonType.Circle }) {
-        Stack() {
-          if (refreshAction && this.refreshing) {
-            LoadingProgress()
-              .width(this.actionButtonSize() * 0.4)
-              .height(this.actionButtonSize() * 0.4)
-              .color(WearableConstants.STEPS);
-          } else {
-            Image(icon)
-              .width(this.actionButtonSize() * 0.36)
-              .height(this.actionButtonSize() * 0.36)
-              .objectFit(ImageFit.Contain);
-          }
-        }
-        .width(this.actionButtonSize())
-        .height(this.actionButtonSize());
-      }
-      .width(this.actionButtonSize())
-      .height(this.actionButtonSize())
-      .padding(0)
-      .backgroundColor(WearableConstants.CARD)
-      .border({ width: 1, color: WearableConstants.BORDER })
-      .borderRadius(this.actionButtonSize() / 2)
-      .enabled(!(refreshAction && this.refreshing))
-      .onClick(() => onTap());
-
+  MiniCard(label: string, value: string, color: string) {
+    Column({ space: 0 }) {
       Text(label)
-        .fontSize(7)
+        .fontSize(8)
         .fontColor(WearableConstants.TEXT_SECONDARY)
         .maxLines(1);
-    }
-    .alignItems(HorizontalAlign.Center);
-  }
-
-  @Builder
-  CircularBadge(label: string, value: string, color: string, dx: number, fontSize: number) {
-    Column({ space: 0 }) {
       Text(value)
-        .width('100%')
-        .fontSize(fontSize)
+        .fontSize(this.cardValueFontSize())
         .fontWeight(FontWeight.Medium)
         .fontColor(color)
-        .textAlign(TextAlign.Center)
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis });
-      Text(label)
-        .fontSize(6.5)
-        .fontColor(WearableConstants.TEXT_SECONDARY)
         .maxLines(1);
     }
-    .width(this.badgeSize())
-    .height(this.badgeSize())
-    .borderRadius(this.badgeSize() / 2)
-    .backgroundColor(WearableConstants.CARD)
-    .border({ width: 1.5, color: color })
+    .layoutWeight(1)
+    .height(this.cardHeight())
     .justifyContent(FlexAlign.Center)
     .alignItems(HorizontalAlign.Center)
-    .offset({ x: dx, y: this.badgeOffsetY() });
-  }
-
-  // MARK: - 今日
-  @Builder
-  StepRing() {
-    Stack() {
-      Progress({
-        value: this.stepValue(),
-        total: WearableConstants.STEP_TARGET,
-        type: ProgressType.Ring
-      })
-        .width(this.ringSize())
-        .height(this.ringSize())
-        .color(WearableConstants.STEPS)
-        .backgroundColor(WearableConstants.TRACK)
-        .style({ strokeWidth: this.ringStroke(), enableSmoothEffect: true });
-
-      Column({ space: 0 }) {
-        Text(this.stepText())
-          .fontSize(this.stepFontSize())
-          .fontWeight(FontWeight.Bold)
-          .fontColor(WearableConstants.TEXT_PRIMARY);
-        Text('步')
-          .fontSize(8)
-          .fontColor(WearableConstants.TEXT_SECONDARY);
-        Text(`目标 ${WearableConstants.STEP_TARGET}`)
-          .fontSize(6.5)
-          .fontColor(WearableConstants.TEXT_TERTIARY);
-      }
-      .alignItems(HorizontalAlign.Center);
-    }
-    .width(this.ringSize())
-    .height(this.ringSize());
+    .backgroundColor(WearableConstants.CARD)
+    .borderRadius(10);
   }
 
   @Builder
   TodayPage() {
-    Stack() {
-      this.StepRing();
-
-      Text('今日')
-        .fontSize(8)
-        .fontColor(WearableConstants.TEXT_SECONDARY)
-        .offset({ x: -this.cornerOffset(), y: -this.cornerOffset() });
-
-      this.RoundIconButton($r('app.media.ic_wear_refresh'),
-        this.cornerOffset(), -this.cornerOffset(), () => {
-          if (!this.refreshing) {
-            this.loadAll();
-          }
-        });
-
-      this.CircularBadge('睡眠', this.sleepBadgeText(), this.sleepBadgeColor(),
-        -this.badgeOffsetX(), this.sleepBadgeFontSize());
-      this.CircularBadge('静息心率', this.heartText(), WearableConstants.HEART,
-        this.badgeOffsetX(), this.badgeValueFontSize());
-
-      Text(this.statusText())
-        .width(this.statusWidth())
-        .fontSize(7)
-        .fontColor(this.errorMessage.length > 0
-          ? WearableConstants.ERROR : WearableConstants.TEXT_TERTIARY)
-        .textAlign(TextAlign.Center)
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-        .offset({ y: this.statusOffsetY() });
-    }
-    .width('100%')
-    .height('100%');
-  }
-
-  // MARK: - 趋势
-  @Builder
-  TrendRow(record: HealthRecordVO) {
-    Row({ space: 4 }) {
-      Text(this.dayLabel(record.recordDate))
-        .width(11)
-        .fontSize(7)
-        .fontColor(record.recordDate === this.todayString()
-          ? WearableConstants.STEPS : WearableConstants.TEXT_SECONDARY)
-        .textAlign(TextAlign.Center)
-        .maxLines(1);
-
-      Stack({ alignContent: Alignment.Start }) {
-        Row()
-          .width(this.trendBarWidth(record.steps))
-          .height(this.trendBarHeight())
-          .backgroundColor(record.recordDate === this.todayString()
-            ? WearableConstants.STEPS : WearableConstants.STEPS_DIM)
-          .borderRadius(this.trendBarHeight() / 2);
-      }
-      .layoutWeight(1)
-      .height(this.trendBarHeight())
-      .backgroundColor(WearableConstants.TRACK)
-      .borderRadius(this.trendBarHeight() / 2)
-      .clip(true);
-
-      Text(this.trendStepsText(record.steps))
-        .width(30)
-        .fontSize(6.5)
-        .fontColor(record.recordDate === this.todayString()
-          ? WearableConstants.TEXT_PRIMARY : WearableConstants.TEXT_SECONDARY)
-        .textAlign(TextAlign.End)
-        .maxLines(1);
-    }
-    .width('100%')
-    .height(this.trendRowHeight());
-  }
-
-  @Builder
-  TrendPage() {
-    Stack() {
-      Text('趋势')
-        .fontSize(8)
-        .fontColor(WearableConstants.TEXT_SECONDARY)
-        .offset({ x: -this.cornerOffset(), y: -this.cornerOffset() });
-
-      this.RoundIconButton($r('app.media.ic_wear_refresh'),
-        this.cornerOffset(), -this.cornerOffset(), () => {
-          if (!this.refreshing) {
-            this.loadAll();
-          }
-        });
-
-      if (this.trendRecords().length === 0) {
-        Text('暂无趋势数据')
-          .fontSize(9)
-          .fontColor(WearableConstants.TEXT_TERTIARY);
-      } else {
-        Column({ space: this.trendRowSpace() }) {
-          Text(`日均 ${this.avgStepsText()} · 最高 ${this.maxTrendSteps()}`)
-            .width('100%')
-            .fontSize(6.5)
-            .fontColor(WearableConstants.TEXT_SECONDARY)
-            .textAlign(TextAlign.Center)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis });
-
-          ForEach(this.trendRecords(), (record: HealthRecordVO) => {
-            this.TrendRow(record);
-          }, (record: HealthRecordVO) => record.recordDate);
+    Column() {
+      Column({ space: 4 }) {
+        Row({ space: 6 }) {
+          this.MiniCard('睡眠', this.sleepText(), WearableConstants.SLEEP);
+          this.MiniCard('静息心率', this.heartText(), WearableConstants.HEART);
         }
-        .width(this.trendWidth())
-        .offset({ y: this.trendOffsetY() });
+        .width('100%')
+        .alignItems(VerticalAlign.Center);
+
+        Stack() {
+          Progress({
+            value: this.stepValue(),
+            total: WearableConstants.STEP_TARGET,
+            type: ProgressType.Ring
+          })
+            .width(this.ringSize())
+            .height(this.ringSize())
+            .color(WearableConstants.STEPS)
+            .backgroundColor(WearableConstants.TRACK)
+            .style({ strokeWidth: this.ringStroke(), enableSmoothEffect: true });
+
+          Column({ space: 1 }) {
+            Text(this.stepText())
+              .fontSize(this.stepFontSize())
+              .fontWeight(FontWeight.Bold)
+              .fontColor(WearableConstants.TEXT_PRIMARY);
+            Text('步')
+              .fontSize(9)
+              .fontColor(WearableConstants.TEXT_SECONDARY);
+            Text(`目标 ${WearableConstants.STEP_TARGET}`)
+              .fontSize(7)
+              .fontColor(WearableConstants.TEXT_TERTIARY);
+          }
+          .alignItems(HorizontalAlign.Center);
+        }
+        .width(this.ringSize())
+        .height(this.ringSize());
+
+        Row() {
+          Text(this.statusText())
+            .fontSize(8)
+            .fontColor(this.errorMessage.length > 0
+              ? WearableConstants.ERROR : WearableConstants.TEXT_TERTIARY)
+            .maxLines(1)
+            .layoutWeight(1);
+
+          Text(this.refreshing ? '刷新中' : '刷新')
+            .fontSize(9)
+            .fontColor(WearableConstants.STEPS)
+            .padding({ left: 8, top: 4, bottom: 4 })
+            .onClick(() => {
+              if (!this.refreshing) {
+                this.loadSummary();
+              }
+            });
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center);
       }
+      .width(this.contentWidth())
+      .alignItems(HorizontalAlign.Center);
     }
     .width('100%')
-    .height('100%');
-  }
-
-  // MARK: - 设置页评分构成组件
-  @Builder
-  ScoreItem(label: string, value: string) {
-    Column({ space: 1 }) {
-      Text(value)
-        .fontSize(9)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(WearableConstants.TEXT_PRIMARY);
-      Text(label)
-        .fontSize(6)
-        .fontColor(WearableConstants.TEXT_TERTIARY)
-        .maxLines(1);
-    }
-    .layoutWeight(1)
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
     .alignItems(HorizontalAlign.Center);
   }
 
+  // MARK: - 趋势：近 7 天步数柱状图
   @Builder
-  SleepScoreBreakdown() {
-    Column({ space: 3 }) {
-      Text('睡眠评分构成')
-        .fontSize(7)
-        .fontColor(WearableConstants.TEXT_SECONDARY);
-
-      Row() {
-        this.ScoreItem('时长', this.durationScoreText());
-        this.ScoreItem('规律性', this.regularityScoreText());
-        this.ScoreItem('静息心率', this.heartRateScoreText());
-      }
-      .width('100%');
-
-      Text(this.completenessText())
+  TrendPage() {
+    Column() {
+      Column({ space: 3 }) {
+        Row() {
+          Text('近 7 天步数')
+            .fontSize(11)
+            .fontColor(WearableConstants.TEXT_SECONDARY);
+          Blank();
+          Text(this.refreshing ? '刷新中' : '刷新')
+            .fontSize(9)
+            .fontColor(WearableConstants.STEPS)
+            .padding({ left: 8, top: 4, bottom: 4 })
+            .onClick(() => {
+              if (!this.refreshing) {
+                this.loadSummary();
+              }
+            });
+        }
         .width('100%')
-        .fontSize(6)
-        .fontColor(this.completenessColor())
-        .textAlign(TextAlign.Center)
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis });
+        .alignItems(VerticalAlign.Center);
+
+        if (this.trendRecords().length === 0) {
+          Column() {
+            Text('暂无趋势数据')
+              .fontSize(10)
+              .fontColor(WearableConstants.TEXT_TERTIARY);
+          }
+          .width('100%')
+          .height(this.chartHeight())
+          .justifyContent(FlexAlign.Center)
+          .alignItems(HorizontalAlign.Center);
+        } else {
+          Row({ space: 3 }) {
+            ForEach(this.trendRecords(), (record: HealthRecordVO) => {
+              Column({ space: 3 }) {
+                Column()
+                  .width(9)
+                  .height(this.barHeight(record.steps))
+                  .borderRadius(4)
+                  .backgroundColor(record.recordDate === this.todayString()
+                    ? WearableConstants.STEPS : '#2E7D52');
+
+                Text(this.dayLabel(record.recordDate))
+                  .fontSize(8)
+                  .fontColor(WearableConstants.TEXT_TERTIARY);
+              }
+              .layoutWeight(1)
+              .height('100%')
+              .alignItems(HorizontalAlign.Center)
+              .justifyContent(FlexAlign.End);
+            }, (record: HealthRecordVO) => record.recordDate);
+          }
+          .width('100%')
+          .height(this.chartHeight())
+          .alignItems(VerticalAlign.Bottom);
+        }
+
+        if (this.trendRecords().length > 0) {
+          Row() {
+            Text(`日均 ${this.avgStepsText()} 步`)
+              .fontSize(9)
+              .fontColor(WearableConstants.TEXT_PRIMARY);
+            Blank();
+            Text(`最高 ${this.maxTrendSteps()} 步`)
+              .fontSize(8)
+              .fontColor(WearableConstants.TEXT_TERTIARY);
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center);
+        }
+      }
+      .width(this.contentWidth())
+      .alignItems(HorizontalAlign.Center);
     }
     .width('100%')
-    .padding({ top: 4, bottom: 4, left: 6, right: 6 })
-    .backgroundColor(WearableConstants.CARD)
-    .border({ width: 1, color: WearableConstants.BORDER })
-    .borderRadius(10);
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center);
   }
 
   // MARK: - 设置
+  @Builder
+  InfoRow(label: string, value: string) {
+    Row() {
+      Text(label)
+        .fontSize(8)
+        .fontColor(WearableConstants.TEXT_TERTIARY);
+      Text(value)
+        .fontSize(9)
+        .fontColor(WearableConstants.TEXT_PRIMARY)
+        .maxLines(1)
+        .layoutWeight(1)
+        .textAlign(TextAlign.End);
+    }
+    .width('100%')
+    .height(16)
+    .alignItems(VerticalAlign.Center);
+  }
+
   @Builder
   SettingsPage() {
     Column() {
       Column({ space: 4 }) {
         Text('设置')
-          .fontSize(9)
-          .fontColor(WearableConstants.TEXT_SECONDARY);
-
-        Text(this.accountLabel())
-          .width('100%')
-          .fontSize(12)
+          .fontSize(14)
           .fontWeight(FontWeight.Medium)
           .fontColor(WearableConstants.TEXT_PRIMARY)
-          .textAlign(TextAlign.Center)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis });
-
-        Text(this.serverLabel())
           .width('100%')
-          .fontSize(6.5)
-          .fontColor(WearableConstants.TEXT_TERTIARY)
-          .textAlign(TextAlign.Center)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis });
+          .textAlign(TextAlign.Start);
 
-        this.SleepScoreBreakdown();
-
-        Row({ space: 24 }) {
-          this.ActionButton($r('app.media.ic_wear_refresh'), '刷新', true, () => {
-            if (!this.refreshing) {
-              this.loadAll();
-            }
-          });
-          this.ActionButton($r('app.media.ic_wear_logout'), '退出', false, () => this.logout());
+        Column({ space: 0 }) {
+          this.InfoRow('账号', this.accountLabel());
+          this.InfoRow('服务器', this.serverLabel());
+          this.InfoRow('数据更新', this.updatedAt.length > 0 ? this.updatedAt : '--');
         }
-        .alignItems(VerticalAlign.Top);
+        .width('100%')
+        .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+        .backgroundColor(WearableConstants.CARD)
+        .borderRadius(10);
 
-        Text(`更新 ${this.updatedAt.length > 0 ? this.updatedAt : '--'} · v1.0.0`)
-          .fontSize(6)
-          .fontColor(WearableConstants.TEXT_TERTIARY);
+        Row({ space: 6 }) {
+          Button(this.refreshing ? '刷新中' : '刷新')
+            .type(ButtonType.Capsule)
+            .layoutWeight(1)
+            .height(28)
+            .fontSize(10)
+            .fontColor('#000000')
+            .backgroundColor(WearableConstants.STEPS)
+            .enabled(!this.refreshing)
+            .onClick(() => {
+              if (!this.refreshing) {
+                this.loadSummary();
+              }
+            });
+
+          Button('退出登录')
+            .type(ButtonType.Capsule)
+            .layoutWeight(1)
+            .height(28)
+            .fontSize(10)
+            .fontColor(WearableConstants.TEXT_PRIMARY)
+            .backgroundColor('#2A2A2A')
+            .onClick(() => this.logout());
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center);
+
+        Text('校园健康 1.0.0')
+          .fontSize(7)
+          .fontColor(WearableConstants.TEXT_TERTIARY)
+          .width('100%')
+          .textAlign(TextAlign.Center);
       }
       .width(this.contentWidth())
       .alignItems(HorizontalAlign.Center);
@@ -836,24 +515,32 @@ struct WearableIndex {
   ErrorView() {
     Column({ space: 8 }) {
       Text(this.errorCode === 401 ? '登录已过期' : '加载失败')
-        .fontSize(13)
+        .fontSize(14)
         .fontWeight(FontWeight.Medium)
         .fontColor(WearableConstants.TEXT_PRIMARY);
 
       Text(this.errorMessage.length > 0 ? this.errorMessage : '请稍后重试')
-        .fontSize(8)
+        .fontSize(9)
         .fontColor(WearableConstants.TEXT_SECONDARY)
-        .textAlign(TextAlign.Center)
-        .maxLines(3);
+        .maxLines(3)
+        .textAlign(TextAlign.Center);
 
-      this.ActionButton($r('app.media.ic_wear_refresh'), '重试', true, () => {
-        if (!this.refreshing) {
-          this.loadAll();
-        }
-      });
+      Button(this.refreshing ? '重试中' : '重试')
+        .type(ButtonType.Capsule)
+        .width(96)
+        .height(30)
+        .fontSize(11)
+        .fontColor('#000000')
+        .backgroundColor(WearableConstants.STEPS)
+        .enabled(!this.refreshing)
+        .onClick(() => {
+          if (!this.refreshing) {
+            this.loadSummary();
+          }
+        });
 
       Text('登录 / 服务器')
-        .fontSize(8)
+        .fontSize(9)
         .fontColor(WearableConstants.TEXT_TERTIARY)
         .padding(6)
         .onClick(() => this.gotoLogin());
